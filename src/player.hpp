@@ -6,6 +6,7 @@
 #include <iostream>
 #include <string>
 #include <thread>
+#include "config.hpp"
 #include "movie.hpp"
 #include "renderer.hpp"
 #include "audio.hpp"
@@ -20,10 +21,10 @@ void on_signal(int) { g_stop.store(true); }
 struct PlayOptions {
     uint32_t limit = 0;     // 0 = 全片
     bool loop = false;
-    double fps = 30.0;
+    double fps = kDefaultFps;
     bool audio = true;
     bool truecolor = true;  // true=24 位真彩色；false=256 色兼容模式
-    std::string audio_path = "assets/audio.wav";
+    std::string audio_path = kDefaultAudioPath;
 };
 
 // RAII：进入隐藏光标，离开（含异常）一定恢复

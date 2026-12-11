@@ -1,0 +1,20 @@
+// config.hpp — 集中默认值、常量与退出码
+#pragma once
+#include <cstdint>
+#include <string>
+
+namespace ba {
+
+// 默认路径（相对项目根目录）
+inline constexpr const char* kDefaultDataPath  = "data/frames.bin";
+inline constexpr const char* kDefaultAudioPath = "assets/audio.wav";
+
+// 播放参数边界
+inline constexpr double kDefaultFps = 30.0;
+inline constexpr int    kMaxFps     = 240;
+
+// 进程退出码
+inline constexpr int EXIT_OK   = 0;
+inline constexpr int EXIT_FAIL = 1;
+
+}  // namespace ba

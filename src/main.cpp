@@ -1,6 +1,7 @@
 // Bad Apple!! 终端字符动画播放器（C++17，零第三方依赖）
 #include <iostream>
 #include "args.hpp"
+#include "config.hpp"
 #include "movie.hpp"
 #include "renderer.hpp"
 
@@ -36,25 +37,25 @@ int main(int argc, char** argv) {
     try {
         ba::Args args = ba::parse_args(argc, argv);
 
-        if (args.mode == "help") { print_help(); return 0; }
+        if (args.mode == "help") { print_help(); return ba::EXIT_OK; }
 
         ba::Movie movie = ba::load_movie(args.data);
 
         if (args.mode == "info") {
             std::cout << "帧数: " << movie.frames
                       << "  尺寸: " << movie.width << "x" << movie.height << "\n";
-            return 0;
+            return ba::EXIT_OK;
         }
         if (args.mode == "dump") {
             dump_frame(movie, args.number, args.opt.truecolor);
-            return 0;
+            return ba::EXIT_OK;
         }
 
         ba::install_signal_handlers();
         ba::play(movie, args.opt);
-        return 0;
+        return ba::EXIT_OK;
     } catch (const std::exception& e) {
         std::cerr << "❌ " << e.what() << "\n";
-        return 1;
+        return ba::EXIT_FAIL;
     }
 }

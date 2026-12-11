@@ -1,6 +1,7 @@
 // audio.hpp — 后台音频播放（调用系统音频后端，失败则静默降级）
 #pragma once
 #include <cstdlib>
+#include <fstream>
 #include <iostream>
 #include <string>
 #include <unistd.h>

@@ -1,17 +1,40 @@
-// args.hpp — 命令行参数解析
+// args.hpp — 命令行参数解析与校验
 #pragma once
+#include <cstdint>
 #include <stdexcept>
 #include <string>
+#include "config.hpp"
 #include "player.hpp"
 
 namespace ba {
 
 struct Args {
-    std::string data = "data/frames.bin";
+    std::string data = kDefaultDataPath;
     std::string mode = "play";   // play | info | dump | help
     uint32_t number = 0;
     PlayOptions opt;
 };
+
+namespace detail {
+
+// 数值解析兜底：非法输入给出明确报错，不把标准异常抛到上层
+inline uint32_t parse_u32(const std::string& s, const char* name) {
+    try {
+        return static_cast<uint32_t>(std::stoul(s));
+    } catch (...) {
+        throw std::runtime_error(std::string("参数不是有效数字: ") + name);
+    }
+}
+
+inline double parse_fps(const std::string& s) {
+    try {
+        return std::stod(s);
+    } catch (...) {
+        throw std::runtime_error("参数不是有效数字: fps");
+    }
+}
+
+}  // namespace detail
 
 inline Args parse_args(int argc, char** argv) {
     Args a;
@@ -21,12 +44,13 @@ inline Args parse_args(int argc, char** argv) {
             if (i + 1 >= argc) throw std::runtime_error(std::string("缺少参数: ") + name);
             return argv[++i];
         };
-        if (k == "--data")   a.data = need("data");
-        else if (k == "--limit")  a.opt.limit = std::stoul(need("limit"));
-        else if (k == "--loop")  a.opt.loop = true;
-        else if (k == "--fps")   a.opt.fps = std::stod(need("fps"));
+
+        if (k == "--data")          a.data = need("data");
+        else if (k == "--limit")    a.opt.limit = detail::parse_u32(need("limit"), "limit");
+        else if (k == "--loop")     a.opt.loop = true;
+        else if (k == "--fps")      a.opt.fps = detail::parse_fps(need("fps"));
         else if (k == "--no-audio") a.opt.audio = false;
-        else if (k == "--audio")  a.opt.audio_path = need("audio");
+        else if (k == "--audio")    a.opt.audio_path = need("audio");
         else if (k == "--color") {
             std::string mode = need("color");
             if (mode == "true" || mode == "truecolor" || mode == "24bit")
@@ -35,13 +59,14 @@ inline Args parse_args(int argc, char** argv) {
                 a.opt.truecolor = false;
             else throw std::runtime_error("color 可选: true / 256");
         }
-        else if (k == "--dump")  { a.mode = "dump"; a.number = std::stoul(need("dump")); }
+        else if (k == "--dump")  { a.mode = "dump"; a.number = detail::parse_u32(need("dump"), "dump"); }
         else if (k == "--info")  a.mode = "info";
         else if (k == "--help" || k == "-h") a.mode = "help";
         else throw std::runtime_error("未知参数: " + k);
     }
-    if (a.opt.fps <= 0 || a.opt.fps > 240)
-        throw std::runtime_error("fps 需在 0..240 之间");
+
+    if (a.opt.fps <= 0 || a.opt.fps > kMaxFps)
+        throw std::runtime_error("fps 需在 0.." + std::to_string(kMaxFps) + " 之间");
     return a;
 }
 

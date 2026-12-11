@@ -1,4 +1,23 @@
 // Bad Apple!! 终端字符动画播放器（C++17，零第三方依赖）
+// config.hpp — 集中默认值、常量与退出码
+#include <cstdint>
+#include <string>
+
+namespace ba {
+
+// 默认路径（相对项目根目录）
+inline constexpr const char* kDefaultDataPath  = "data/frames.bin";
+inline constexpr const char* kDefaultAudioPath = "assets/audio.wav";
+
+// 播放参数边界
+inline constexpr double kDefaultFps = 30.0;
+inline constexpr int    kMaxFps     = 240;
+
+// 进程退出码
+inline constexpr int EXIT_OK   = 0;
+inline constexpr int EXIT_FAIL = 1;
+
+}  // namespace ba
 // movie.hpp — 帧数据结构与加载校验（零依赖，header-only）
 #include <cstdint>
 #include <fstream>
@@ -164,6 +183,7 @@ inline void compose_frame(const Movie& m, uint32_t idx,
 }  // namespace ba
 // audio.hpp — 后台音频播放（调用系统音频后端，失败则静默降级）
 #include <cstdlib>
+#include <fstream>
 #include <iostream>
 #include <string>
 #include <unistd.h>
@@ -240,10 +260,10 @@ void on_signal(int) { g_stop.store(true); }
 struct PlayOptions {
     uint32_t limit = 0;     // 0 = 全片
     bool loop = false;
-    double fps = 30.0;
+    double fps = kDefaultFps;
     bool audio = true;
     bool truecolor = true;  // true=24 位真彩色；false=256 色兼容模式
-    std::string audio_path = "assets/audio.wav";
+    std::string audio_path = kDefaultAudioPath;
 };
 
 // RAII：进入隐藏光标，离开（含异常）一定恢复
@@ -298,18 +318,40 @@ inline void play(const Movie& m, const PlayOptions& opt) {
 }
 
 }  // namespace ba
-// args.hpp — 命令行参数解析
+// args.hpp — 命令行参数解析与校验
+#include <cstdint>
 #include <stdexcept>
 #include <string>
 
 namespace ba {
 
 struct Args {
-    std::string data = "data/frames.bin";
+    std::string data = kDefaultDataPath;
     std::string mode = "play";   // play | info | dump | help
     uint32_t number = 0;
     PlayOptions opt;
 };
+
+namespace detail {
+
+// 数值解析兜底：非法输入给出明确报错，不把标准异常抛到上层
+inline uint32_t parse_u32(const std::string& s, const char* name) {
+    try {
+        return static_cast<uint32_t>(std::stoul(s));
+    } catch (...) {
+        throw std::runtime_error(std::string("参数不是有效数字: ") + name);
+    }
+}
+
+inline double parse_fps(const std::string& s) {
+    try {
+        return std::stod(s);
+    } catch (...) {
+        throw std::runtime_error("参数不是有效数字: fps");
+    }
+}
+
+}  // namespace detail
 
 inline Args parse_args(int argc, char** argv) {
     Args a;
@@ -319,12 +361,13 @@ inline Args parse_args(int argc, char** argv) {
             if (i + 1 >= argc) throw std::runtime_error(std::string("缺少参数: ") + name);
             return argv[++i];
         };
-        if (k == "--data")   a.data = need("data");
-        else if (k == "--limit")  a.opt.limit = std::stoul(need("limit"));
-        else if (k == "--loop")  a.opt.loop = true;
-        else if (k == "--fps")   a.opt.fps = std::stod(need("fps"));
+
+        if (k == "--data")          a.data = need("data");
+        else if (k == "--limit")    a.opt.limit = detail::parse_u32(need("limit"), "limit");
+        else if (k == "--loop")     a.opt.loop = true;
+        else if (k == "--fps")      a.opt.fps = detail::parse_fps(need("fps"));
         else if (k == "--no-audio") a.opt.audio = false;
-        else if (k == "--audio")  a.opt.audio_path = need("audio");
+        else if (k == "--audio")    a.opt.audio_path = need("audio");
         else if (k == "--color") {
             std::string mode = need("color");
             if (mode == "true" || mode == "truecolor" || mode == "24bit")
@@ -333,13 +376,14 @@ inline Args parse_args(int argc, char** argv) {
                 a.opt.truecolor = false;
             else throw std::runtime_error("color 可选: true / 256");
         }
-        else if (k == "--dump")  { a.mode = "dump"; a.number = std::stoul(need("dump")); }
+        else if (k == "--dump")  { a.mode = "dump"; a.number = detail::parse_u32(need("dump"), "dump"); }
         else if (k == "--info")  a.mode = "info";
         else if (k == "--help" || k == "-h") a.mode = "help";
         else throw std::runtime_error("未知参数: " + k);
     }
-    if (a.opt.fps <= 0 || a.opt.fps > 240)
-        throw std::runtime_error("fps 需在 0..240 之间");
+
+    if (a.opt.fps <= 0 || a.opt.fps > kMaxFps)
+        throw std::runtime_error("fps 需在 0.." + std::to_string(kMaxFps) + " 之间");
     return a;
 }
 
@@ -379,25 +423,25 @@ int main(int argc, char** argv) {
     try {
         ba::Args args = ba::parse_args(argc, argv);
 
-        if (args.mode == "help") { print_help(); return 0; }
+        if (args.mode == "help") { print_help(); return ba::EXIT_OK; }
 
         ba::Movie movie = ba::load_movie(args.data);
 
         if (args.mode == "info") {
             std::cout << "帧数: " << movie.frames
                       << "  尺寸: " << movie.width << "x" << movie.height << "\n";
-            return 0;
+            return ba::EXIT_OK;
         }
         if (args.mode == "dump") {
             dump_frame(movie, args.number, args.opt.truecolor);
-            return 0;
+            return ba::EXIT_OK;
         }
 
         ba::install_signal_handlers();
         ba::play(movie, args.opt);
-        return 0;
+        return ba::EXIT_OK;
     } catch (const std::exception& e) {
         std::cerr << "❌ " << e.what() << "\n";
-        return 1;
+        return ba::EXIT_FAIL;
     }
 }

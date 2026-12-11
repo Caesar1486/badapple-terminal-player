@@ -115,9 +115,10 @@ cmake --build build -j
 badapple-terminal-player/
 ├── src/                        # C++17 源码（模块化分层，header-only 组件）
 │   ├── main.cpp                # 入口：参数组装与模式分发
-│   ├── args.hpp                # 命令行解析
-│   ├── movie.hpp               # 帧数据加载与校验
-│   ├── renderer.hpp            # 帧解包与字符映射
+│   ├── config.hpp             # 默认路径、参数边界与退出码（集中配置）
+│   ├── args.hpp               # 命令行解析与校验
+│   ├── movie.hpp              # 帧数据加载与完整性校验
+│   ├── renderer.hpp            # 伪彩色 LUT、字符分级、ANSI 拼接
 │   ├── player.hpp              # 节拍器、播放循环、RAII 光标、信号处理
 │   ├── audio.hpp               # 后台音频播放（后端探测 + 静默降级）
 │   └── single-file/main_all.cpp# 合并单文件版，供图形化 IDE 直接粘贴编译
@@ -126,8 +127,10 @@ badapple-terminal-player/
 │   └── export_preview.py       # 单帧字符画 PNG 导出
 ├── preview/                    # 字符画静态预览
 ├── docs/                       # 设计与笔记
-├── CMakeLists.txt              # 标准 CMake 构建
+├── CMakeLists.txt              # 跨平台 CMake 构建
 ├── setup.sh                    # 一键脚本：装依赖 + 编译
+├── CONTRIBUTING.md             # 贡献规范
+├── .gitattributes              # 换行符与二进制识别
 └── README.md
 ```
 
