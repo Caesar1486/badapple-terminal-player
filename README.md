@@ -27,7 +27,7 @@
 ## 🧰 运行环境与依赖
 
 **播放器（C++）**
-- 编译器：支持 C++17 的 g++ / clang++ / MSVC；依赖 POSIX 线程（`<thread>`）。
+- 编译器：支持 C++17 的 g++ / clang++；后台音频用 `fork/exec/kill` 实现，依赖 POSIX API 与线程，仅支持 POSIX 系统（Linux、macOS、Android Termux）。
 - 第三方图像库：**零**，不链接 OpenCV、SDL 等任何重型框架。
 - 音频后端（可选）：`aplay`（alsa-utils）或 `ffplay`（ffmpeg）；两者都没有时画面照常、静音降级。
 
@@ -73,15 +73,9 @@ g++ -std=c++17 -O2 -Wall -Wextra -Wpedantic src/main.cpp -o badapple
 
 ### Windows
 
-```bat
-:: MinGW / MSYS2
-g++ -std=c++17 -O2 -Wall -Wextra -Wpedantic src/main.cpp -o badapple.exe
+后台音频依赖 `fork/exec/kill` 等 POSIX 接口，**原生 Windows（MinGW/MSVC）无法直接编译**；请在 WSL 或 MSYS2 的 POSIX 环境内按上方 Linux 命令构建。
 
-:: MSVC (Developer 命令行)
-cl /std:c++17 /EHsc /O2 src\main.cpp /Fe:badapple.exe
-```
-
-### 使用 CMake（跨平台）
+### 使用 CMake
 
 ```bash
 cmake -S . -B build
@@ -127,9 +121,10 @@ badapple-terminal-player/
 │   └── export_preview.py       # 单帧字符画 PNG 导出
 ├── preview/                    # 字符画静态预览
 ├── docs/                       # 设计与笔记
-├── CMakeLists.txt              # 跨平台 CMake 构建
+├── CMakeLists.txt              # CMake 构建
 ├── setup.sh                    # 一键脚本：装依赖 + 编译
 ├── CONTRIBUTING.md             # 贡献规范
+├── .github/workflows/          # GitHub Actions 编译检查
 ├── .gitattributes              # 换行符与二进制识别
 └── README.md
 ```
@@ -183,9 +178,10 @@ python3 tools/export_preview.py --data data/frames.bin --frame 150 --out preview
 
 ## 📝 自测记录
 
-- 编译器：g++ 11.4，`-std=c++17 -O2 -Wall -Wextra -Wpedantic` 编译零警告。
+- 编译器：g++ 11.4，多文件版与单文件版均以 `-std=c++17 -O2 -Wall -Wextra -Wpedantic` 编译零警告；CMake Release 构建通过。
 - 帧率实测（每档 30 帧）：30fps 1.03s；60fps 0.52s；120fps 0.27s。
-- 异常分支：缺文件、坏数据、帧号越界、未知参数、非法 fps、音频文件缺失均按约定处理，不裸抛异常。
+- 异常分支：缺文件、魔数不符、版本不符、帧头截断、帧号越界、未知参数、非法/越界 fps、音频文件缺失均按约定报错非零退出，不裸抛异常。
+- CI：`.github/workflows/build.yml` 在 gcc/clang 下分别编译多文件版与单文件版；CI 只做编译检查，不运行播放（仓库不含素材）。
 
 ### 已知限制
 

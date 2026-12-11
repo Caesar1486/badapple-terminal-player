@@ -3,6 +3,18 @@
 本项目遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 规范，
 版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [0.1.1] - 2026-12-12
+
+### Added
+- GitHub Actions 编译检查：gcc/clang 分别编译多文件版与单文件版，警告级别 `-Wall -Wextra -Wpedantic`。
+
+### Changed
+- 补全各翻译单元显式头文件：`player.hpp` 的 `<algorithm>`、`movie.hpp` 的 `<ios>`、`audio.hpp` 的 `<signal.h>` 与 `<sys/types.h>`。
+- 文档据实标注：后台音频依赖 `fork/exec/kill` 等 POSIX 接口，原生 Windows 不可直接编译，需 WSL/MSYS2 POSIX 环境。
+
+### Notes
+- CI 只做编译检查，不运行播放；仓库不含版权素材，需自备源片生成帧数据。
+
 ## [0.1.0] - 2026-12-11
 
 ### Added
