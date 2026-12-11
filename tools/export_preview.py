@@ -10,7 +10,19 @@ import numpy as np
 
 W, H = 80, 30
 SHADE = ["#", "*", ".", " "]
-FONT = "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf"
+# 候选等宽字体路径；都找不到时回退 Pillow 内置默认字体
+FONT_CANDIDATES = [
+    "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf",
+    "/usr/share/fonts/dejavu/DejaVuSansMono.ttf",
+    "/usr/share/fonts/noto/NotoSansMono-Regular.ttf",
+]
+
+
+def load_font(size: int) -> ImageFont.FreeTypeFont:
+    for path in FONT_CANDIDATES:
+        if os.path.exists(path):
+            return ImageFont.truetype(path, size)
+    return ImageFont.load_default()
 
 
 def build_lut() -> np.ndarray:
@@ -57,7 +69,7 @@ def main():
     pal = build_lut()
 
     fs = 24
-    font = ImageFont.truetype(FONT, fs)
+    font = load_font(fs)
     cw, ch = fs * 0.6, fs * 1.05
     pad = 30
     img = Image.new("RGB", (int(w * cw + pad * 2), int(h * ch + pad * 2)), "white")

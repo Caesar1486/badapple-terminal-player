@@ -4,7 +4,7 @@
 
 ## 开发环境
 
-- 播放器：支持 C++17 的 g++ / clang++ / MSVC；无第三方图像库。
+- 播放器：支持 C++17 的 g++ / clang++；依赖 POSIX API，无第三方图像库。
 - 生成器：Python 3.8+，依赖 `Pillow`、`numpy`，外部命令 `ffmpeg`。
 
 ## 本地构建

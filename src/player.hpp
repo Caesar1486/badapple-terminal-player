@@ -5,8 +5,12 @@
 #include <chrono>
 #include <csignal>
 #include <iostream>
+#include <stdexcept>
 #include <string>
 #include <thread>
+#include <utility>
+#include <unistd.h>
+#include <sys/ioctl.h>
 #include "config.hpp"
 #include "movie.hpp"
 #include "renderer.hpp"
@@ -51,6 +55,26 @@ inline void render_frame(const Movie& m, uint32_t idx,
     std::cout.flush();
 }
 
+// 读取当前终端窗口尺寸；非 TTY 或探测失败返回 {0, 0}
+inline std::pair<int, int> terminal_size() {
+    struct winsize ws{};
+    if (ioctl(STDIN_FILENO, TIOCGWINSZ, &ws) == 0)
+        return {ws.ws_col, ws.ws_row};
+    return {0, 0};
+}
+
+// TTY 下校验窗口是否容纳整帧；不足则明确报错，避免窄屏换行堆叠
+inline void check_terminal_fit(const Movie& m) {
+    if (!isatty(STDIN_FILENO)) return;  // 管道/重定向不校验
+    const auto [cols, rows] = terminal_size();
+    if (cols == 0 || rows == 0) return;
+    if (cols < static_cast<int>(m.width) || rows < static_cast<int>(m.height))
+        throw std::runtime_error(
+            "终端窗口过小: 需要至少 " + std::to_string(m.width) + " 列 × " +
+            std::to_string(m.height) + " 行，当前 " + std::to_string(cols) +
+            " × " + std::to_string(rows) + "（请放大窗口或横屏）");
+}
+
 }  // namespace detail
 
 inline void play(const Movie& m, const PlayOptions& opt) {
@@ -58,6 +82,8 @@ inline void play(const Movie& m, const PlayOptions& opt) {
     const auto dur = std::chrono::microseconds(
         static_cast<int64_t>(1'000'000.0 / opt.fps));
     const uint32_t last = opt.limit ? std::min(opt.limit, m.frames) : m.frames;
+
+    detail::check_terminal_fit(m);
 
     std::string frame;
     CursorGuard guard;
