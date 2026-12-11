@@ -1,5 +1,6 @@
 // player.hpp — 节拍器、播放循环、RAII 光标与信号处理
 #pragma once
+#include <algorithm>
 #include <atomic>
 #include <chrono>
 #include <csignal>

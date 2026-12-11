@@ -1,4 +1,6 @@
 // Bad Apple!! 终端字符动画播放器（C++17，零第三方依赖）
+// 合并单文件版：由 config/movie/renderer/audio/player/args/main 平铺，供图形化 IDE 直接编译。
+// ===== config.hpp =====
 // config.hpp — 集中默认值、常量与退出码
 #include <cstdint>
 #include <string>
@@ -18,9 +20,12 @@ inline constexpr int EXIT_OK   = 0;
 inline constexpr int EXIT_FAIL = 1;
 
 }  // namespace ba
+
+// ===== movie.hpp =====
 // movie.hpp — 帧数据结构与加载校验（零依赖，header-only）
 #include <cstdint>
 #include <fstream>
+#include <ios>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -96,6 +101,8 @@ inline Movie load_movie(const std::string& path) {
 }
 
 }  // namespace ba
+
+// ===== renderer.hpp =====
 // renderer.hpp — 伪彩色帧解包、字符分级与 ANSI 拼接
 #include <array>
 #include <cstdint>
@@ -181,13 +188,17 @@ inline void compose_frame(const Movie& m, uint32_t idx,
 }
 
 }  // namespace ba
+
+// ===== audio.hpp =====
 // audio.hpp — 后台音频播放（调用系统音频后端，失败则静默降级）
 #include <cstdlib>
 #include <fstream>
 #include <iostream>
 #include <string>
-#include <unistd.h>
+#include <signal.h>
+#include <sys/types.h>
 #include <sys/wait.h>
+#include <unistd.h>
 
 namespace ba {
 
@@ -242,7 +253,10 @@ private:
 };
 
 }  // namespace ba
+
+// ===== player.hpp =====
 // player.hpp — 节拍器、播放循环、RAII 光标与信号处理
+#include <algorithm>
 #include <atomic>
 #include <chrono>
 #include <csignal>
@@ -318,6 +332,8 @@ inline void play(const Movie& m, const PlayOptions& opt) {
 }
 
 }  // namespace ba
+
+// ===== args.hpp =====
 // args.hpp — 命令行参数解析与校验
 #include <cstdint>
 #include <stdexcept>
@@ -388,6 +404,8 @@ inline Args parse_args(int argc, char** argv) {
 }
 
 }  // namespace ba
+
+// ===== main.cpp =====
 // Bad Apple!! 终端字符动画播放器（C++17，零第三方依赖）
 #include <iostream>
 

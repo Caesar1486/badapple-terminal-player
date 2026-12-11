@@ -1,0 +1,38 @@
+name: Build Check
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+
+jobs:
+  build:
+    name: ${{ matrix.compiler }} (${{ matrix.build }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        compiler: [g++, clang++]
+        build: [multi-file, single-file]
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential clang
+
+      - name: Compile multi-file build
+        if: matrix.build == 'multi-file'
+        run: |
+          ${{ matrix.compiler }} -std=c++17 -O2 -Wall -Wextra -Wpedantic \
+            src/main.cpp -o badapple
+
+      - name: Compile single-file build
+        if: matrix.build == 'single-file'
+        run: |
+          ${{ matrix.compiler }} -std=c++17 -O2 -Wall -Wextra -Wpedantic \
+            src/single-file/main_all.cpp -o badapple-single
