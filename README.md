@@ -5,8 +5,9 @@
 
 ![License](https://img.shields.io/badge/license-MIT-blue.svg)
 ![Language](https://img.shields.io/badge/C%2B%2B-17-orange.svg)
+![Build Check](https://github.com/Caesar1486/badapple-terminal-player/actions/workflows/build.yml/badge.svg)
 ![Last commit](https://img.shields.io/github/last-commit/Caesar1486/badapple-terminal-player)
-![Platform](https://img.shields.io/badge/platform-Linux%20%2F%20Android%20(Termux)-brightgreen.svg)
+![Platform](https://img.shields.io/badge/platform-Linux%20%2F%20macOS%20%2F%20Android%20(Termux)-brightgreen.svg)
 
 ## 预览
 
