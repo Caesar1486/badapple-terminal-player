@@ -17,10 +17,14 @@
 - 帧格式升级 `BADP` v2：每像素 1 字节亮度流，替代旧 2bit 三级灰度。
 - 命令行参数：`--data` `--fps` `--limit` `--loop` `--dump` `--info`
   `--no-audio` `--audio`。
-- 帧生成器 `tools/extract_frames.py`（视频 / PNG 序列 → `BADP` v1 二进制）。
+- 帧生成器 `tools/extract_frames.py`（视频 / PNG 序列 → `BADP` v2 二进制）。
 - 单帧字符画导出工具 `tools/export_preview.py`。
 - 一键脚本 `setup.sh`：自动识别环境并安装编译器与音频后端后编译。
 - 合并单文件版 `src/single-file/main_all.cpp`，可直接贴入图形化 IDE 编译。
+
+### Changed
+- 默认路径、参数边界与退出码集中到 `config.hpp`；数值参数解析兜底，非法输入给出明确报错。
+- 补充 `.gitattributes`（LF 换行与二进制识别）与 `CONTRIBUTING.md` 贡献规范。
 
 ### Notes
 - 仓库不附带版权素材；需自备源片，用 `tools/` 生成 `data/frames.bin` 与音频文件。
