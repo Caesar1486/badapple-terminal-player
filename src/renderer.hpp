@@ -53,8 +53,32 @@ inline char shade_char(uint8_t luma) noexcept {
     return SHADE_CHARS[idx];
 }
 
+// 目标格（视图内局部坐标）覆盖的源像素矩形：缩小时聚合矩形内亮度做平均
+// （box filter，层次更平滑），放大时区间不足一像素，退化为取中心源像素。
+inline uint8_t sample_luma(const uint8_t* packed, int w, int h,
+                           int lx, int ly, int sw, int sh) noexcept {
+    const double sx0 = static_cast<double>(lx) * w / sw;
+    const double sx1 = static_cast<double>(lx + 1) * w / sw;
+    const double sy0 = static_cast<double>(ly) * h / sh;
+    const double sy1 = static_cast<double>(ly + 1) * h / sh;
+    int x0 = std::max(0, static_cast<int>(std::floor(sx0)));
+    int x1 = std::min(w - 1, static_cast<int>(std::ceil(sx1)) - 1);
+    int y0 = std::max(0, static_cast<int>(std::floor(sy0)));
+    int y1 = std::min(h - 1, static_cast<int>(std::ceil(sy1)) - 1);
+    if (x1 < x0) x1 = x0;
+    if (y1 < y0) y1 = y0;
+    long sum = 0;
+    int n = 0;
+    for (int y = y0; y <= y1; ++y) {
+        const uint8_t* row = packed + y * w;
+        for (int x = x0; x <= x1; ++x) { sum += row[x]; ++n; }
+    }
+    return n ? static_cast<uint8_t>(sum / n) : 0;
+}
+
 // 把第 idx 帧拼成可直接输出的 ANSI 文本（复用缓冲）。
-// 按目标终端网格 cols×rows 等比缩放、居中留白；truecolor 控制 24 位真彩色 / 256 色索引。
+// 终端网格足够大时按源帧 1:1 居中、不放大；不足时等比缩小、区域聚合平滑。
+// truecolor 控制 24 位真彩色 / 256 色索引。
 inline void compose_frame(const Movie& m, uint32_t idx,
                           std::string& out, bool truecolor, int cols, int rows) {
     out.clear();
@@ -62,13 +86,20 @@ inline void compose_frame(const Movie& m, uint32_t idx,
     const int w = m.width, h = m.height;
     const auto& lut = pseudo_lut();
 
-    // 等比 fit：取宽高方向较小缩放比，保证不变形
-    const double scale = std::min(static_cast<double>(cols) / w,
-                                  static_cast<double>(rows) / h);
-    int sw = std::max(1, static_cast<int>(std::round(w * scale)));
-    int sh = std::max(1, static_cast<int>(std::round(h * scale)));
-    sw = std::min(sw, cols);
-    sh = std::min(sh, rows);
+    int sw, sh;
+    if (cols >= w && rows >= h) {
+        // 终端不小于源帧：1:1 映射，不拉大放虚
+        sw = w;
+        sh = h;
+    } else {
+        // 等比 fit：取宽高方向较小缩放比，保证不变形
+        const double scale = std::min(static_cast<double>(cols) / w,
+                                      static_cast<double>(rows) / h);
+        sw = std::max(1, static_cast<int>(std::round(w * scale)));
+        sh = std::max(1, static_cast<int>(std::round(h * scale)));
+        sw = std::min(sw, cols);
+        sh = std::min(sh, rows);
+    }
     const int x0 = (cols - sw) / 2;
     const int y0 = (rows - sh) / 2;
 
@@ -79,10 +110,7 @@ inline void compose_frame(const Movie& m, uint32_t idx,
                 out.push_back(' ');
                 continue;
             }
-            // 最近邻采样回源帧
-            const int sx = std::min(w - 1, tx * w / sw);
-            const int sy = std::min(h - 1, ty * h / sh);
-            const uint8_t l = packed[sy * w + sx];
+            const uint8_t l = sample_luma(packed.data(), w, h, tx - x0, ty - y0, sw, sh);
             const auto& c = lut[l];
             if (truecolor) {
                 out.append("\033[38;2;");

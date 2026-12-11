@@ -142,6 +142,33 @@ static void test_args() {
     CHECK(threw);
 }
 
+static void test_render_1to1() {
+    // 2x2 帧，四档各取一格：# / * / . / 空格
+    std::vector<uint8_t> px = {0, 100, 150, 255};
+    fs::path p = write_bin("BADP", 2, 2, 2, 1, px);
+    ba::Movie m = ba::load_movie(p.string());
+    std::string out;
+    ba::compose_frame(m, 0, out, true, 6, 4);  // 网格不小于源帧：1:1 居中
+
+    std::vector<std::string> lines;
+    std::string cur;
+    for (size_t i = 0; i < out.size();) {
+        if (out[i] == '\033') { while (i < out.size() && out[i] != 'm') ++i; if (i < out.size()) ++i; continue; }
+        if (out[i] == '\n') { lines.push_back(cur); cur.clear(); } else cur.push_back(out[i]);
+        ++i;
+    }
+    if (!cur.empty()) lines.push_back(cur);
+
+    CHECK(lines.size() == 4);
+    CHECK(lines[1].size() == 6);
+    CHECK(lines[1][2] == '#');
+    CHECK(lines[1][3] == '*');
+    CHECK(lines[2][2] == '.');
+    CHECK(lines[2][3] == ' ');
+    CHECK(lines[1][0] == ' ' && lines[1][1] == ' ' && lines[1][4] == ' ' && lines[1][5] == ' ');
+    fs::remove(p);
+}
+
 int main() {
     test_shade_threshold();
     test_lut();
@@ -149,6 +176,7 @@ int main() {
     test_load_valid();
     test_load_corrupt();
     test_args();
+    test_render_1to1();
 
     std::cout << "自测通过 " << g_pass << " 项，失败 " << g_fail << " 项\n";
     return g_fail == 0 ? EXIT_SUCCESS : EXIT_FAILURE;
