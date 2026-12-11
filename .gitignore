@@ -8,7 +8,7 @@ cmake-build-*/
 CMakeCache.txt
 CMakeFiles/
 
-# ---- 版权素材（需自备源片，用 tools/ 生成，不随仓库分发）----
+# ---- 本地生成的帧数据与音轨 ----
 data/
 assets/
 

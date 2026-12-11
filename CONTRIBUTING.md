@@ -31,4 +31,4 @@ cmake -S . -B build && cmake --build build -j
 
 ## 素材
 
-原始音视频及其提取的帧、音轨**不随仓库分发**；仓库仅含源码、工具与文档。本地生成的 `data/`、`assets/` 已被 `.gitignore` 排除。
+仓库含源码、工具与文档；本地生成的 `data/`、`assets/` 已被 `.gitignore` 排除。

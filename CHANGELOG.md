@@ -8,17 +8,16 @@
 ### Added
 - GitHub Actions 编译检查：gcc/clang 分别编译多文件版与单文件版，警告级别 `-Wall -Wextra -Wpedantic`。
 - Android NDK 交叉编译脚本 `tools/build_android.sh`（arm64-v8a，静态链接 C++ 运行时，仅依赖 Bionic 系统库）。
-- 播放前探测终端窗口尺寸，宽高不足时明确报错退出，避免窄屏换行堆叠；非 TTY（管道/重定向）不校验。
 - 预览工具 `export_preview.py` 字体路径增加候选与默认字体回退，适配无 DejaVu 字体的环境。
 - 渲染层按终端网格等比缩放整帧、居中留白，窄屏小窗自适应（最近邻采样），不再因窗口不足直接退出。
-- 单元测试 `tests/test_core.cpp`：覆盖字符分级阈值、LUT 边界、帧头解析、合法/损坏数据加载、参数解析兜底，共 28 项断言，接入 CI 编译运行。
+- 单元测试 `tests/test_core.cpp`：覆盖字符分级阈值、LUT 边界、帧头解析、有效/损坏数据加载、参数解析兜底，共 28 项断言，接入 CI 编译运行。
 
 ### Changed
 - 补全各翻译单元显式头文件：`player.hpp` 的 `<algorithm>`、`movie.hpp` 的 `<ios>`、`audio.hpp` 的 `<signal.h>` 与 `<sys/types.h>`。
 - 文档据实标注：后台音频依赖 `fork/exec/kill` 等 POSIX 接口，原生 Windows 不可直接编译，需 WSL/MSYS2 POSIX 环境。
 
 ### Notes
-- CI 只做编译检查，不运行播放；仓库不含版权素材，需自备源片生成帧数据。
+- CI 只做编译检查，不运行播放；帧数据与音轨由 `tools/` 从自备源片生成。
 
 ## [0.1.0] - 2026-12-11
 
@@ -44,4 +43,4 @@
 - 补充 `.gitattributes`（LF 换行与二进制识别）与 `CONTRIBUTING.md` 贡献规范。
 
 ### Notes
-- 仓库不附带版权素材；需自备源片，用 `tools/` 生成 `data/frames.bin` 与音频文件。
+- 帧数据与音轨由 `tools/` 从自备源片生成。
