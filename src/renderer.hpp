@@ -1,6 +1,8 @@
 // renderer.hpp — 伪彩色帧解包、字符分级与 ANSI 拼接
 #pragma once
+#include <algorithm>
 #include <array>
+#include <cmath>
 #include <cstdint>
 #include <string>
 #include "movie.hpp"
@@ -51,18 +53,36 @@ inline char shade_char(uint8_t luma) noexcept {
     return SHADE_CHARS[idx];
 }
 
-// 把第 idx 帧拼成可直接输出的 ANSI 文本（复用缓冲）
-// truecolor=true 输出 24 位真彩色；false 输出 256 色索引转义。
+// 把第 idx 帧拼成可直接输出的 ANSI 文本（复用缓冲）。
+// 按目标终端网格 cols×rows 等比缩放、居中留白；truecolor 控制 24 位真彩色 / 256 色索引。
 inline void compose_frame(const Movie& m, uint32_t idx,
-                          std::string& out, bool truecolor) {
+                          std::string& out, bool truecolor, int cols, int rows) {
     out.clear();
     const auto& packed = m.packed[idx];
-    const uint16_t w = m.width, h = m.height;
+    const int w = m.width, h = m.height;
     const auto& lut = pseudo_lut();
 
-    for (uint16_t y = 0; y < h; ++y) {
-        for (uint16_t x = 0; x < w; ++x) {
-            const uint8_t l = packed[y * w + x];
+    // 等比 fit：取宽高方向较小缩放比，保证不变形
+    const double scale = std::min(static_cast<double>(cols) / w,
+                                  static_cast<double>(rows) / h);
+    int sw = std::max(1, static_cast<int>(std::round(w * scale)));
+    int sh = std::max(1, static_cast<int>(std::round(h * scale)));
+    sw = std::min(sw, cols);
+    sh = std::min(sh, rows);
+    const int x0 = (cols - sw) / 2;
+    const int y0 = (rows - sh) / 2;
+
+    for (int ty = 0; ty < rows; ++ty) {
+        for (int tx = 0; tx < cols; ++tx) {
+            // 缩放区外留白，不上色，避免背景色块
+            if (tx < x0 || tx >= x0 + sw || ty < y0 || ty >= y0 + sh) {
+                out.push_back(' ');
+                continue;
+            }
+            // 最近邻采样回源帧
+            const int sx = std::min(w - 1, tx * w / sw);
+            const int sy = std::min(h - 1, ty * h / sh);
+            const uint8_t l = packed[sy * w + sx];
             const auto& c = lut[l];
             if (truecolor) {
                 out.append("\033[38;2;");
@@ -80,8 +100,14 @@ inline void compose_frame(const Movie& m, uint32_t idx,
         }
         out.append("\033[0m");
         // 仅行间换行；末行不额外推进光标，避免整屏滚动残留
-        if (y + 1 < h) out.push_back('\n');
+        if (ty + 1 < rows) out.push_back('\n');
     }
+}
+
+// 按源帧原始尺寸输出（dump / 单帧预览用）
+inline void compose_frame(const Movie& m, uint32_t idx,
+                          std::string& out, bool truecolor) {
+    compose_frame(m, idx, out, truecolor, m.width, m.height);
 }
 
 }  // namespace ba

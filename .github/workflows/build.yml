@@ -36,3 +36,21 @@ jobs:
         run: |
           ${{ matrix.compiler }} -std=c++17 -O2 -Wall -Wextra -Wpedantic \
             src/single-file/main_all.cpp -o badapple-single
+
+  test:
+    name: Unit tests (g++)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Install toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential
+
+      - name: Compile and run tests
+        run: |
+          g++ -std=c++17 -O2 -Wall -Wextra -Wpedantic \
+            tests/test_core.cpp -o tests/test_core
+          ./tests/test_core

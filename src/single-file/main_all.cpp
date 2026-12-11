@@ -104,7 +104,9 @@ inline Movie load_movie(const std::string& path) {
 
 // ===== renderer.hpp =====
 // renderer.hpp — 伪彩色帧解包、字符分级与 ANSI 拼接
+#include <algorithm>
 #include <array>
+#include <cmath>
 #include <cstdint>
 #include <string>
 
@@ -154,18 +156,36 @@ inline char shade_char(uint8_t luma) noexcept {
     return SHADE_CHARS[idx];
 }
 
-// 把第 idx 帧拼成可直接输出的 ANSI 文本（复用缓冲）
-// truecolor=true 输出 24 位真彩色；false 输出 256 色索引转义。
+// 把第 idx 帧拼成可直接输出的 ANSI 文本（复用缓冲）。
+// 按目标终端网格 cols×rows 等比缩放、居中留白；truecolor 控制 24 位真彩色 / 256 色索引。
 inline void compose_frame(const Movie& m, uint32_t idx,
-                          std::string& out, bool truecolor) {
+                          std::string& out, bool truecolor, int cols, int rows) {
     out.clear();
     const auto& packed = m.packed[idx];
-    const uint16_t w = m.width, h = m.height;
+    const int w = m.width, h = m.height;
     const auto& lut = pseudo_lut();
 
-    for (uint16_t y = 0; y < h; ++y) {
-        for (uint16_t x = 0; x < w; ++x) {
-            const uint8_t l = packed[y * w + x];
+    // 等比 fit：取宽高方向较小缩放比，保证不变形
+    const double scale = std::min(static_cast<double>(cols) / w,
+                                  static_cast<double>(rows) / h);
+    int sw = std::max(1, static_cast<int>(std::round(w * scale)));
+    int sh = std::max(1, static_cast<int>(std::round(h * scale)));
+    sw = std::min(sw, cols);
+    sh = std::min(sh, rows);
+    const int x0 = (cols - sw) / 2;
+    const int y0 = (rows - sh) / 2;
+
+    for (int ty = 0; ty < rows; ++ty) {
+        for (int tx = 0; tx < cols; ++tx) {
+            // 缩放区外留白，不上色，避免背景色块
+            if (tx < x0 || tx >= x0 + sw || ty < y0 || ty >= y0 + sh) {
+                out.push_back(' ');
+                continue;
+            }
+            // 最近邻采样回源帧
+            const int sx = std::min(w - 1, tx * w / sw);
+            const int sy = std::min(h - 1, ty * h / sh);
+            const uint8_t l = packed[sy * w + sx];
             const auto& c = lut[l];
             if (truecolor) {
                 out.append("\033[38;2;");
@@ -183,8 +203,14 @@ inline void compose_frame(const Movie& m, uint32_t idx,
         }
         out.append("\033[0m");
         // 仅行间换行；末行不额外推进光标，避免整屏滚动残留
-        if (y + 1 < h) out.push_back('\n');
+        if (ty + 1 < rows) out.push_back('\n');
     }
+}
+
+// 按源帧原始尺寸输出（dump / 单帧预览用）
+inline void compose_frame(const Movie& m, uint32_t idx,
+                          std::string& out, bool truecolor) {
+    compose_frame(m, idx, out, truecolor, m.width, m.height);
 }
 
 }  // namespace ba
@@ -261,7 +287,6 @@ private:
 #include <chrono>
 #include <csignal>
 #include <iostream>
-#include <stdexcept>
 #include <string>
 #include <thread>
 #include <utility>
@@ -301,8 +326,8 @@ inline void install_signal_handlers() {
 namespace detail {
 
 inline void render_frame(const Movie& m, uint32_t idx,
-                        std::string& frame, bool truecolor) {
-    compose_frame(m, idx, frame, truecolor);
+                        std::string& frame, bool truecolor, int cols, int rows) {
+    compose_frame(m, idx, frame, truecolor, cols, rows);
     std::cout << "\033[H" << frame;   // 光标归位后覆盖整帧
     std::cout.flush();
 }
@@ -315,18 +340,6 @@ inline std::pair<int, int> terminal_size() {
     return {0, 0};
 }
 
-// TTY 下校验窗口是否容纳整帧；不足则明确报错，避免窄屏换行堆叠
-inline void check_terminal_fit(const Movie& m) {
-    if (!isatty(STDIN_FILENO)) return;  // 管道/重定向不校验
-    const auto [cols, rows] = terminal_size();
-    if (cols == 0 || rows == 0) return;
-    if (cols < static_cast<int>(m.width) || rows < static_cast<int>(m.height))
-        throw std::runtime_error(
-            "终端窗口过小: 需要至少 " + std::to_string(m.width) + " 列 × " +
-            std::to_string(m.height) + " 行，当前 " + std::to_string(cols) +
-            " × " + std::to_string(rows) + "（请放大窗口或横屏）");
-}
-
 }  // namespace detail
 
 inline void play(const Movie& m, const PlayOptions& opt) {
@@ -335,7 +348,17 @@ inline void play(const Movie& m, const PlayOptions& opt) {
         static_cast<int64_t>(1'000'000.0 / opt.fps));
     const uint32_t last = opt.limit ? std::min(opt.limit, m.frames) : m.frames;
 
-    detail::check_terminal_fit(m);
+    // 探测终端网格；探测不到时回退到源帧尺寸，渲染层等比缩放适配
+    int cols = 0, rows = 0;
+    if (isatty(STDIN_FILENO)) {
+        const auto c = detail::terminal_size();
+        cols = c.first;
+        rows = c.second;
+    }
+    if (cols <= 0 || rows <= 0) {
+        cols = static_cast<int>(m.width);
+        rows = static_cast<int>(m.height);
+    }
 
     std::string frame;
     CursorGuard guard;
@@ -348,7 +371,7 @@ inline void play(const Movie& m, const PlayOptions& opt) {
     do {
         const auto start = clock::now();
         for (uint32_t i = 0; !g_stop && i < last; ++i) {
-            detail::render_frame(m, i, frame, opt.truecolor);
+            detail::render_frame(m, i, frame, opt.truecolor, cols, rows);
             // 对齐时间轴 sleep_until：帧间漂移自动补偿，不累积
             std::this_thread::sleep_until(start + dur * (i + 1));
         }

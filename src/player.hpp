@@ -5,7 +5,6 @@
 #include <chrono>
 #include <csignal>
 #include <iostream>
-#include <stdexcept>
 #include <string>
 #include <thread>
 #include <utility>
@@ -49,8 +48,8 @@ inline void install_signal_handlers() {
 namespace detail {
 
 inline void render_frame(const Movie& m, uint32_t idx,
-                        std::string& frame, bool truecolor) {
-    compose_frame(m, idx, frame, truecolor);
+                        std::string& frame, bool truecolor, int cols, int rows) {
+    compose_frame(m, idx, frame, truecolor, cols, rows);
     std::cout << "\033[H" << frame;   // 光标归位后覆盖整帧
     std::cout.flush();
 }
@@ -63,18 +62,6 @@ inline std::pair<int, int> terminal_size() {
     return {0, 0};
 }
 
-// TTY 下校验窗口是否容纳整帧；不足则明确报错，避免窄屏换行堆叠
-inline void check_terminal_fit(const Movie& m) {
-    if (!isatty(STDIN_FILENO)) return;  // 管道/重定向不校验
-    const auto [cols, rows] = terminal_size();
-    if (cols == 0 || rows == 0) return;
-    if (cols < static_cast<int>(m.width) || rows < static_cast<int>(m.height))
-        throw std::runtime_error(
-            "终端窗口过小: 需要至少 " + std::to_string(m.width) + " 列 × " +
-            std::to_string(m.height) + " 行，当前 " + std::to_string(cols) +
-            " × " + std::to_string(rows) + "（请放大窗口或横屏）");
-}
-
 }  // namespace detail
 
 inline void play(const Movie& m, const PlayOptions& opt) {
@@ -83,7 +70,17 @@ inline void play(const Movie& m, const PlayOptions& opt) {
         static_cast<int64_t>(1'000'000.0 / opt.fps));
     const uint32_t last = opt.limit ? std::min(opt.limit, m.frames) : m.frames;
 
-    detail::check_terminal_fit(m);
+    // 探测终端网格；探测不到时回退到源帧尺寸，渲染层等比缩放适配
+    int cols = 0, rows = 0;
+    if (isatty(STDIN_FILENO)) {
+        const auto c = detail::terminal_size();
+        cols = c.first;
+        rows = c.second;
+    }
+    if (cols <= 0 || rows <= 0) {
+        cols = static_cast<int>(m.width);
+        rows = static_cast<int>(m.height);
+    }
 
     std::string frame;
     CursorGuard guard;
@@ -96,7 +93,7 @@ inline void play(const Movie& m, const PlayOptions& opt) {
     do {
         const auto start = clock::now();
         for (uint32_t i = 0; !g_stop && i < last; ++i) {
-            detail::render_frame(m, i, frame, opt.truecolor);
+            detail::render_frame(m, i, frame, opt.truecolor, cols, rows);
             // 对齐时间轴 sleep_until：帧间漂移自动补偿，不累积
             std::this_thread::sleep_until(start + dur * (i + 1));
         }

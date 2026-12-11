@@ -10,6 +10,8 @@
 - Android NDK 交叉编译脚本 `tools/build_android.sh`（arm64-v8a，静态链接 C++ 运行时，仅依赖 Bionic 系统库）。
 - 播放前探测终端窗口尺寸，宽高不足时明确报错退出，避免窄屏换行堆叠；非 TTY（管道/重定向）不校验。
 - 预览工具 `export_preview.py` 字体路径增加候选与默认字体回退，适配无 DejaVu 字体的环境。
+- 渲染层按终端网格等比缩放整帧、居中留白，窄屏小窗自适应（最近邻采样），不再因窗口不足直接退出。
+- 单元测试 `tests/test_core.cpp`：覆盖字符分级阈值、LUT 边界、帧头解析、合法/损坏数据加载、参数解析兜底，共 28 项断言，接入 CI 编译运行。
 
 ### Changed
 - 补全各翻译单元显式头文件：`player.hpp` 的 `<algorithm>`、`movie.hpp` 的 `<ios>`、`audio.hpp` 的 `<signal.h>` 与 `<sys/types.h>`。
