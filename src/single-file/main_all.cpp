@@ -1,0 +1,403 @@
+// Bad Apple!! 终端字符动画播放器（C++17，零第三方依赖）
+// movie.hpp — 帧数据结构与加载校验（零依赖，header-only）
+#include <cstdint>
+#include <fstream>
+#include <stdexcept>
+#include <string>
+#include <vector>
+
+namespace ba {
+
+struct Movie {
+    uint16_t width = 0;
+    uint16_t height = 0;
+    uint32_t frames = 0;
+    uint16_t version = 0;
+    std::vector<std::vector<uint8_t>> packed;  // 每帧原始字节（v2: 256 色索引流）
+};
+
+namespace detail {
+
+inline uint16_t le16(const uint8_t* p) {
+    return static_cast<uint16_t>(p[0]) | static_cast<uint16_t>(p[1] << 8);
+}
+inline uint32_t le32(const uint8_t* p) {
+    return static_cast<uint32_t>(p[0])        |
+           static_cast<uint32_t>(p[1] << 8)  |
+           static_cast<uint32_t>(p[2] << 16) |
+           static_cast<uint32_t>(p[3] << 24);
+}
+
+inline void read_or_throw(std::ifstream& f, void* dst, std::streamsize n,
+                          const std::string& what) {
+    f.read(static_cast<char*>(dst), n);
+    if (f.gcount() != n) throw std::runtime_error("读取失败: " + what);
+}
+
+}  // namespace detail
+
+// 加载并校验帧数据；任何不完整/损坏都抛 runtime_error
+inline Movie load_movie(const std::string& path) {
+    std::ifstream fin(path, std::ios::binary);
+    if (!fin) throw std::runtime_error("无法打开数据文件: " + path);
+
+    char magic[4];
+    detail::read_or_throw(fin, magic, 4, "魔数");
+    if (std::string(magic, 4) != "BADP")
+        throw std::runtime_error("帧数据格式错误（魔数不符）");
+
+    uint8_t hdr[10];
+    detail::read_or_throw(fin, hdr, sizeof(hdr), "帧头");
+    const uint16_t version = detail::le16(hdr);
+    const uint16_t width   = detail::le16(hdr + 2);
+    const uint16_t height  = detail::le16(hdr + 4);
+    const uint32_t count   = detail::le32(hdr + 6);
+
+    if (version != 2)
+        throw std::runtime_error("不支持的数据版本: " + std::to_string(version) +
+                                 "（请使用新版 tools/ 重新生成 v2 帧数据）");
+    if (width == 0 || height == 0 || count == 0)
+        throw std::runtime_error("帧头字段非法");
+
+    Movie m;
+    m.width = width;
+    m.height = height;
+    m.frames = count;
+    m.version = version;
+
+    const size_t bpf = static_cast<size_t>(width) * height;  // v2: 1 byte/像素
+    m.packed.reserve(count);
+    for (uint32_t i = 0; i < count; ++i) {
+        std::vector<uint8_t> buf(bpf);
+        detail::read_or_throw(fin, buf.data(), bpf,
+                              "第 " + std::to_string(i + 1) + " 帧");
+        m.packed.push_back(std::move(buf));
+    }
+    return m;
+}
+
+}  // namespace ba
+// renderer.hpp — 伪彩色帧解包、字符分级与 ANSI 拼接
+#include <array>
+#include <cstdint>
+#include <string>
+
+namespace ba {
+
+// 字符分级：暗部实心、边缘过渡、亮部留白（强阈值，剪影干净）
+// L 区间: 0..63 '#' / 64..127 '*' / 128..191 '.' / 192..255 ' '
+inline constexpr char SHADE_CHARS[4] = {'#', '*', '.', ' '};
+
+// 伪彩色 LUT 锚点（亮度 0..1 -> RGB），暖调；与 tools/extract_frames.py 一致
+inline constexpr std::array<std::array<double, 4>, 7> LUT_ANCHORS = {{
+    {0.00,  59,  10,  10},
+    {0.18, 122,  31,  31},
+    {0.38, 181,  70,  46},
+    {0.58, 217, 130,  74},
+    {0.75, 232, 176, 106},
+    {0.88, 242, 217, 168},
+    {1.00, 251, 243, 226},
+}};
+
+// 256 级伪彩色 RGB LUT（启动时线性插值一次）
+inline const std::array<std::array<uint8_t, 3>, 256>& pseudo_lut() {
+    static const std::array<std::array<uint8_t, 3>, 256> lut = [] {
+        std::array<std::array<uint8_t, 3>, 256> out{};
+        for (int i = 0; i < 256; ++i) {
+            const double t = i / 255.0;
+            int a = 0;
+            while (a + 1 < 7 && LUT_ANCHORS[a + 1][0] < t) ++a;
+            const double x0 = LUT_ANCHORS[a][0];
+            const double x1 = LUT_ANCHORS[a + 1][0];
+            const double k = (x1 > x0) ? (t - x0) / (x1 - x0) : 0.0;
+            for (int c = 0; c < 3; ++c) {
+                const double v = LUT_ANCHORS[a][c + 1] +
+                    k * (LUT_ANCHORS[a + 1][c + 1] - LUT_ANCHORS[a][c + 1]);
+                out[i][c] = static_cast<uint8_t>(v < 0 ? 0 : v > 255 ? 255 : v);
+            }
+        }
+        return out;
+    }();
+    return lut;
+}
+
+inline char shade_char(uint8_t luma) noexcept {
+    int idx = luma / 64;  // 0..3 四档强阈值
+    if (idx < 0) idx = 0;
+    if (idx > 3) idx = 3;
+    return SHADE_CHARS[idx];
+}
+
+// 把第 idx 帧拼成可直接输出的 ANSI 文本（复用缓冲）
+// truecolor=true 输出 24 位真彩色；false 输出 256 色索引转义。
+inline void compose_frame(const Movie& m, uint32_t idx,
+                          std::string& out, bool truecolor) {
+    out.clear();
+    const auto& packed = m.packed[idx];
+    const uint16_t w = m.width, h = m.height;
+    const auto& lut = pseudo_lut();
+
+    for (uint16_t y = 0; y < h; ++y) {
+        for (uint16_t x = 0; x < w; ++x) {
+            const uint8_t l = packed[y * w + x];
+            const auto& c = lut[l];
+            if (truecolor) {
+                out.append("\033[38;2;");
+                out += std::to_string(c[0]); out.push_back(';');
+                out += std::to_string(c[1]); out.push_back(';');
+                out += std::to_string(c[2]);
+            } else {
+                // 256 色兼容模式：亮度映射到灰阶 232..255，避免彩色错乱
+                const uint8_t gray = static_cast<uint8_t>(232 + l * 23 / 255);
+                out.append("\033[38;5;");
+                out += std::to_string(gray);
+            }
+            out.push_back('m');
+            out.push_back(shade_char(l));
+        }
+        out.append("\033[0m");
+        // 仅行间换行；末行不额外推进光标，避免整屏滚动残留
+        if (y + 1 < h) out.push_back('\n');
+    }
+}
+
+}  // namespace ba
+// audio.hpp — 后台音频播放（调用系统音频后端，失败则静默降级）
+#include <cstdlib>
+#include <iostream>
+#include <string>
+#include <unistd.h>
+#include <sys/wait.h>
+
+namespace ba {
+
+class AudioPlayer {
+public:
+    AudioPlayer() = default;
+    ~AudioPlayer() { stop(); }
+
+    AudioPlayer(const AudioPlayer&) = delete;
+    AudioPlayer& operator=(const AudioPlayer&) = delete;
+
+    // 探测可用后端并后台播放 wav；返回 false 表示无可用后端/文件缺失（画面照常）
+    bool start(const std::string& wav) {
+        {
+            std::ifstream probe(wav, std::ios::binary);
+            if (!probe) {
+                std::cerr << "⚠️ 音频文件缺失，将静音播放: " << wav << "\n";
+                return false;
+            }
+        }
+        std::string backend;
+        if (command_exists("aplay"))       backend = "aplay -q \"" + wav + "\"";
+        else if (command_exists("ffplay")) backend = "ffplay -nodisp -autoexit -loglevel quiet \"" + wav + "\"";
+        if (backend.empty()) return false;
+
+        pid_ = fork();
+        if (pid_ < 0) return false;
+        if (pid_ == 0) {
+            // 子进程：执行音频命令（必须传 c_str()）
+            execl("/bin/sh", "sh", "-c", backend.c_str(), (char*)nullptr);
+            _exit(127);
+        }
+        return true;
+    }
+
+    void stop() {
+        if (pid_ > 0) {
+            kill(pid_, SIGTERM);
+            waitpid(pid_, nullptr, 0);
+            pid_ = -1;
+        }
+    }
+
+private:
+    pid_t pid_ = -1;
+
+    static bool command_exists(const char* cmd) {
+        std::string p = "command -v ";
+        p += cmd;
+        return std::system(p.c_str()) == 0;
+    }
+};
+
+}  // namespace ba
+// player.hpp — 节拍器、播放循环、RAII 光标与信号处理
+#include <atomic>
+#include <chrono>
+#include <csignal>
+#include <iostream>
+#include <string>
+#include <thread>
+
+namespace ba {
+
+namespace {
+std::atomic<bool> g_stop{false};
+void on_signal(int) { g_stop.store(true); }
+}  // namespace
+
+struct PlayOptions {
+    uint32_t limit = 0;     // 0 = 全片
+    bool loop = false;
+    double fps = 30.0;
+    bool audio = true;
+    bool truecolor = true;  // true=24 位真彩色；false=256 色兼容模式
+    std::string audio_path = "assets/audio.wav";
+};
+
+// RAII：进入隐藏光标，离开（含异常）一定恢复
+class CursorGuard {
+public:
+    CursorGuard()  { std::cout << "\033[?25l"; }
+    ~CursorGuard() { std::cout << "\033[?25h" << std::flush; }
+    CursorGuard(const CursorGuard&) = delete;
+    CursorGuard& operator=(const CursorGuard&) = delete;
+};
+
+inline void install_signal_handlers() {
+    std::signal(SIGINT, on_signal);
+    std::signal(SIGTERM, on_signal);
+}
+
+namespace detail {
+
+inline void render_frame(const Movie& m, uint32_t idx,
+                        std::string& frame, bool truecolor) {
+    compose_frame(m, idx, frame, truecolor);
+    std::cout << "\033[H" << frame;   // 光标归位后覆盖整帧
+    std::cout.flush();
+}
+
+}  // namespace detail
+
+inline void play(const Movie& m, const PlayOptions& opt) {
+    using clock = std::chrono::steady_clock;
+    const auto dur = std::chrono::microseconds(
+        static_cast<int64_t>(1'000'000.0 / opt.fps));
+    const uint32_t last = opt.limit ? std::min(opt.limit, m.frames) : m.frames;
+
+    std::string frame;
+    CursorGuard guard;
+    std::cout << "\033[2J";   // 开场清屏一次
+
+    // 后台起播内置音频；无后端时静默降级，画面照常对齐时间轴
+    AudioPlayer audio;
+    if (opt.audio) audio.start(opt.audio_path);
+
+    do {
+        const auto start = clock::now();
+        for (uint32_t i = 0; !g_stop && i < last; ++i) {
+            detail::render_frame(m, i, frame, opt.truecolor);
+            // 对齐时间轴 sleep_until：帧间漂移自动补偿，不累积
+            std::this_thread::sleep_until(start + dur * (i + 1));
+        }
+    } while (opt.loop && !g_stop);
+
+    audio.stop();
+}
+
+}  // namespace ba
+// args.hpp — 命令行参数解析
+#include <stdexcept>
+#include <string>
+
+namespace ba {
+
+struct Args {
+    std::string data = "data/frames.bin";
+    std::string mode = "play";   // play | info | dump | help
+    uint32_t number = 0;
+    PlayOptions opt;
+};
+
+inline Args parse_args(int argc, char** argv) {
+    Args a;
+    for (int i = 1; i < argc; ++i) {
+        std::string k = argv[i];
+        auto need = [&](const char* name) -> std::string {
+            if (i + 1 >= argc) throw std::runtime_error(std::string("缺少参数: ") + name);
+            return argv[++i];
+        };
+        if (k == "--data")   a.data = need("data");
+        else if (k == "--limit")  a.opt.limit = std::stoul(need("limit"));
+        else if (k == "--loop")  a.opt.loop = true;
+        else if (k == "--fps")   a.opt.fps = std::stod(need("fps"));
+        else if (k == "--no-audio") a.opt.audio = false;
+        else if (k == "--audio")  a.opt.audio_path = need("audio");
+        else if (k == "--color") {
+            std::string mode = need("color");
+            if (mode == "true" || mode == "truecolor" || mode == "24bit")
+                a.opt.truecolor = true;
+            else if (mode == "256" || mode == "ansi256")
+                a.opt.truecolor = false;
+            else throw std::runtime_error("color 可选: true / 256");
+        }
+        else if (k == "--dump")  { a.mode = "dump"; a.number = std::stoul(need("dump")); }
+        else if (k == "--info")  a.mode = "info";
+        else if (k == "--help" || k == "-h") a.mode = "help";
+        else throw std::runtime_error("未知参数: " + k);
+    }
+    if (a.opt.fps <= 0 || a.opt.fps > 240)
+        throw std::runtime_error("fps 需在 0..240 之间");
+    return a;
+}
+
+}  // namespace ba
+// Bad Apple!! 终端字符动画播放器（C++17，零第三方依赖）
+#include <iostream>
+
+namespace {
+
+void print_help() {
+    std::cout <<
+        "Bad Apple!! 终端字符动画播放器\n"
+        "用法: badapple [选项]\n"
+        "  --data 路径      帧数据文件 (默认 data/frames.bin)\n"
+        "  --fps 数值       播放帧率 (默认 30, 最高 240)\n"
+        "  --limit N        只播放前 N 帧\n"
+        "  --loop           循环播放\n"
+        "  --dump 帧号     打印第 N 帧字符画后退出\n"
+        "  --info           打印帧数与尺寸\n"
+        "  --no-audio       关闭内置音频，只播放画面\n"
+        "  --audio 路径     指定其他音频文件\n"
+        "  --color true     真彩色(默认) / 256 兼容模式\n"
+        "  --help           帮助\n";
+}
+
+void dump_frame(const ba::Movie& m, uint32_t number, bool truecolor) {
+    if (number < 1 || number > m.frames)
+        throw std::runtime_error("帧号超出范围 1.." + std::to_string(m.frames));
+    std::string frame;
+    ba::compose_frame(m, number - 1, frame, truecolor);
+    std::cout << frame;
+}
+
+}  // namespace
+
+int main(int argc, char** argv) {
+    try {
+        ba::Args args = ba::parse_args(argc, argv);
+
+        if (args.mode == "help") { print_help(); return 0; }
+
+        ba::Movie movie = ba::load_movie(args.data);
+
+        if (args.mode == "info") {
+            std::cout << "帧数: " << movie.frames
+                      << "  尺寸: " << movie.width << "x" << movie.height << "\n";
+            return 0;
+        }
+        if (args.mode == "dump") {
+            dump_frame(movie, args.number, args.opt.truecolor);
+            return 0;
+        }
+
+        ba::install_signal_handlers();
+        ba::play(movie, args.opt);
+        return 0;
+    } catch (const std::exception& e) {
+        std::cerr << "❌ " << e.what() << "\n";
+        return 1;
+    }
+}

@@ -1,0 +1,31 @@
+# ---- 构建产物 ----
+/badapple
+*.o
+*.obj
+build/
+cmake-build-*/
+CMakeCache.txt
+CMakeFiles/
+
+# ---- 版权素材（需自备源片，用 tools/ 生成，不随仓库分发）----
+data/
+assets/
+
+# ---- 第三方安装包（从官方 Release 获取，不入库）----
+apk/
+
+# ---- 交付压缩包 ----
+*.zip
+
+# ---- Python 缓存 / 日志 / 本地配置 ----
+__pycache__/
+*.pyc
+*.log
+.env
+.env.local
+*.local
+
+# ---- 编辑器 / 系统 ----
+.DS_Store
+*.swp
+*~

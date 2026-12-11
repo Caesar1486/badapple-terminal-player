@@ -1,0 +1,26 @@
+# Changelog
+
+本项目遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 规范，
+版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
+
+## [0.1.0] - 2026-12-11
+
+### Added
+- 终端字符动画播放器（C++17，零第三方图像库依赖），离线读取预生成二进制帧数据。
+- 模块化分层：`args` / `movie` / `renderer` / `player` / `audio`，header-only 组件。
+- 节拍器基于 `steady_clock` + `sleep_until`，帧间漂移自动补偿、不累积。
+- 整帧缓冲拼接后单次 `write` 输出，减少系统调用；像素与帧缓冲跨帧复用。
+- RAII 光标守卫，正常退出或异常中断均恢复光标；`SIGINT/SIGTERM` 优雅退出。
+- 帧数据逐项校验：魔数 / 版本 / 宽高 / 帧数 / 帧字节完整性，损坏即报错非零退出。
+- 内置主题音效：后台进程起播，按 `aplay` → `ffplay` 顺序探测后端；无后端时静默降级。
+- 伪彩色渲染：源片为纯黑白，按亮度查内置 256 级暖调 LUT 上色；四档强阈值字符分级，剪影层次清晰；支持真彩色 / 256 色灰度模式。
+- 帧格式升级 `BADP` v2：每像素 1 字节亮度流，替代旧 2bit 三级灰度。
+- 命令行参数：`--data` `--fps` `--limit` `--loop` `--dump` `--info`
+  `--no-audio` `--audio`。
+- 帧生成器 `tools/extract_frames.py`（视频 / PNG 序列 → `BADP` v1 二进制）。
+- 单帧字符画导出工具 `tools/export_preview.py`。
+- 一键脚本 `setup.sh`：自动识别环境并安装编译器与音频后端后编译。
+- 合并单文件版 `src/single-file/main_all.cpp`，可直接贴入图形化 IDE 编译。
+
+### Notes
+- 仓库不附带版权素材；需自备源片，用 `tools/` 生成 `data/frames.bin` 与音频文件。
