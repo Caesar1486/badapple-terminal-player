@@ -7,6 +7,7 @@
 
 ### Added
 - GitHub Actions 编译检查：gcc/clang 分别编译多文件版与单文件版，警告级别 `-Wall -Wextra -Wpedantic`。
+- Android NDK 交叉编译脚本 `tools/build_android.sh`（arm64-v8a，静态链接 C++ 运行时，仅依赖 Bionic 系统库）。
 
 ### Changed
 - 补全各翻译单元显式头文件：`player.hpp` 的 `<algorithm>`、`movie.hpp` 的 `<ios>`、`audio.hpp` 的 `<signal.h>` 与 `<sys/types.h>`。

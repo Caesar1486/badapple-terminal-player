@@ -84,6 +84,17 @@ cmake --build build -j
 ./build/badapple
 ```
 
+### Android（NDK 交叉编译，arm64-v8a）
+
+用 Android NDK r26d 的 clang 交叉编译出安卓可执行文件，产物为 aarch64 PIE ELF，仅依赖 Bionic 系统库：
+
+```bash
+NDK=/path/to/android-ndk-r26d bash tools/build_android.sh build/android-arm64
+# 产物: build/android-arm64/badapple（多文件版）、badapple-single（单文件版）
+```
+
+> Termux 内通常用自带 clang 直接编译；NDK 交叉编译用于在非安卓机器上验证可移植性与产出 arm64 二进制。
+
 ### 手机 C++ IDE（如 Cxxdroid）
 
 直接把 `src/single-file/main_all.cpp` 全部内容贴进工程，点编译运行即可；无需额外头文件。
@@ -119,7 +130,8 @@ badapple-terminal-player/
 │   └── single-file/main_all.cpp# 合并单文件版，供图形化 IDE 直接粘贴编译
 ├── tools/
 │   ├── extract_frames.py       # 帧生成器：视频 / PNG 序列 → 二进制帧数据
-│   └── export_preview.py       # 单帧字符画 PNG 导出
+│   ├── export_preview.py       # 单帧字符画 PNG 导出
+│   └── build_android.sh        # NDK arm64 交叉编译脚本
 ├── preview/                    # 字符画静态预览
 ├── docs/                       # 设计与笔记
 ├── CMakeLists.txt              # CMake 构建
@@ -187,6 +199,7 @@ python3 tools/export_preview.py --data data/frames.bin --frame 150 --out preview
 ### 已知限制
 
 - 测试环境为无音频声卡的云端主机，**未实测实际出声**；音轨解码与音频进程拉起已验证，真实播放需在带扬声器的终端环境运行。
+- 云端容器未暴露 KVM / vmx 虚拟化，Google 模拟器无法开机；安卓侧仅完成 NDK arm64 交叉编译验证（多文件版与单文件版零警告通过），**未在 Termux 或真机实跑**，终端配色与换行需在安卓设备上确认。
 - `--color 256` 为灰阶近似；真彩色效果依赖终端支持 24 位色。
 
 ## ⚠️ 素材与免责声明
