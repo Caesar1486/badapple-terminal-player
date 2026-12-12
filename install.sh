@@ -77,10 +77,13 @@ DEST="${BADAPPLE_HOME:-$HOME/badapple}"
 mkdir -p "$DEST/data" "$DEST/assets"
 [ -s "$DEST/data/frames.bin" ] && cp -f "$DEST/data/frames.bin" data/frames.bin 2>/dev/null || true
 [ -s "$DEST/assets/audio.wav" ] && cp -f "$DEST/assets/audio.wav" assets/audio.wav 2>/dev/null || true
+for f in "$DEST"/assets/audio_*.mp3; do
+  [ -s "$f" ] && cp -f "$f" assets/ 2>/dev/null || true
+done
 
 # 素材包优先：下载并解压到项目根目录
 if [ -n "$PACK_URL" ] && { [ ! -f data/frames.bin ] || [ ! -s data/frames.bin ]; }; then
-  info "下载素材包（约 19MB，断线会自动续传）…"
+  info "下载素材包（约 21MB，断线会自动续传）…"
   # 临时目录：优先 $TMPDIR（Termux 的 /tmp 只读），不可写则退回当前目录
   pack_dir="${TMPDIR:-/tmp}"
   { [ -d "$pack_dir" ] && [ -w "$pack_dir" ]; } || pack_dir="$(pwd)"
@@ -132,6 +135,10 @@ mkdir -p "$DEST/data" "$DEST/assets"
 cp -f badapple "$DEST/badapple"
 chmod +x "$DEST/badapple"
 cmp -s data/frames.bin "$DEST/data/frames.bin" 2>/dev/null || cp -f data/frames.bin "$DEST/data/frames.bin"
+for f in assets/audio_*.mp3; do
+  [ -s "$f" ] || continue
+  cmp -s "$f" "$DEST/assets/$(basename "$f")" 2>/dev/null || cp -f "$f" "$DEST/assets/"
+done
 if [ -s assets/audio.wav ]; then
   cmp -s assets/audio.wav "$DEST/assets/audio.wav" 2>/dev/null || cp -f assets/audio.wav "$DEST/assets/audio.wav"
 fi

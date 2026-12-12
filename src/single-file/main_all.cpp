@@ -11,6 +11,7 @@
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
+#include <sys/stat.h>
 #include <iostream>
 #include <signal.h>
 #include <sys/types.h>
@@ -449,6 +450,35 @@ private:
     }
 };
 
+// 是否为普通文件
+inline bool file_exists(const std::string& p) {
+    struct stat st{};
+    return ::stat(p.c_str(), &st) == 0 && S_ISREG(st.st_mode);
+}
+
+inline std::string dir_of(const std::string& p) {
+    const size_t k = p.find_last_of('/');
+    return k == std::string::npos ? std::string() : p.substr(0, k + 1);
+}
+
+inline std::string base_of(const std::string& p) {
+    const size_t k = p.find_last_of('/');
+    return k == std::string::npos ? p : p.substr(k + 1);
+}
+
+// 按帧率挑选匹配音轨：assets/audio_60.mp3 / audio_120.mp3 ... 找不到就用默认音轨
+inline std::string pick_audio_for_fps(const std::string& base, double fps) {
+    if (base_of(base) != "audio.wav" || fps <= 0.0) return base;
+    const std::string dir = dir_of(base);
+    const std::string key = std::to_string(static_cast<int>(std::lround(fps)));
+    static const char* kExt[] = {".mp3", ".wav", ".ogg", ".m4a"};
+    for (const char* e : kExt) {
+        const std::string cand = dir + "audio_" + key + e;
+        if (file_exists(cand)) return cand;
+    }
+    return base;
+}
+
 // 读取 PCM WAV 时长（秒）；解析失败返回 0
 inline double wav_duration(const std::string& path) {
     std::ifstream f(path, std::ios::binary);
@@ -635,14 +665,15 @@ inline void play(const Movie& m, const PlayOptions& opt) {
     // 后台起播内置音频；无后端时静默降级，画面照常对齐时间轴
     AudioPlayer audio;
     if (opt.audio) {
-        // 帧率与源帧率不一致时，音轨同步变速，保证音画同时结束
+        // 优先用该帧率专用的同步音轨；没有时退回默认音轨并同步变速
+        const std::string track = pick_audio_for_fps(opt.audio_path, opt.fps);
         double speed = 1.0;
-        const double src_sec = wav_duration(opt.audio_path);
-        if (src_sec > 0.5) {
-            const double src_fps = static_cast<double>(m.frames) / src_sec;
-            if (src_fps > 0.1) speed = opt.fps / src_fps;
+        const double sec = wav_duration(track);
+        if (sec > 0.5) {
+            const double track_fps = static_cast<double>(m.frames) / sec;
+            if (track_fps > 0.1) speed = opt.fps / track_fps;
         }
-        audio.start(opt.audio_path, opt.loop, speed);
+        audio.start(track, opt.loop, speed);
     }
 
     do {

@@ -159,14 +159,15 @@ inline void play(const Movie& m, const PlayOptions& opt) {
     // 后台起播内置音频；无后端时静默降级，画面照常对齐时间轴
     AudioPlayer audio;
     if (opt.audio) {
-        // 帧率与源帧率不一致时，音轨同步变速，保证音画同时结束
+        // 优先用该帧率专用的同步音轨；没有时退回默认音轨并同步变速
+        const std::string track = pick_audio_for_fps(opt.audio_path, opt.fps);
         double speed = 1.0;
-        const double src_sec = wav_duration(opt.audio_path);
-        if (src_sec > 0.5) {
-            const double src_fps = static_cast<double>(m.frames) / src_sec;
-            if (src_fps > 0.1) speed = opt.fps / src_fps;
+        const double sec = wav_duration(track);
+        if (sec > 0.5) {
+            const double track_fps = static_cast<double>(m.frames) / sec;
+            if (track_fps > 0.1) speed = opt.fps / track_fps;
         }
-        audio.start(opt.audio_path, opt.loop, speed);
+        audio.start(track, opt.loop, speed);
     }
 
     do {

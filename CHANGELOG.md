@@ -3,6 +3,15 @@
 本项目遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 规范，
 版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [0.1.6] - 2026-12-12
+
+### Added
+- 30 / 60 / 120 三档帧率各配一条专用同步音轨（`assets/audio_60.mp3`、`assets/audio_120.mp3`，30fps 用 `audio.wav`），播放时按帧率自动挑选，音画同时开始同时结束。
+- 其它帧率找不到专用音轨时，退回默认音轨并按 `fps / 音轨等效帧率` 同步变速。
+
+### Changed
+- 素材包补入两条音轨（约 21MB）。
+
 ## [0.1.5] - 2026-12-12
 
 ### Fixed
