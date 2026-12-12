@@ -31,6 +31,7 @@ die()  { echo "${R}✘${N} $*" >&2; exit 1; }
 PROXY_LIST=(
   "https://gh-proxy.org/"
   "https://gh-proxy.com/"
+  "https://ghfast.top/"
   "https://api.gitproxy.dev/github.com/"
 )
 
