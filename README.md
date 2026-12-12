@@ -17,7 +17,7 @@
 
 - **伪彩色上色**：按亮度查内置 256 级暖调 LUT，暗部深红棕、亮部暖白；四档强阈值分级，剪影层次清晰。
 - **帧率对齐**：基于 `steady_clock` 对齐时间轴 `sleep_until`，帧间漂移自动补偿、不累积；支持最高 240fps。30 / 60 / 120 帧各有一条专用同步音轨，其余帧率自动变速对齐。
-- **音画同步**：内置主题音效后台起播，与画面同一时间轴对齐；按平台探测后端（Termux 用 `mpv` 的 OpenSL ES，桌面用 `aplay`/`ffplay`），缺失时静默降级。
+- **音画同步**：30 / 60 / 120 帧各配一条专用音轨，按帧率自动选用；其它帧率按 `fps / 音轨等效帧率` 同步变速。后端按平台探测（Termux 用 `mpv` 的 OpenSL ES，桌面用 `aplay`/`ffplay`）。
 - **零图像依赖**：字符分级映射，编译产物小、易移植。
 - **健壮校验**：魔数 / 版本 / 宽高 / 帧数 / 帧字节完整性逐项校验；缺文件、损坏、越界、非法参数均非零退出。
 - **自动缩放**：终端不小于源帧时按 1:1 居中、不拉大放虚；不足时等比缩小，按重叠面积加权聚合亮度平滑映射，窄屏小窗自适应，不变形、不换行堆叠。
@@ -34,9 +34,9 @@
 | 系统 | Linux、macOS、Android（Termux）；Windows 走 WSL |
 | 编译器 | 支持 C++17 的 g++ 或 clang++（脚本自动安装） |
 | 终端 | 支持 ANSI 真彩色；手机建议横屏 |
-| 磁盘 | 约 30MB（程序 + 帧数据 + 音轨） |
+| 磁盘 | 约 33MB（程序 + 帧数据 + 三条音轨） |
 | 手机 | Android 7 及以上，免 Root |
-| 素材 | 不用自己准备，脚本自动下载约 19MB |
+| 素材 | 不用自己准备，脚本自动下载约 21MB |
 
 **可选**
 
@@ -112,10 +112,6 @@ NDK=/path/to/android-ndk-r26d bash tools/build_android.sh
 NDK=/path/to/android-ndk-r26d bash tools/build_android.sh x86_64
 # 产物: build/<arch>/badapple（多文件版）、badapple-single（单文件版）
 ```
-
-### 手机 C++ IDE（如 Cxxdroid）
-
-直接把 `src/single-file/main_all.cpp` 全部内容贴进工程，点编译运行即可；无需额外头文件。
 
 ## 📟 命令行参数
 
@@ -195,11 +191,14 @@ u32      帧数
 # 1. 视频 / PNG 帧序列 → 二进制帧数据
 python3 tools/extract_frames.py --src badapple.mp4 --out data/frames.bin
 
-# 2. 抽取音轨 → 44100Hz 立体声 PCM WAV（不二次压损，与画面对齐）
+# 2. 抽取 30fps 音轨 → 44100Hz 立体声 PCM WAV
 ffmpeg -i badapple.mp4 -ac 2 -ar 44100 -c:a pcm_s16le assets/audio.wav
 
 # 3.（可选）导出某一帧的字符画预览（读 data/frames.bin）
 python3 tools/export_preview.py --data data/frames.bin --frame 150 --out preview/frame150.png
+
+# 4.（可选）给 60 / 120 帧各生成一条同步音轨
+for r in 2 4; do ffmpeg -y -i assets/audio.wav -filter:a "asetrate=44100*$r,aresample=44100" -ac 2 -c:a libmp3lame -b:a 160k assets/audio_$((r*30)).mp3; done
 ```
 
 ## ❓ 常见问题
@@ -211,18 +210,11 @@ python3 tools/export_preview.py --data data/frames.bin --frame 150 --out preview
 
 ## 📝 自测记录
 
-- 编译器：g++ 11.4，多文件版与单文件版均以 `-std=c++17 -O2 -Wall -Wextra -Wpedantic` 编译零警告；CMake Release 构建通过；单元测试 35 项全过。
-- 帧率实测（每档 30 帧）：30fps 1.03s；60fps 0.52s；120fps 0.27s。
-- 四架构 NDK 交叉编译：aarch64 / armv7a / i686 / x86_64 多文件版与单文件版均零警告，动态依赖仅 Bionic `libc/libm/libdl`，`libstdc++` 静态链接。
-- 渲染基准（x86 主机 g++ -O2，纯字符拼接、不含节拍等待与终端输出，`tools/bench_render.cpp`）：1:1 真彩色约 140 μs/帧（等效 ~7k fps）；60×20 窄网格约 75 μs/帧；1:1 256 色约 81 μs/帧。手机实际帧率受终端刷新与字符输出 IO 制约，该数字不代表真机实测帧率。
-- 异常分支：缺文件、魔数不符、版本不符、帧头截断、帧号越界、未知参数、非法/越界 fps、音频文件缺失均按约定报错非零退出，不裸抛异常。
-- CI：`.github/workflows/build.yml` 在 gcc/clang 下分别编译多文件版与单文件版。
+- g++ 11.4 与 clang 下多文件版、单文件版以 `-Wall -Wextra -Wpedantic` 编译通过，单元测试 35 项全过。
+- NDK r26d 交叉编译 aarch64 / armv7a / i686 / x86_64，产物仅依赖 Bionic `libc/libm/libdl`。
+- 渲染基准（`tools/bench_render.cpp`）：1:1 真彩色约 140 μs/帧。
 
 ### 已知限制
 
-- 手机终端上报的行列数不一定等于可见行列数，程序按光标绝对定位输出、不靠换行填充，所以画面尺寸变化后不会出现滚屏残影。
-
-- 已在安卓 Termux 真机跑通画面与字体配色；四架构二进制另经 NDK 交叉编译与链接校验。
-- 源片音轨为有损压缩转成的 PCM，不是无损母带。
-- 源帧为 80×30；终端不小于源帧时逐格 1:1 输出，缩小按面积加权聚合，极端小窗口下聚合仍会合并部分单格细节。
-- `--color 256` 为灰阶近似；真彩色效果依赖终端支持 24 位色。
+- 原生 Windows（MinGW/MSVC）缺 `fork/exec`，需在 WSL 或 MSYS2 下构建。
+- `--color 256` 为灰阶近似，真彩色效果依赖终端支持 24 位色。

@@ -52,7 +52,7 @@ if command -v pkg >/dev/null 2>&1; then
   pkg install -y clang curl unzip
   # Termux 的 aplay 打不开声卡，mpv 走 OpenSL ES 才真能出声
   if ! pkg install -y mpv 2>/dev/null; then
-    warn "mpv 安装失败，将尝试其它音频后端；都缺失则静音播放"
+    warn "mpv 安装失败，先按静音继续装，装好后 pkg install mpv 即可出声"
   fi
   CXX=clang++
 elif command -v apt-get >/dev/null 2>&1; then
@@ -60,7 +60,7 @@ elif command -v apt-get >/dev/null 2>&1; then
   sudo apt-get update -y
   sudo apt-get install -y g++ curl unzip alsa-utils
   if ! sudo apt-get install -y ffmpeg 2>/dev/null; then
-    warn "ffmpeg 安装失败，将优先使用 aplay 后端；都缺失则静音播放"
+    warn "ffmpeg 安装失败，先按静音继续装"
   fi
   CXX=g++
 else
@@ -156,6 +156,7 @@ ok "安装位置: $DEST"
 # ---------- 5. 运行（透传命令行参数）----------
 cd "$DEST"
 info "下次播放: cd $DEST && ./badapple"
+info "换帧率: ./badapple --fps 60（或 120），音轨会自动跟着换"
 if [ "$audio_ok" -ne 1 ]; then
   warn "缺少音轨，以静音模式启动"
   exec "$DEST/badapple" --no-audio "$@"
