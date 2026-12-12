@@ -171,8 +171,8 @@ u32      帧数
 # 1. 视频 / PNG 帧序列 → 二进制帧数据
 python3 tools/extract_frames.py --src badapple.mp4 --out data/frames.bin
 
-# 2. 抽取音轨 → 单声道 22050Hz WAV（与画面对齐）
-ffmpeg -i badapple.mp4 -ac 1 -ar 22050 -c:a pcm_s16le assets/audio.wav
+# 2. 抽取音轨 → 44100Hz 立体声 PCM WAV（不二次压损，与画面对齐）
+ffmpeg -i badapple.mp4 -ac 2 -ar 44100 -c:a pcm_s16le assets/audio.wav
 
 # 3.（可选）导出某一帧的字符画预览（读 data/frames.bin）
 python3 tools/export_preview.py --data data/frames.bin --frame 150 --out preview/frame150.png

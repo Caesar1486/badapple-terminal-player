@@ -13,6 +13,7 @@
 - 单元测试 `tests/test_core.cpp`：覆盖字符分级阈值、LUT 边界、帧头解析、有效/损坏数据加载、参数解析兜底、1:1 渲染一致性，共 35 项断言，接入 CI 编译运行。
 - 素材包通过本仓库 Release 分发（`data/frames.bin`、`assets/audio.wav`），`install.sh` 默认自动下载。
 - 单文件平铺生成脚本 `tools/build_single_file.py`，由模块化源码重新合并 `main_all.cpp`，保证双形态一致。
+- 音轨升级为 44100Hz 立体声 PCM WAV，不再降混单声道 / 降到 22050Hz，减少重采样损失。
 
 ### Changed
 - 补全各翻译单元显式头文件：`player.hpp` 的 `<algorithm>`、`movie.hpp` 的 `<ios>`、`audio.hpp` 的 `<signal.h>` 与 `<sys/types.h>`。
