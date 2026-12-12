@@ -105,7 +105,12 @@ inline Grid fit_grid(const Movie& m, int cols, int rows) {
         sw = std::min(sw, cols);
         sh = std::min(sh, rows);
     }
-    return Grid{sw, sh, (cols - sw) / 2, (rows - sh) / 2};
+    // 终端上报高度可能远大于可见高度，纵向起点封顶，避免画面被推到屏幕外
+    int y0 = (rows - sh) / 2;
+    const int y_cap = 12;
+    if (y0 > y_cap) y0 = y_cap;
+    if (y0 + sh > rows) y0 = std::max(0, rows - sh);
+    return Grid{sw, sh, (cols - sw) / 2, y0};
 }
 
 // 单格字符（带颜色前缀）

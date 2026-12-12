@@ -85,6 +85,7 @@ inline void print_outro(const std::string& text, int cols, int rows) {
 
     std::cout << "\033[0m\033[H\033[2J\033[3J";   // 清屏 + 清回滚缓冲
     int top = rows / 3;                              // 略高于正中，窄屏也稳
+    if (top > 10) top = 10;                          // 封顶，虚报高度时也看得见
     if (top < 1) top = 1;
     if (top + static_cast<int>(lines.size()) > rows) top = 1;
     for (size_t i = 0; i < lines.size(); ++i) {
@@ -153,7 +154,7 @@ inline void play(const Movie& m, const PlayOptions& opt) {
 
     std::string frame;
     CursorGuard guard;
-    std::cout << "\033[2J";   // 开场清屏一次
+    std::cout << "\033[0m\033[H\033[2J\033[3J";   // 开场清屏一次
 
     // 后台起播内置音频；无后端时静默降级，画面照常对齐时间轴
     AudioPlayer audio;
@@ -171,6 +172,11 @@ inline void play(const Movie& m, const PlayOptions& opt) {
     do {
         const auto start = clock::now();
         for (uint32_t i = 0; !g_stop && i < last; ++i) {
+            // 每 30 帧重探一次尺寸：旋转屏幕或键盘收起后画面跟着重排
+            if (i % 30 == 0 && isatty(STDIN_FILENO)) {
+                const auto c = detail::terminal_size();
+                if (c.first > 0 && c.second > 0) { cols = c.first; rows = c.second; }
+            }
             detail::render_frame(m, i, frame, opt.truecolor, cols, rows);
             // 对齐时间轴 sleep_until：帧间漂移自动补偿，不累积
             std::this_thread::sleep_until(start + dur * (i + 1));
@@ -182,7 +188,9 @@ inline void play(const Movie& m, const PlayOptions& opt) {
     // 播完一遍：显示致谢画面并停留，循环播放时不显示
     if (opt.outro && !opt.loop && !g_stop) {
         detail::print_outro(opt.outro_text, cols, rows);
-        std::this_thread::sleep_for(std::chrono::seconds(kOutroSeconds));
+        // 停留期间可按 Ctrl+C 提前走
+        for (int t = 0; t < kOutroSeconds * 10 && !g_stop; ++t)
+            std::this_thread::sleep_for(std::chrono::milliseconds(100));
         std::cout << "\033[" << rows << ";1H\n" << std::flush;   // 光标落到底部
     }
 }
