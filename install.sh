@@ -29,14 +29,20 @@ die()  { echo "${R}✘${N} $*" >&2; exit 1; }
 # ---------- 1. 检测包管理器并安装依赖 ----------
 CXX=""
 if command -v pkg >/dev/null 2>&1; then
-  info "检测到 Termux，安装编译工具与音频后端…"
+  info "检测到 Termux，安装编译工具与基础音频后端…"
   pkg update -y
-  pkg install -y clang curl unzip alsa-utils ffmpeg
+  pkg install -y clang curl unzip alsa-utils
+  if ! pkg install -y ffmpeg 2>/dev/null; then
+    warn "ffmpeg 安装失败，将优先使用 aplay 后端；都缺失则静音播放"
+  fi
   CXX=clang++
 elif command -v apt-get >/dev/null 2>&1; then
-  info "检测到 Debian/Ubuntu，安装编译工具与音频后端…"
+  info "检测到 Debian/Ubuntu，安装编译工具与基础音频后端…"
   sudo apt-get update -y
-  sudo apt-get install -y g++ curl unzip alsa-utils ffmpeg
+  sudo apt-get install -y g++ curl unzip alsa-utils
+  if ! sudo apt-get install -y ffmpeg 2>/dev/null; then
+    warn "ffmpeg 安装失败，将优先使用 aplay 后端；都缺失则静音播放"
+  fi
   CXX=g++
 else
   die "未识别的包管理器，请手动安装 C++17 编译器、curl、unzip 与音频后端（aplay/ffplay）"

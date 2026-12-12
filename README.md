@@ -80,16 +80,19 @@ cmake --build build -j
 ./build/badapple
 ```
 
-### Android（NDK 交叉编译，arm64-v8a）
+### Android（NDK 交叉编译，四架构）
 
-用 Android NDK r26d 的 clang 交叉编译出安卓可执行文件，产物为 aarch64 PIE ELF，仅依赖 Bionic 系统库：
+用 Android NDK r26d 的 clang 交叉编译出安卓可执行文件，产物为 PIE ELF，仅依赖 Bionic `libc/libm/libdl`，`libstdc++` 静态链接：
 
 ```bash
-NDK=/path/to/android-ndk-r26d bash tools/build_android.sh build/android-arm64
-# 产物: build/android-arm64/badapple（多文件版）、badapple-single（单文件版）
+# 全部架构: aarch64 / armv7a / i686 / x86_64
+NDK=/path/to/android-ndk-r26d bash tools/build_android.sh
+# 只编单一架构，例如 x86_64
+NDK=/path/to/android-ndk-r26d bash tools/build_android.sh x86_64
+# 产物: build/<arch>/badapple（多文件版）、badapple-single（单文件版）
 ```
 
-> Termux 内通常用自带 clang 直接编译；NDK 交叉编译用于在非安卓机器上验证可移植性与产出 arm64 二进制。
+> Termux 内通常用自带 clang 直接编译；NDK 交叉编译用于在非安卓机器上验证可移植性与产出各架构二进制。
 
 ### 手机 C++ IDE（如 Cxxdroid）
 
@@ -127,7 +130,8 @@ badapple-terminal-player/
 ├── tools/
 │   ├── extract_frames.py       # 帧生成器：视频 / PNG 序列 → 二进制帧数据
 │   ├── export_preview.py       # 单帧字符画 PNG 导出
-│   └── build_android.sh        # NDK arm64 交叉编译脚本
+│   ├── build_android.sh        # NDK 四架构交叉编译脚本
+│   └── bench_render.cpp         # 纯渲染耗时基准（主机编译运行）
 ├── preview/                    # 字符画静态预览
 ├── docs/                       # 设计与笔记
 ├── CMakeLists.txt              # CMake 构建
@@ -181,20 +185,22 @@ python3 tools/export_preview.py --data data/frames.bin --frame 150 --out preview
 ## ❓ 常见问题
 
 - **画面滚动堆叠、出现乱码**：当前终端不支持 ANSI 转义序列，换用支持真彩色的终端（Termux、Windows Terminal、iTerm2 等），并建议横屏。
-- **听不到声音**：缺少音频后端。Termux 下 `pkg install alsa-utils ffmpeg`，Debian/Ubuntu 下 `sudo apt-get install alsa-utils ffmpeg`；临时可加 `--no-audio` 只看画面。
+- **听不到声音**：缺少音频后端。Termux 下 `pkg install alsa-utils`（ffmpeg 为可选后端），Debian/Ubuntu 下 `sudo apt-get install alsa-utils`；临时可加 `--no-audio` 只看画面。若 ffmpeg 安装时出现动态库链接报错，可先 `pkg upgrade -y` 全量升级同步基础库，跳过 ffmpeg 不影响画面。
 - **提示「不支持的数据版本」**：帧数据是旧格式，用 `tools/extract_frames.py` 重新生成 v2。
 - **颜色偏灰、不上色**：终端不支持真彩色，加 `--color 256` 切灰阶兼容模式。
 
 ## 📝 自测记录
 
-- 编译器：g++ 11.4，多文件版与单文件版均以 `-std=c++17 -O2 -Wall -Wextra -Wpedantic` 编译零警告；CMake Release 构建通过。
+- 编译器：g++ 11.4，多文件版与单文件版均以 `-std=c++17 -O2 -Wall -Wextra -Wpedantic` 编译零警告；CMake Release 构建通过；单元测试 35 项全过。
 - 帧率实测（每档 30 帧）：30fps 1.03s；60fps 0.52s；120fps 0.27s。
+- 四架构 NDK 交叉编译：aarch64 / armv7a / i686 / x86_64 多文件版与单文件版均零警告，动态依赖仅 Bionic `libc/libm/libdl`，`libstdc++` 静态链接。
+- 渲染基准（x86 主机 g++ -O2，纯字符拼接、不含节拍等待与终端输出，`tools/bench_render.cpp`）：1:1 真彩色约 140 μs/帧（等效 ~7k fps）；60×20 窄网格约 75 μs/帧；1:1 256 色约 81 μs/帧。手机实际帧率受终端刷新与字符输出 IO 制约，该数字不代表真机实测帧率。
 - 异常分支：缺文件、魔数不符、版本不符、帧头截断、帧号越界、未知参数、非法/越界 fps、音频文件缺失均按约定报错非零退出，不裸抛异常。
 - CI：`.github/workflows/build.yml` 在 gcc/clang 下分别编译多文件版与单文件版；CI 只做编译检查，不运行播放（仓库不含素材）。
 
 ### 已知限制
 
 - 云端主机无音频声卡，出声效果需在带扬声器的终端环境确认；音轨解码与音频进程拉起已验证。
-- 云端容器未暴露 KVM 虚拟化，安卓侧完成 NDK arm64 交叉编译验证（多文件版与单文件版零警告通过）；终端配色与换行需在安卓设备上确认。
+- 云端容器未暴露 KVM 虚拟化，安卓侧仅完成 NDK 四架构交叉编译与链接校验（零警告通过）；各架构二进制在真机/模拟器上的实际运行、终端配色与换行仍需在安卓设备上确认。
 - 源帧为 80×30；终端不小于源帧时逐格 1:1 输出，缩小按面积加权聚合，极端小窗口下聚合仍会合并部分单格细节。
 - `--color 256` 为灰阶近似；真彩色效果依赖终端支持 24 位色。
