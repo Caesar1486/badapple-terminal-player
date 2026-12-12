@@ -77,7 +77,12 @@ public:
     void stop() {
         if (pid_ > 0) {
             kill(pid_, SIGTERM);
-            waitpid(pid_, nullptr, 0);
+            // 非阻塞回收：短暂等待后仍未退出就强制结束，避免卡死在这里
+            for (int t = 0; t < 20; ++t) {
+                if (waitpid(pid_, nullptr, WNOHANG) == pid_) break;
+                std::this_thread::sleep_for(std::chrono::milliseconds(20));
+            }
+            if (waitpid(pid_, nullptr, WNOHANG) != pid_) kill(pid_, SIGKILL);
             pid_ = -1;
         }
         if (!ipc_.empty()) {

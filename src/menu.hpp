@@ -37,25 +37,31 @@ inline int read_byte() {
     return ::read(STDIN_FILENO, &c, 1) == 1 ? static_cast<int>(c) : -1;
 }
 
+// 按显示宽度右侧补齐空格
+inline std::string pad_right(const std::string& s, int w) {
+    int cur = text_width(s);
+    if (cur >= w) return s;
+    return s + std::string(static_cast<size_t>(w - cur), ' ');
+}
+
 inline std::string center_in(const std::string& text, int cols) {
     const int w = text_width(text);
     int pad = (cols - w) / 2;
     if (pad < 1) pad = 1;
-    return "\033[" + std::string(pad, ' ').substr(0, static_cast<size_t>(pad - 1)) + text;
+    return std::string(static_cast<size_t>(pad), ' ') + text;
 }
 
-// 菜单：30 / 60 / 120 三档，方向键或数字选择，回车开始。
+// 菜单：30 / 60 / 120 / 240 四档，方向键或数字选择，回车开始。
 // 返回值 <= 0 表示用户取消；非 TTY（管道、脚本）直接返回 fallback。
 inline double choose_fps(double fallback) {
     if (!isatty(STDIN_FILENO) || !isatty(STDOUT_FILENO)) return fallback;
 
-    // 一档一行：帧率、倍速、时长。以后加 240 帧只在这里加一行
     struct Item { double fps; const char* speed; const char* len; };
     static const Item kItems[] = {
-        {30.0, "原速",   "1 分 39 秒"},
-        {60.0, "2 倍速", "49 秒"},
-        {120.0, "4 倍速", "25 秒"},
-        {240.0, "8 倍速", "12 秒"},
+        {30.0,  "原速",   "1:39"},
+        {60.0,  "2 倍速", "0:49"},
+        {120.0, "4 倍速", "0:25"},
+        {240.0, "8 倍速", "0:12"},
     };
     constexpr int kN = static_cast<int>(sizeof(kItems) / sizeof(kItems[0]));
 
@@ -71,28 +77,38 @@ inline double choose_fps(double fallback) {
     RawMode raw;
     int sel = 0;
 
+    auto row_text = [&](int i) {
+        const std::string idx = std::to_string(i + 1);
+        const std::string fps = std::to_string(static_cast<int>(kItems[i].fps));
+        return pad_right("  " + idx, 4) + pad_right(fps + " 帧", 8)
+             + pad_right(kItems[i].speed, 7) + kItems[i].len;
+    };
+
     auto draw = [&]() {
-        std::string out = "\033[0m\033[H\033[2J\033[3J";
+        std::string out = "\033[0m\033[H\033[2J\033[3J\033[?25l";
         int top = rows / 4;
         if (top < 2) top = 2;
         if (top > 6) top = 6;
 
+        // 标题与副标题
         out += "\033[" + std::to_string(top) + ";1H";
-        out += center_in("Bad Apple!!", cols);
+        out += "\033[1;37m" + center_in("Bad Apple!!", cols) + "\033[0m";
+        out += "\033[" + std::to_string(top + 1) + ";1H";
+        out += "\033[2;37m" + center_in("终端字符动画 · 四档帧率", cols) + "\033[0m";
 
+        // 选项行
         for (int i = 0; i < kN; ++i) {
-            const std::string line = std::string("  ") + std::to_string(i + 1) + "   " +
-                                     std::to_string(static_cast<int>(kItems[i].fps)) + " 帧   " +
-                                     kItems[i].speed + "   " + kItems[i].len + "  ";
             out += "\033[" + std::to_string(top + 3 + i) + ";1H";
-            out += center_in("", cols);          // 占位，保持同一缩进
-            if (i == sel) out += "\033[1;33m";
-            out += (i == sel ? "▸" : " ") + line;
-            if (i == sel) out.append("\033[0m");
+            if (i == sel) {
+                out += "\033[1;36m▸\033[0m " + center_in(row_text(i), cols);
+            } else {
+                out += "\033[2;37m  " + center_in(row_text(i), cols) + "\033[0m";
+            }
         }
 
-        out += "\033[" + std::to_string(top + 7) + ";1H";
-        out += center_in("↑ ↓ 选择   回车开始   也可直接按 1 / 2 / 3 / 4", cols);
+        // 底部提示
+        out += "\033[" + std::to_string(top + 8) + ";1H";
+        out += "\033[2;37m" + center_in("↑ ↓ 选择    回车开始    1–4 直选    Q 退出", cols) + "\033[0m";
         std::cout << out << std::flush;
     };
 
@@ -102,7 +118,7 @@ inline double choose_fps(double fallback) {
         if (c < 0) return fallback;
         if (c == '\r' || c == '\n') break;
         if (c == 'q' || c == 'Q' || c == 3) {   // q 或 Ctrl+C 退出
-            std::cout << "\033[0m\033[H\033[2J\033[3J" << std::flush;
+            std::cout << "\033[0m\033[H\033[2J\033[3J\033[?25l" << std::flush;
             return 0.0;
         }
         if (c >= '1' && c <= '0' + kN) { sel = c - '1'; break; }
@@ -117,7 +133,7 @@ inline double choose_fps(double fallback) {
         }
         draw();
     }
-    std::cout << "\033[0m\033[H\033[2J\033[3J" << std::flush;
+    std::cout << "\033[0m\033[H\033[2J\033[3J\033[?25l" << std::flush;
     return kItems[sel].fps;
 }
 

@@ -104,20 +104,36 @@ inline void print_outro(const std::string& text, int cols, int rows) {
 class CursorGuard {
 public:
     CursorGuard()  { std::cout << "\033[?25l"; }
-    ~CursorGuard() { std::cout << "\033[?25h" << std::flush; }
+    ~CursorGuard() { std::cout << "\033[?25l" << std::flush; }
     CursorGuard(const CursorGuard&) = delete;
     CursorGuard& operator=(const CursorGuard&) = delete;
 };
 
+inline void on_fault(int sig) {
+    std::signal(sig, SIG_DFL);
+    auto ewrite = [](const void* b, size_t n) { ssize_t r = ::write(2, b, n); (void)r; };
+    const char head[] = "\n程序异常退出（信号 ";
+    ewrite(head, sizeof(head) - 1);
+    char n = static_cast<char>('0' + sig);
+    ewrite(&n, 1);
+    const char tail[] = "），素材与配置未丢失\n";
+    ewrite(tail, sizeof(tail) - 1);
+    std::raise(sig);   // 交还默认终止行为，避免二次崩溃
+}
+
 inline void install_signal_handlers() {
     std::signal(SIGINT, on_signal);
     std::signal(SIGTERM, on_signal);
+    std::signal(SIGSEGV, on_fault);
+    std::signal(SIGBUS, on_fault);
+    std::signal(SIGILL, on_fault);
 }
 
 namespace detail {
 
 inline void render_frame(const Movie& m, uint32_t idx, FrameCache& cache,
                         std::string& frame, bool truecolor, int cols, int rows) {
+    if (idx >= m.frames) return;
     render_frame_delta(m, idx, cache, frame, truecolor, cols, rows);
     std::cout << frame;   // 只含变化段，各自带光标定位
     std::cout.flush();
@@ -205,7 +221,7 @@ inline void play(const Movie& m, const PlayOptions& opt) {
         // 停留期间可按 Ctrl+C 提前走
         for (int t = 0; t < kOutroSeconds * 10 && !g_stop; ++t)
             std::this_thread::sleep_for(std::chrono::milliseconds(100));
-        std::cout << "\033[" << rows << ";1H\n" << std::flush;   // 光标落到底部
+        std::cout << "\033[" << rows << ";1H\033[?25l" << std::flush;   // 光标落到底部并保持隐藏
     }
 }
 

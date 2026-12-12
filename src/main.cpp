@@ -13,7 +13,7 @@ void print_help() {
         "Bad Apple!! 终端字符动画播放器\n"
         "用法: badapple [选项]\n"
         "  --data 路径      帧数据文件 (默认 data/frames.bin)\n"
-        "  --fps 数值       播放帧率 (默认弹菜单选择 30/60/120)\n"
+        "  --fps 数值       播放帧率 (默认弹菜单选择 30/60/120/240)\n"
         "  --limit N        只播放前 N 帧\n"
         "  --loop           循环播放\n"
         "  --dump 帧号     打印第 N 帧字符画后退出\n"
