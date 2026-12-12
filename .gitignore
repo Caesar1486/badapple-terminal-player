@@ -34,3 +34,6 @@ __pycache__/
 # 汇编产物
 asm/**/*.o
 asm/**/badapple_dump_*
+
+# 成片视频
+*.mp4
