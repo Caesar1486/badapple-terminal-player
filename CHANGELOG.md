@@ -3,6 +3,13 @@
 本项目遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 规范，
 版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [0.1.2] - 2026-12-12
+
+### Changed
+- 合并入口：删除与 `install.sh` 功能重叠的 `setup.sh`，安装、编译、运行统一由 `install.sh` 负责。
+- Termux 依赖由 `alsa-utils` 改为 `mpv`（`aplay` 在 Termux 打不开声卡，装了也无声）。
+- README「快速开始」重写为三种运行方式：Termux 一条命令、已安装后直接运行、保留源码在本地。
+
 ## [0.1.1] - 2026-12-12
 
 ### Fixed

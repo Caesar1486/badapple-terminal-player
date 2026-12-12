@@ -47,7 +47,7 @@ CXX=""
 if command -v pkg >/dev/null 2>&1; then
   info "检测到 Termux，安装编译工具与基础音频后端…"
   pkg update -y
-  pkg install -y clang curl unzip alsa-utils
+  pkg install -y clang curl unzip
   # Termux 的 aplay 打不开声卡，mpv 走 OpenSL ES 才真能出声
   if ! pkg install -y mpv 2>/dev/null; then
     warn "mpv 安装失败，将尝试其它音频后端；都缺失则静音播放"
@@ -62,7 +62,7 @@ elif command -v apt-get >/dev/null 2>&1; then
   fi
   CXX=g++
 else
-  die "未识别的包管理器，请手动安装 C++17 编译器、curl、unzip 与音频后端（aplay/ffplay）"
+  die "未识别的包管理器，请手动安装 C++17 编译器、curl、unzip；音频后端按平台自选（Termux: mpv，桌面: aplay/ffplay）"
 fi
 command -v "$CXX" >/dev/null 2>&1 || die "编译器 $CXX 不可用"
 ok "编译器: ${CXX}"

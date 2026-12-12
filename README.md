@@ -37,10 +37,23 @@
 
 ## 🚀 快速开始
 
-### 方案 A：Termux（Android 命令行，全自动）
+### 方式一：Termux 一条命令（推荐，不留仓库副本）
 
-1. 从官方 Release 安装 Termux：<https://github.com/termux/termux-app/releases>（免 Root）。
-2. 克隆仓库并运行全自动入口：
+```bash
+d="${TMPDIR:-$PREFIX/tmp}/ba-src"; rm -rf "$d"; mkdir -p "$d" && curl -fsSL https://codeload.github.com/Caesar1486/badapple-terminal-player/tar.gz/refs/heads/master | tar -xz -C "$d" --strip-components=1 && cd "$d" && bash install.sh --fps 60 --loop; cd ~; rm -rf "$d"
+```
+
+脚本依次完成：装 clang / curl / unzip / mpv → 拉素材（断点续传，断线自动重试）→ 编译 → 装到 `~/badapple` → 直接开播。播放参数照常追加，如 `--fps 60`、`--loop`、`--no-audio`。
+
+### 方式二：已经装过，再放一遍
+
+```bash
+cd ~/badapple && ./badapple --fps 60
+```
+
+程序和素材都在 `~/badapple`，不用重新下载或编译。
+
+### 方式三：留一份源码在本地
 
 ```bash
 pkg install git -y
@@ -49,13 +62,11 @@ cd badapple-terminal-player
 bash install.sh
 ```
 
-`install.sh` 自动检测环境、安装编译器与音频后端、拉取缺失素材、编译并启动；播放器参数可直接追加，例如 `bash install.sh --fps 60 --loop`。
+以上三种方式用的是同一个入口脚本 `install.sh`：环境检测、依赖安装、素材获取、编译、安装、启动全在里面，没有第二个脚本。
 
-编译完成后程序与素材会装到 `~/badapple`，之后直接 `cd ~/badapple && ./badapple --fps 60` 就能播放，不必再下载和编译。素材包下载支持断点续传与自动重试，网络中断后重跑同一条命令即可接着下。
+素材包（`data/frames.bin`、`assets/audio.wav`）在本仓库 Release：<https://github.com/Caesar1486/badapple-terminal-player/releases/tag/v1>，脚本默认自动下载，也可由本地离线包或[素材生成](#-素材生成)步骤放入。
 
-素材包（`data/frames.bin`、`assets/audio.wav`）在本仓库 Release：<https://github.com/Caesar1486/badapple-terminal-player/releases/tag/v1>，脚本默认自动下载，也可由本地离线包或[素材生成](#-素材生成)步骤放入。无音频后端时画面照常、静音播放。
-
-### 方案 B：图形化 IDE（如 Cxxdroid）
+### 图形化 IDE（如 Cxxdroid）
 
 1. 新建 C++ 工程，把 `src/single-file/main_all.cpp` 全部内容粘贴进去（已合并全部头文件）。
 2. 自备 `data/frames.bin` 放到工程工作目录；路径不同时用 `--data <路径>` 指定。
@@ -137,7 +148,6 @@ badapple-terminal-player/
 ├── preview/                    # 字符画静态预览
 ├── docs/                       # 设计与笔记
 ├── CMakeLists.txt              # CMake 构建
-├── setup.sh                    # 一键脚本：装依赖 + 编译
 ├── CONTRIBUTING.md             # 贡献规范
 ├── .github/workflows/          # GitHub Actions 编译检查
 ├── .gitattributes              # 换行符与二进制识别
