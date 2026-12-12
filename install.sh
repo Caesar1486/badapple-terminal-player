@@ -156,7 +156,7 @@ ok "安装位置: $DEST"
 # ---------- 5. 运行（透传命令行参数）----------
 cd "$DEST"
 info "下次播放: cd $DEST && ./badapple"
-info "换帧率: ./badapple --fps 60（或 120），音轨会自动跟着换"
+info "启动后会先让你选 30 / 60 / 120 帧，音轨跟着换；也可直接 ./badapple --fps 60"
 if [ "$audio_ok" -ne 1 ]; then
   warn "缺少音轨，以静音模式启动"
   exec "$DEST/badapple" --no-audio "$@"

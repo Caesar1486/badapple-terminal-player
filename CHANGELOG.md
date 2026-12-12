@@ -3,6 +3,14 @@
 本项目遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 规范，
 版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [0.1.7] - 2026-12-12
+
+### Added
+- 启动交互菜单：不带 `--fps` 启动时列出 30 / 60 / 120 三档（原速 / 2 倍速 / 4 倍速，带时长），方向键或数字 1·2·3 选择，回车开播，音轨自动跟随所选帧率。
+
+### Changed
+- 安装脚本装完直接进菜单，不再默认按 60fps 起播。
+
 ## [0.1.6] - 2026-12-12
 
 ### Added

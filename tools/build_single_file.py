@@ -12,7 +12,7 @@ import re
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SRC = ROOT / "src"
 ORDER = ["config.hpp", "movie.hpp", "renderer.hpp", "audio.hpp",
-         "player.hpp", "args.hpp"]
+         "player.hpp", "menu.hpp", "args.hpp"]
 MAIN = "main.cpp"
 
 

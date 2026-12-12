@@ -12,6 +12,7 @@ struct Args {
     std::string data = kDefaultDataPath;
     std::string mode = "play";   // play | info | dump | help
     uint32_t number = 0;
+    bool fps_set = false;   // 命令行是否指定了帧率
     PlayOptions opt;
 };
 
@@ -58,7 +59,7 @@ inline Args parse_args(int argc, char** argv) {
         if (k == "--data")          a.data = need("data");
         else if (k == "--limit")    a.opt.limit = detail::parse_u32(need("limit"), "limit");
         else if (k == "--loop")     a.opt.loop = true;
-        else if (k == "--fps")      a.opt.fps = detail::parse_fps(need("fps"));
+        else if (k == "--fps")    { a.opt.fps = detail::parse_fps(need("fps")); a.fps_set = true; }
         else if (k == "--no-audio") a.opt.audio = false;
         else if (k == "--audio")    a.opt.audio_path = need("audio");
         else if (k == "--outro")    a.opt.outro_text = detail::unescape(need("outro"));

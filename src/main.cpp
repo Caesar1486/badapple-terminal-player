@@ -3,6 +3,7 @@
 #include "args.hpp"
 #include "config.hpp"
 #include "movie.hpp"
+#include "menu.hpp"
 #include "renderer.hpp"
 
 namespace {
@@ -12,7 +13,7 @@ void print_help() {
         "Bad Apple!! 终端字符动画播放器\n"
         "用法: badapple [选项]\n"
         "  --data 路径      帧数据文件 (默认 data/frames.bin)\n"
-        "  --fps 数值       播放帧率 (默认 30, 最高 240)\n"
+        "  --fps 数值       播放帧率 (默认弹菜单选择 30/60/120)\n"
         "  --limit N        只播放前 N 帧\n"
         "  --loop           循环播放\n"
         "  --dump 帧号     打印第 N 帧字符画后退出\n"
@@ -54,6 +55,14 @@ int main(int argc, char** argv) {
         }
 
         ba::install_signal_handlers();
+
+        // 没有在命令行指定帧率时，先让用户选一档，选了就直接用对应的音轨
+        if (!args.fps_set) {
+            const double picked = ba::detail::choose_fps(args.opt.fps);
+            if (picked <= 0) return ba::EXIT_OK;
+            args.opt.fps = picked;
+        }
+
         ba::play(movie, args.opt);
         return ba::EXIT_OK;
     } catch (const std::exception& e) {
