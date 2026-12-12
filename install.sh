@@ -8,7 +8,9 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-# ---------- 素材下载地址（素材就绪后填实；留空则跳过下载，使用本地已有素材）----------
+# ---------- 素材地址（留空则跳过下载，使用本地已有素材）----------
+# 素材包：zip 内带 data/frames.bin 与 assets/audio.wav；优先于单文件地址。
+PACK_URL="${PACK_URL:-}"
 DATA_URL="${DATA_URL:-}"
 AUDIO_URL="${AUDIO_URL:-}"
 
@@ -43,6 +45,16 @@ ok "编译器: ${CXX}"
 
 # ---------- 2. 拉取缺失素材 ----------
 mkdir -p data assets
+
+# 素材包优先：下载并解压到项目根目录
+if [ -n "$PACK_URL" ] && { [ ! -f data/frames.bin ] || [ ! -s data/frames.bin ]; }; then
+  info "下载素材包…"
+  pack_tmp="$(mktemp -u /tmp/ba_pack.XXXXXX.zip)"
+  curl -fL --retry 3 --retry-delay 2 -o "$pack_tmp" "$PACK_URL"
+  unzip -o -q "$pack_tmp" -d .
+  rm -f "$pack_tmp"
+fi
+
 fetch() { # $1=目标路径  $2=地址  $3=名称
   if [ -f "$1" ] && [ -s "$1" ]; then
     ok "$3 已存在，跳过下载"
