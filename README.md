@@ -37,7 +37,7 @@
 | 系统 | Linux、macOS、Android（Termux）；Windows 走 WSL |
 | 编译器 | 支持 C++17 的 g++ 或 clang++（脚本自动安装） |
 | 终端 | 支持 ANSI 真彩色；手机建议横屏 |
-| 磁盘 | 约 11MB（程序 + 帧数据 + 四条音轨） |
+| 磁盘 | 约 11MB（程序 + 帧数据 + 两条音轨） |
 | 手机 | Android 7 及以上，免 Root |
 | 素材 | 不用自己准备，脚本自动下载约 6MB |
 
@@ -79,7 +79,7 @@ bash install.sh
 
 ### 方式四：免编译运行包（网络慢或不想编译）
 
-包里是编好的 arm64 程序、帧数据和四条音轨，不用装编译器，只需要 `unzip` 和 `mpv`。
+包里是编好的 arm64 程序、帧数据和两条音轨，不用装编译器，只需要 `unzip` 和 `mpv`。
 
 ```bash
 pkg install -y unzip mpv
