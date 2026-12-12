@@ -49,9 +49,14 @@ inline std::string center_in(const std::string& text, int cols) {
 inline double choose_fps(double fallback) {
     if (!isatty(STDIN_FILENO) || !isatty(STDOUT_FILENO)) return fallback;
 
-    static const double kFps[3] = {30.0, 60.0, 120.0};
-    static const char* kSpeed[3] = {"原速", "2 倍速", "4 倍速"};
-    static const char* kLen[3] = {"1 分 39 秒", "49 秒", "25 秒"};
+    // 一档一行：帧率、倍速、时长。以后加 240 帧只在这里加一行
+    struct Item { double fps; const char* speed; const char* len; };
+    static const Item kItems[] = {
+        {30.0, "原速",   "1 分 39 秒"},
+        {60.0, "2 倍速", "49 秒"},
+        {120.0, "4 倍速", "25 秒"},
+    };
+    constexpr int kN = static_cast<int>(sizeof(kItems) / sizeof(kItems[0]));
 
     int cols = 0, rows = 0;
     {
@@ -74,10 +79,10 @@ inline double choose_fps(double fallback) {
         out += "\033[" + std::to_string(top) + ";1H";
         out += center_in("Bad Apple!!", cols);
 
-        for (int i = 0; i < 3; ++i) {
+        for (int i = 0; i < kN; ++i) {
             const std::string line = std::string("  ") + std::to_string(i + 1) + "   " +
-                                     std::to_string(static_cast<int>(kFps[i])) + " 帧   " +
-                                     kSpeed[i] + "   " + kLen[i] + "  ";
+                                     std::to_string(static_cast<int>(kItems[i].fps)) + " 帧   " +
+                                     kItems[i].speed + "   " + kItems[i].len + "  ";
             out += "\033[" + std::to_string(top + 3 + i) + ";1H";
             out += center_in("", cols);          // 占位，保持同一缩进
             if (i == sel) out += "\033[1;33m";
@@ -99,20 +104,20 @@ inline double choose_fps(double fallback) {
             std::cout << "\033[0m\033[H\033[2J\033[3J" << std::flush;
             return 0.0;
         }
-        if (c >= '1' && c <= '3') { sel = c - '1'; break; }
-        if (c == 'k') sel = (sel + 2) % 3;
-        else if (c == 'j') sel = (sel + 1) % 3;
+        if (c >= '1' && c <= '0' + kN) { sel = c - '1'; break; }
+        if (c == 'k') sel = (sel + kN - 1) % kN;
+        else if (c == 'j') sel = (sel + 1) % kN;
         else if (c == 27) {
             const int a = read_byte();
             if (a != '[') continue;
             const int b = read_byte();
-            if (b == 'A') sel = (sel + 2) % 3;
-            else if (b == 'B') sel = (sel + 1) % 3;
+            if (b == 'A') sel = (sel + kN - 1) % kN;
+            else if (b == 'B') sel = (sel + 1) % kN;
         }
         draw();
     }
     std::cout << "\033[0m\033[H\033[2J\033[3J" << std::flush;
-    return kFps[sel];
+    return kItems[sel].fps;
 }
 
 }  // namespace detail
