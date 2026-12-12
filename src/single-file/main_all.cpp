@@ -754,6 +754,7 @@ inline double choose_fps(double fallback) {
         {30.0, "原速",   "1 分 39 秒"},
         {60.0, "2 倍速", "49 秒"},
         {120.0, "4 倍速", "25 秒"},
+        {240.0, "8 倍速", "12 秒"},
     };
     constexpr int kN = static_cast<int>(sizeof(kItems) / sizeof(kItems[0]));
 

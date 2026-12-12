@@ -104,7 +104,7 @@ fi
 
 # 专项音轨：装过一次的老目录里没有，单独补下来（比整包省流量）
 TRACK_BASE="${TRACK_BASE:-https://github.com/Caesar1486/badapple-terminal-player/releases/download/v1}"
-for a in audio_60.mp3 audio_120.mp3; do
+for a in audio_60.mp3 audio_120.mp3 audio_240.mp3; do
   if [ ! -s "assets/$a" ]; then
     info "补下载 $a…"
     download "$TRACK_BASE/$a" "assets/$a" || warn "缺少 $a，该帧率会用默认音轨同步变速"
@@ -156,7 +156,7 @@ ok "安装位置: $DEST"
 # ---------- 5. 运行（透传命令行参数）----------
 cd "$DEST"
 info "下次播放: cd $DEST && ./badapple"
-info "启动后会先让你选 30 / 60 / 120 帧，音轨跟着换；也可直接 ./badapple --fps 60"
+info "启动后会先让你选 30 / 60 / 120 / 240 帧，音轨跟着换；也可直接 ./badapple --fps 60"
 if [ "$audio_ok" -ne 1 ]; then
   warn "缺少音轨，以静音模式启动"
   exec "$DEST/badapple" --no-audio "$@"

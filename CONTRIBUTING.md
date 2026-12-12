@@ -19,10 +19,10 @@ cmake -S . -B build && cmake --build build -j
 
 ## 代码约定
 
-- 分层保持现状：`args`（解析）/ `movie`（数据）/ `renderer`（渲染）/ `player`（节拍播放）/ `audio`（音频），默认值与常量集中在 `config.hpp`。
+- 分层保持现状：`args`（解析）/ `movie`（数据）/ `renderer`（渲染）/ `player`（节拍播放）/ `audio`（音频）/ `menu`（帧率选择），默认值与常量集中在 `config.hpp`。
 - 新增选项需在 `args.hpp` 解析、`README.md` 参数表与 `--help` 文本三处同步。
 - 编译选项保持 `-Wall -Wextra -Wpedantic`，不引入新警告。
-- 错误走 `std::runtime_error`，由 `main` 统一捕获并以非零退出码返回，不裸抛异常。
+- 错误走 `std::runtime_error`，由 `main` 统一捕获并以非零退出码返回。
 
 ## 提交信息
 
