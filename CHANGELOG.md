@@ -15,6 +15,7 @@
 ### Changed
 - 补全各翻译单元显式头文件：`player.hpp` 的 `<algorithm>`、`movie.hpp` 的 `<ios>`、`audio.hpp` 的 `<signal.h>` 与 `<sys/types.h>`。
 - 文档据实标注：后台音频依赖 `fork/exec/kill` 等 POSIX 接口，原生 Windows 不可直接编译，需 WSL/MSYS2 POSIX 环境。
+- README 顶部移除 Last commit、Platform 两个冗余动态徽章，保留 License、C++17、Build 信息徽章。
 
 ### Notes
 - CI 只做编译检查，不运行播放；帧数据与音轨由 `tools/` 从自备源片生成。
