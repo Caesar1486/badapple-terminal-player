@@ -56,7 +56,10 @@ mkdir -p data assets
 # 素材包优先：下载并解压到项目根目录
 if [ -n "$PACK_URL" ] && { [ ! -f data/frames.bin ] || [ ! -s data/frames.bin ]; }; then
   info "下载素材包…"
-  pack_tmp="$(mktemp -u /tmp/ba_pack.XXXXXX.zip)"
+  # 临时目录：优先 $TMPDIR（Termux 的 /tmp 只读），不可写则退回当前目录
+  pack_dir="${TMPDIR:-/tmp}"
+  { [ -d "$pack_dir" ] && [ -w "$pack_dir" ]; } || pack_dir="$(pwd)"
+  pack_tmp="$(mktemp "$pack_dir/ba_pack.XXXXXX.zip")"
   curl -fL --retry 3 --retry-delay 2 -o "$pack_tmp" "$PACK_URL"
   unzip -o -q "$pack_tmp" -d .
   rm -f "$pack_tmp"
