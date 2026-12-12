@@ -26,6 +26,22 @@ ok()   { echo "${G}✔${N} $*"; }
 warn() { echo "${Y}!${N} $*"; }
 die()  { echo "${R}✘${N} $*" >&2; exit 1; }
 
+# 断点续传式下载：移动网络容易断流，单次 curl 内部重试 + 外层最多 4 轮续传
+download() { # $1=地址  $2=输出文件
+  local url="$1" out="$2" n=0
+  while [ "$n" -lt 4 ]; do
+    if curl -fL --retry 8 --retry-delay 3 --retry-all-errors \
+             --speed-time 40 --speed-limit 20480 \
+             -C - -o "$out" "$url"; then
+      return 0
+    fi
+    n=$((n + 1))
+    warn "连接中断，续传重试 ${n}/4 …"
+    sleep 3
+  done
+  return 1
+}
+
 # ---------- 1. 检测包管理器并安装依赖 ----------
 CXX=""
 if command -v pkg >/dev/null 2>&1; then
@@ -53,16 +69,31 @@ ok "编译器: ${CXX}"
 # ---------- 2. 拉取缺失素材 ----------
 mkdir -p data assets
 
+# 已装过一次的话直接复用 ~/badapple 里的素材，避免重复下载
+DEST="${BADAPPLE_HOME:-$HOME/badapple}"
+mkdir -p "$DEST/data" "$DEST/assets"
+[ -s "$DEST/data/frames.bin" ] && cp -f "$DEST/data/frames.bin" data/frames.bin 2>/dev/null || true
+[ -s "$DEST/assets/audio.wav" ] && cp -f "$DEST/assets/audio.wav" assets/audio.wav 2>/dev/null || true
+
 # 素材包优先：下载并解压到项目根目录
 if [ -n "$PACK_URL" ] && { [ ! -f data/frames.bin ] || [ ! -s data/frames.bin ]; }; then
-  info "下载素材包…"
+  info "下载素材包（约 19MB，断线会自动续传）…"
   # 临时目录：优先 $TMPDIR（Termux 的 /tmp 只读），不可写则退回当前目录
   pack_dir="${TMPDIR:-/tmp}"
   { [ -d "$pack_dir" ] && [ -w "$pack_dir" ]; } || pack_dir="$(pwd)"
   pack_tmp="$(mktemp "$pack_dir/ba_pack.XXXXXX.zip")"
-  curl -fL --retry 3 --retry-delay 2 -o "$pack_tmp" "$PACK_URL"
+  # 连续 4 轮续传仍失败，或包体不完整，就重来一次全新下载
+  if ! download "$PACK_URL" "$pack_tmp" || ! unzip -t -q "$pack_tmp" >/dev/null 2>&1; then
+    rm -f "$pack_tmp"
+    pack_tmp="$(mktemp "$pack_dir/ba_pack.XXXXXX.zip")"
+    if ! download "$PACK_URL" "$pack_tmp" || ! unzip -t -q "$pack_tmp" >/dev/null 2>&1; then
+      rm -f "$pack_tmp"
+      die "素材包下载失败，请检查网络后重跑同一条命令"
+    fi
+  fi
   unzip -o -q "$pack_tmp" -d .
   rm -f "$pack_tmp"
+  ok "素材包解压完成"
 fi
 
 fetch() { # $1=目标路径  $2=地址  $3=名称
@@ -75,7 +106,7 @@ fetch() { # $1=目标路径  $2=地址  $3=名称
     return 1
   fi
   info "下载 $3 …"
-  curl -fL --retry 3 --retry-delay 2 -o "$1" "$2"
+  download "$2" "$1" || return 1
   ok "$3 下载完成"
 }
 
@@ -93,9 +124,20 @@ if [ "$data_ok" -ne 1 ]; then
   exit 0
 fi
 
-# ---------- 4. 运行（透传命令行参数）----------
+# ---------- 4. 装到固定目录，避免每次重下素材 ----------
+mkdir -p "$DEST/data" "$DEST/assets"
+cp -f badapple "$DEST/badapple"
+chmod +x "$DEST/badapple"
+cmp -s data/frames.bin "$DEST/data/frames.bin" 2>/dev/null || cp -f data/frames.bin "$DEST/data/frames.bin"
+if [ -s assets/audio.wav ]; then
+  cmp -s assets/audio.wav "$DEST/assets/audio.wav" 2>/dev/null || cp -f assets/audio.wav "$DEST/assets/audio.wav"
+fi
+ok "安装位置: $DEST"
+
+# ---------- 5. 运行（透传命令行参数）----------
+cd "$DEST"
 if [ "$audio_ok" -ne 1 ]; then
   warn "缺少音轨，以静音模式启动"
-  exec ./badapple --no-audio "$@"
+  exec "$DEST/badapple" --no-audio "$@"
 fi
-exec ./badapple "$@"
+exec "$DEST/badapple" "$@"
