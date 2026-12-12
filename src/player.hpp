@@ -70,7 +70,7 @@ inline std::string truncate_width(const std::string& s, int max_cols) {
     return out;
 }
 
-// 清屏后居中打印致谢文本
+// 清屏后居中打印致谢文本：整屏清除 + 光标绝对定位，避免残影和滚屏
 inline void print_outro(const std::string& text, int cols, int rows) {
     std::vector<std::string> lines;
     size_t p = 0;
@@ -80,15 +80,18 @@ inline void print_outro(const std::string& text, int cols, int rows) {
         if (q == std::string::npos) break;
         p = q + 1;
     }
-    std::cout << "\033[H\033[2J";
-    int top = (rows - static_cast<int>(lines.size())) / 2;
-    if (top < 0) top = 0;
-    for (int i = 0; i < top; ++i) std::cout << "\n";
-    for (const std::string& raw : lines) {
-        const std::string line = truncate_width(raw, cols);
+    if (cols <= 0) cols = 80;
+    if (rows <= 0) rows = 24;
+
+    std::cout << "\033[0m\033[H\033[2J\033[3J";   // 清屏 + 清回滚缓冲
+    int top = rows / 3;                              // 略高于正中，窄屏也稳
+    if (top < 1) top = 1;
+    if (top + static_cast<int>(lines.size()) > rows) top = 1;
+    for (size_t i = 0; i < lines.size(); ++i) {
+        const std::string line = truncate_width(lines[i], cols);
         int pad = (cols - text_width(line)) / 2;
         if (pad < 0) pad = 0;
-        std::cout << std::string(static_cast<size_t>(pad), ' ') << line << "\n";
+        std::cout << "\033[" << (top + static_cast<int>(i)) << ';' << (pad + 1) << 'H' << line;
     }
     std::cout << std::flush;
 }
@@ -113,15 +116,17 @@ namespace detail {
 
 inline void render_frame(const Movie& m, uint32_t idx,
                         std::string& frame, bool truecolor, int cols, int rows) {
-    compose_frame(m, idx, frame, truecolor, cols, rows);
-    std::cout << "\033[H" << frame;   // 光标归位后覆盖整帧
+    compose_frame_at(m, idx, frame, truecolor, cols, rows);
+    std::cout << "\033[H" << frame;   // 归位后按行绝对定位覆盖
     std::cout.flush();
 }
 
 // 读取当前终端窗口尺寸；非 TTY 或探测失败返回 {0, 0}
 inline std::pair<int, int> terminal_size() {
     struct winsize ws{};
-    if (ioctl(STDIN_FILENO, TIOCGWINSZ, &ws) == 0)
+    if (ioctl(STDOUT_FILENO, TIOCGWINSZ, &ws) == 0 && ws.ws_col > 0 && ws.ws_row > 0)
+        return {ws.ws_col, ws.ws_row};
+    if (ioctl(STDIN_FILENO, TIOCGWINSZ, &ws) == 0 && ws.ws_col > 0 && ws.ws_row > 0)
         return {ws.ws_col, ws.ws_row};
     return {0, 0};
 }
@@ -152,7 +157,16 @@ inline void play(const Movie& m, const PlayOptions& opt) {
 
     // 后台起播内置音频；无后端时静默降级，画面照常对齐时间轴
     AudioPlayer audio;
-    if (opt.audio) audio.start(opt.audio_path, opt.loop);
+    if (opt.audio) {
+        // 帧率与源帧率不一致时，音轨同步变速，保证音画同时结束
+        double speed = 1.0;
+        const double src_sec = wav_duration(opt.audio_path);
+        if (src_sec > 0.5) {
+            const double src_fps = static_cast<double>(m.frames) / src_sec;
+            if (src_fps > 0.1) speed = opt.fps / src_fps;
+        }
+        audio.start(opt.audio_path, opt.loop, speed);
+    }
 
     do {
         const auto start = clock::now();
@@ -169,6 +183,7 @@ inline void play(const Movie& m, const PlayOptions& opt) {
     if (opt.outro && !opt.loop && !g_stop) {
         detail::print_outro(opt.outro_text, cols, rows);
         std::this_thread::sleep_for(std::chrono::seconds(kOutroSeconds));
+        std::cout << "\033[" << rows << ";1H\n" << std::flush;   // 光标落到底部
     }
 }
 

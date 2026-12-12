@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstdio>
 #include <cstdlib>
 #include <iostream>
 #include <signal.h>
@@ -217,6 +218,43 @@ inline uint8_t sample_luma(const uint8_t* packed, int w, int h,
     return static_cast<uint8_t>(v < 0 ? 0 : v > 255 ? 255 : std::round(v));
 }
 
+
+// 计算渲染网格：返回 {sw, sh, x0, y0}
+struct Grid { int sw, sh, x0, y0; };
+
+inline Grid fit_grid(const Movie& m, int cols, int rows) {
+    const int w = m.width, h = m.height;
+    int sw, sh;
+    if (cols >= w && rows >= h) {
+        sw = w; sh = h;
+    } else {
+        const double scale = std::min(static_cast<double>(cols) / w,
+                                      static_cast<double>(rows) / h);
+        sw = std::max(1, static_cast<int>(std::round(w * scale)));
+        sh = std::max(1, static_cast<int>(std::round(h * scale)));
+        sw = std::min(sw, cols);
+        sh = std::min(sh, rows);
+    }
+    return Grid{sw, sh, (cols - sw) / 2, (rows - sh) / 2};
+}
+
+// 单格字符（带颜色前缀）
+inline void emit_cell(uint8_t l, bool truecolor, std::string& out) {
+    const auto& c = pseudo_lut()[l];
+    if (truecolor) {
+        out.append("\033[38;2;");
+        out += std::to_string(c[0]); out.push_back(';');
+        out += std::to_string(c[1]); out.push_back(';');
+        out += std::to_string(c[2]);
+    } else {
+        const uint8_t gray = static_cast<uint8_t>(232 + l * 23 / 255);
+        out.append("\033[38;5;");
+        out += std::to_string(gray);
+    }
+    out.push_back('m');
+    out.push_back(shade_char(l));
+}
+
 // 把第 idx 帧拼成可直接输出的 ANSI 文本（复用缓冲）。
 // 终端网格足够大时按源帧 1:1 居中、不放大；不足时等比缩小、区域聚合平滑。
 // truecolor 控制 24 位真彩色 / 256 色索引。
@@ -227,22 +265,8 @@ inline void compose_frame(const Movie& m, uint32_t idx,
     const int w = m.width, h = m.height;
     const auto& lut = pseudo_lut();
 
-    int sw, sh;
-    if (cols >= w && rows >= h) {
-        // 终端不小于源帧：1:1 映射，不拉大放虚
-        sw = w;
-        sh = h;
-    } else {
-        // 等比 fit：取宽高方向较小缩放比，保证不变形
-        const double scale = std::min(static_cast<double>(cols) / w,
-                                      static_cast<double>(rows) / h);
-        sw = std::max(1, static_cast<int>(std::round(w * scale)));
-        sh = std::max(1, static_cast<int>(std::round(h * scale)));
-        sw = std::min(sw, cols);
-        sh = std::min(sh, rows);
-    }
-    const int x0 = (cols - sw) / 2;
-    const int y0 = (rows - sh) / 2;
+    const Grid g = fit_grid(m, cols, rows);
+    const int sw = g.sw, sh = g.sh, x0 = g.x0, y0 = g.y0;
 
     for (int ty = 0; ty < rows; ++ty) {
         for (int tx = 0; tx < cols; ++tx) {
@@ -273,6 +297,28 @@ inline void compose_frame(const Movie& m, uint32_t idx,
     }
 }
 
+// 播放用：每行用光标绝对定位输出，不打印换行。
+// 终端上报高度可能与可见高度不一致，靠换行填充会滚屏，导致残影与闪烁。
+inline void compose_frame_at(const Movie& m, uint32_t idx,
+                             std::string& out, bool truecolor, int cols, int rows) {
+    out.clear();
+    if (cols <= 0 || rows <= 0) return;
+    const Grid g = fit_grid(m, cols, rows);
+    const int w = m.width, h = m.height;
+    const auto& packed = m.packed[idx];
+    for (int ty = 0; ty < g.sh; ++ty) {
+        out.append("\033[");
+        out += std::to_string(g.y0 + ty + 1);
+        out.push_back(';');
+        out += std::to_string(g.x0 + 1);
+        out.push_back('H');
+        for (int tx = 0; tx < g.sw; ++tx) {
+            emit_cell(sample_luma(packed.data(), w, h, tx, ty, g.sw, g.sh), truecolor, out);
+        }
+        out.append("\033[0m");
+    }
+}
+
 // 按源帧原始尺寸输出（dump / 单帧预览用）
 inline void compose_frame(const Movie& m, uint32_t idx,
                           std::string& out, bool truecolor) {
@@ -296,7 +342,7 @@ public:
 
     // 探测可用后端并后台播放 wav；loop=true 时音轨循环
     // 返回 false 表示无可用后端/文件缺失（画面照常）
-    bool start(const std::string& wav, bool loop = false) {
+    bool start(const std::string& wav, bool loop = false, double speed = 1.0) {
         {
             std::ifstream probe(wav, std::ios::binary);
             if (!probe) {
@@ -304,7 +350,7 @@ public:
                 return false;
             }
         }
-        const std::vector<std::string> argv = pick_backend(wav, loop);
+        const std::vector<std::string> argv = pick_backend(wav, loop, speed);
         if (argv.empty()) {
             std::cerr << "⚠️ 未找到可用音频后端，将静音播放"
                          "（Android/Termux 下执行 pkg install mpv 即可出声）\n";
@@ -355,22 +401,31 @@ private:
         return std::system("aplay -l 2>/dev/null | grep -q '^card'") == 0;
     }
 
-    static std::vector<std::string> mpv_args(const std::string& wav, bool opensles, bool loop) {
+    static std::vector<std::string> mpv_args(const std::string& wav, bool opensles,
+                                             bool loop, double speed) {
         std::vector<std::string> a{"mpv", "--no-config", "--really-quiet", "--no-video"};
         if (opensles) a.emplace_back("--ao=opensles");
         if (loop) a.emplace_back("--loop-file=inf");
+        // 帧率与源帧率不一致时同步变速音轨，保证音画同时结束
+        if (speed > 0.0 && (speed < 0.995 || speed > 1.005)) {
+            char buf[64];
+            std::snprintf(buf, sizeof(buf), "--speed=%.4f", speed);
+            a.emplace_back(buf);
+            a.emplace_back("--audio-pitch-correction=no");
+        }
         a.push_back(wav);
         return a;
     }
 
-    static std::vector<std::string> pick_backend(const std::string& wav, bool loop) {
+    static std::vector<std::string> pick_backend(const std::string& wav, bool loop,
+                                                 double speed) {
         const bool has_mpv = command_exists("mpv");
         const bool has_ffplay = command_exists("ffplay");
         const bool has_aplay = aplay_usable();
 
         if (on_termux()) {
             // mpv 的 OpenSL ES 输出是 Termux 里唯一稳定的出声路径
-            if (has_mpv) return mpv_args(wav, true, loop);
+            if (has_mpv) return mpv_args(wav, true, loop, speed);
             if (command_exists("termux-media-player")) {
                 return {"termux-media-player", "play", wav};
             }
@@ -383,11 +438,49 @@ private:
             if (has_ffplay) {
                 return {"ffplay", "-nodisp", "-autoexit", "-loglevel", "quiet", wav};
             }
-            if (has_mpv) return mpv_args(wav, false, loop);
+            if (has_mpv) return mpv_args(wav, false, loop, speed);
         }
         return {};
     }
 };
+
+// 读取 PCM WAV 时长（秒）；解析失败返回 0
+inline double wav_duration(const std::string& path) {
+    std::ifstream f(path, std::ios::binary);
+    if (!f) return 0.0;
+    char hdr[12];
+    if (!f.read(hdr, 12)) return 0.0;
+    if (std::string(hdr, 4) != "RIFF" || std::string(hdr + 8, 4) != "WAVE") return 0.0;
+    uint32_t byte_rate = 0;
+    uint32_t data_size = 0;
+    while (f) {
+        char ck[8];
+        if (!f.read(ck, 8)) break;
+        const std::string id(ck, 4);
+        const uint32_t sz = static_cast<uint8_t>(ck[4]) |
+                            (static_cast<uint32_t>(static_cast<uint8_t>(ck[5])) << 8) |
+                            (static_cast<uint32_t>(static_cast<uint8_t>(ck[6])) << 16) |
+                            (static_cast<uint32_t>(static_cast<uint8_t>(ck[7])) << 24);
+        if (id == "fmt ") {
+            std::vector<char> fmt(sz);
+            if (!f.read(fmt.data(), static_cast<std::streamsize>(sz))) break;
+            if (sz >= 16) {
+                byte_rate = static_cast<uint8_t>(fmt[8]) |
+                            (static_cast<uint32_t>(static_cast<uint8_t>(fmt[9])) << 8) |
+                            (static_cast<uint32_t>(static_cast<uint8_t>(fmt[10])) << 16) |
+                            (static_cast<uint32_t>(static_cast<uint8_t>(fmt[11])) << 24);
+            }
+        } else if (id == "data") {
+            data_size = sz;
+            break;
+        } else {
+            f.seekg(static_cast<std::streamoff>(sz), std::ios::cur);
+        }
+        if (sz % 2) f.seekg(1, std::ios::cur);
+    }
+    if (byte_rate == 0 || data_size == 0) return 0.0;
+    return static_cast<double>(data_size) / byte_rate;
+}
 
 }  // namespace ba
 
@@ -448,7 +541,7 @@ inline std::string truncate_width(const std::string& s, int max_cols) {
     return out;
 }
 
-// 清屏后居中打印致谢文本
+// 清屏后居中打印致谢文本：整屏清除 + 光标绝对定位，避免残影和滚屏
 inline void print_outro(const std::string& text, int cols, int rows) {
     std::vector<std::string> lines;
     size_t p = 0;
@@ -458,15 +551,18 @@ inline void print_outro(const std::string& text, int cols, int rows) {
         if (q == std::string::npos) break;
         p = q + 1;
     }
-    std::cout << "\033[H\033[2J";
-    int top = (rows - static_cast<int>(lines.size())) / 2;
-    if (top < 0) top = 0;
-    for (int i = 0; i < top; ++i) std::cout << "\n";
-    for (const std::string& raw : lines) {
-        const std::string line = truncate_width(raw, cols);
+    if (cols <= 0) cols = 80;
+    if (rows <= 0) rows = 24;
+
+    std::cout << "\033[0m\033[H\033[2J\033[3J";   // 清屏 + 清回滚缓冲
+    int top = rows / 3;                              // 略高于正中，窄屏也稳
+    if (top < 1) top = 1;
+    if (top + static_cast<int>(lines.size()) > rows) top = 1;
+    for (size_t i = 0; i < lines.size(); ++i) {
+        const std::string line = truncate_width(lines[i], cols);
         int pad = (cols - text_width(line)) / 2;
         if (pad < 0) pad = 0;
-        std::cout << std::string(static_cast<size_t>(pad), ' ') << line << "\n";
+        std::cout << "\033[" << (top + static_cast<int>(i)) << ';' << (pad + 1) << 'H' << line;
     }
     std::cout << std::flush;
 }
@@ -491,15 +587,17 @@ namespace detail {
 
 inline void render_frame(const Movie& m, uint32_t idx,
                         std::string& frame, bool truecolor, int cols, int rows) {
-    compose_frame(m, idx, frame, truecolor, cols, rows);
-    std::cout << "\033[H" << frame;   // 光标归位后覆盖整帧
+    compose_frame_at(m, idx, frame, truecolor, cols, rows);
+    std::cout << "\033[H" << frame;   // 归位后按行绝对定位覆盖
     std::cout.flush();
 }
 
 // 读取当前终端窗口尺寸；非 TTY 或探测失败返回 {0, 0}
 inline std::pair<int, int> terminal_size() {
     struct winsize ws{};
-    if (ioctl(STDIN_FILENO, TIOCGWINSZ, &ws) == 0)
+    if (ioctl(STDOUT_FILENO, TIOCGWINSZ, &ws) == 0 && ws.ws_col > 0 && ws.ws_row > 0)
+        return {ws.ws_col, ws.ws_row};
+    if (ioctl(STDIN_FILENO, TIOCGWINSZ, &ws) == 0 && ws.ws_col > 0 && ws.ws_row > 0)
         return {ws.ws_col, ws.ws_row};
     return {0, 0};
 }
@@ -530,7 +628,16 @@ inline void play(const Movie& m, const PlayOptions& opt) {
 
     // 后台起播内置音频；无后端时静默降级，画面照常对齐时间轴
     AudioPlayer audio;
-    if (opt.audio) audio.start(opt.audio_path, opt.loop);
+    if (opt.audio) {
+        // 帧率与源帧率不一致时，音轨同步变速，保证音画同时结束
+        double speed = 1.0;
+        const double src_sec = wav_duration(opt.audio_path);
+        if (src_sec > 0.5) {
+            const double src_fps = static_cast<double>(m.frames) / src_sec;
+            if (src_fps > 0.1) speed = opt.fps / src_fps;
+        }
+        audio.start(opt.audio_path, opt.loop, speed);
+    }
 
     do {
         const auto start = clock::now();
@@ -547,6 +654,7 @@ inline void play(const Movie& m, const PlayOptions& opt) {
     if (opt.outro && !opt.loop && !g_stop) {
         detail::print_outro(opt.outro_text, cols, rows);
         std::this_thread::sleep_for(std::chrono::seconds(kOutroSeconds));
+        std::cout << "\033[" << rows << ";1H\n" << std::flush;   // 光标落到底部
     }
 }
 

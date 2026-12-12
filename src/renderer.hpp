@@ -88,6 +88,43 @@ inline uint8_t sample_luma(const uint8_t* packed, int w, int h,
     return static_cast<uint8_t>(v < 0 ? 0 : v > 255 ? 255 : std::round(v));
 }
 
+
+// 计算渲染网格：返回 {sw, sh, x0, y0}
+struct Grid { int sw, sh, x0, y0; };
+
+inline Grid fit_grid(const Movie& m, int cols, int rows) {
+    const int w = m.width, h = m.height;
+    int sw, sh;
+    if (cols >= w && rows >= h) {
+        sw = w; sh = h;
+    } else {
+        const double scale = std::min(static_cast<double>(cols) / w,
+                                      static_cast<double>(rows) / h);
+        sw = std::max(1, static_cast<int>(std::round(w * scale)));
+        sh = std::max(1, static_cast<int>(std::round(h * scale)));
+        sw = std::min(sw, cols);
+        sh = std::min(sh, rows);
+    }
+    return Grid{sw, sh, (cols - sw) / 2, (rows - sh) / 2};
+}
+
+// 单格字符（带颜色前缀）
+inline void emit_cell(uint8_t l, bool truecolor, std::string& out) {
+    const auto& c = pseudo_lut()[l];
+    if (truecolor) {
+        out.append("\033[38;2;");
+        out += std::to_string(c[0]); out.push_back(';');
+        out += std::to_string(c[1]); out.push_back(';');
+        out += std::to_string(c[2]);
+    } else {
+        const uint8_t gray = static_cast<uint8_t>(232 + l * 23 / 255);
+        out.append("\033[38;5;");
+        out += std::to_string(gray);
+    }
+    out.push_back('m');
+    out.push_back(shade_char(l));
+}
+
 // 把第 idx 帧拼成可直接输出的 ANSI 文本（复用缓冲）。
 // 终端网格足够大时按源帧 1:1 居中、不放大；不足时等比缩小、区域聚合平滑。
 // truecolor 控制 24 位真彩色 / 256 色索引。
@@ -98,22 +135,8 @@ inline void compose_frame(const Movie& m, uint32_t idx,
     const int w = m.width, h = m.height;
     const auto& lut = pseudo_lut();
 
-    int sw, sh;
-    if (cols >= w && rows >= h) {
-        // 终端不小于源帧：1:1 映射，不拉大放虚
-        sw = w;
-        sh = h;
-    } else {
-        // 等比 fit：取宽高方向较小缩放比，保证不变形
-        const double scale = std::min(static_cast<double>(cols) / w,
-                                      static_cast<double>(rows) / h);
-        sw = std::max(1, static_cast<int>(std::round(w * scale)));
-        sh = std::max(1, static_cast<int>(std::round(h * scale)));
-        sw = std::min(sw, cols);
-        sh = std::min(sh, rows);
-    }
-    const int x0 = (cols - sw) / 2;
-    const int y0 = (rows - sh) / 2;
+    const Grid g = fit_grid(m, cols, rows);
+    const int sw = g.sw, sh = g.sh, x0 = g.x0, y0 = g.y0;
 
     for (int ty = 0; ty < rows; ++ty) {
         for (int tx = 0; tx < cols; ++tx) {
@@ -141,6 +164,28 @@ inline void compose_frame(const Movie& m, uint32_t idx,
         out.append("\033[0m");
         // 仅行间换行；末行不额外推进光标，避免整屏滚动残留
         if (ty + 1 < rows) out.push_back('\n');
+    }
+}
+
+// 播放用：每行用光标绝对定位输出，不打印换行。
+// 终端上报高度可能与可见高度不一致，靠换行填充会滚屏，导致残影与闪烁。
+inline void compose_frame_at(const Movie& m, uint32_t idx,
+                             std::string& out, bool truecolor, int cols, int rows) {
+    out.clear();
+    if (cols <= 0 || rows <= 0) return;
+    const Grid g = fit_grid(m, cols, rows);
+    const int w = m.width, h = m.height;
+    const auto& packed = m.packed[idx];
+    for (int ty = 0; ty < g.sh; ++ty) {
+        out.append("\033[");
+        out += std::to_string(g.y0 + ty + 1);
+        out.push_back(';');
+        out += std::to_string(g.x0 + 1);
+        out.push_back('H');
+        for (int tx = 0; tx < g.sw; ++tx) {
+            emit_cell(sample_luma(packed.data(), w, h, tx, ty, g.sw, g.sh), truecolor, out);
+        }
+        out.append("\033[0m");
     }
 }
 
