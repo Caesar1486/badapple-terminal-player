@@ -156,8 +156,9 @@ inline char shade_char(uint8_t luma) noexcept {
     return SHADE_CHARS[idx];
 }
 
-// 目标格（视图内局部坐标）覆盖的源像素矩形：缩小时聚合矩形内亮度做平均
-// （box filter，层次更平滑），放大时区间不足一像素，退化为取中心源像素。
+// 目标格（视图内局部坐标）覆盖的源像素矩形：按重叠面积加权聚合亮度。
+// 非整数缩放时边缘像素只计入其真实覆盖面积，避免整像素计入带来的边缘偏差；
+// 1:1 时每格权重为 1，结果等于源像素，不引入额外损耗。
 inline uint8_t sample_luma(const uint8_t* packed, int w, int h,
                            int lx, int ly, int sw, int sh) noexcept {
     const double sx0 = static_cast<double>(lx) * w / sw;
@@ -170,13 +171,24 @@ inline uint8_t sample_luma(const uint8_t* packed, int w, int h,
     int y1 = std::min(h - 1, static_cast<int>(std::ceil(sy1)) - 1);
     if (x1 < x0) x1 = x0;
     if (y1 < y0) y1 = y0;
-    long sum = 0;
-    int n = 0;
+
+    double sum = 0.0;
+    double wt = 0.0;
     for (int y = y0; y <= y1; ++y) {
+        const double wy = std::min(sy1, static_cast<double>(y + 1)) -
+                          std::max(sy0, static_cast<double>(y));
         const uint8_t* row = packed + y * w;
-        for (int x = x0; x <= x1; ++x) { sum += row[x]; ++n; }
+        for (int x = x0; x <= x1; ++x) {
+            const double wx = std::min(sx1, static_cast<double>(x + 1)) -
+                              std::max(sx0, static_cast<double>(x));
+            const double a = wx * wy;
+            sum += row[x] * a;
+            wt += a;
+        }
     }
-    return n ? static_cast<uint8_t>(sum / n) : 0;
+    if (wt <= 0.0) return 0;
+    const double v = sum / wt;
+    return static_cast<uint8_t>(v < 0 ? 0 : v > 255 ? 255 : std::round(v));
 }
 
 // 把第 idx 帧拼成可直接输出的 ANSI 文本（复用缓冲）。
