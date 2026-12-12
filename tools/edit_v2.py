@@ -27,7 +27,10 @@ BG = (10, 8, 8)
 f_title = ImageFont.truetype(CJK, 92, index=0)
 f_sub = ImageFont.truetype(CJK, 42, index=0)
 f_foot = ImageFont.truetype(CJK, 28, index=0)
-f_term = ImageFont.truetype(MONO, 24)
+f_term = ImageFont.truetype(MONO, 40)
+f_out_log = ImageFont.truetype(CJK, 32, index=0)
+f_ui = ImageFont.truetype(MONO, 22)
+f_ui_cjk = ImageFont.truetype(CJK, 22, index=0)
 f_cjk = ImageFont.truetype(CJK, 24, index=0)
 f_out1 = ImageFont.truetype(CJK, 64, index=0)
 f_out2 = ImageFont.truetype(CJK, 40, index=0)
@@ -74,32 +77,81 @@ def intro_frame(f):
     return np.array(img)
 
 
+PANEL = (150, 96, 1770, 902)
+CHROME = 58
+BAR = 42
+PAD = 52
+
+
 def term_frame(f):
     img = Image.new("RGB", (W, H), BG)
+    lay = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    d = ImageDraw.Draw(lay)
+    x0, y0, x1, y1 = PANEL
+    d.rounded_rectangle([x0, y0, x1, y1], 16, fill=(14, 12, 13, 255),
+                        outline=(46, 40, 38, 255), width=2)
+    d.rounded_rectangle([x0, y0, x1, y0 + CHROME], 16, fill=(25, 21, 22, 255))
+    d.rectangle([x0, y0 + CHROME - 18, x1, y0 + CHROME], fill=(25, 21, 22, 255))
+    for i, c in enumerate(((126, 58, 52), (128, 104, 52), (62, 104, 62))):
+        cx = x0 + 38 + i * 30
+        d.ellipse([cx, y0 + 22, cx + 16, y0 + 38], fill=c + (255,))
+    d.text((x0 + 150, y0 + 22), "termux  ·  bash", font=f_ui, fill=(176, 166, 156, 255))
+    d.text((x1 - 210, y0 + 22), "80x30  grid", font=f_ui, fill=(104, 98, 92, 255))
+    img = Image.alpha_composite(img.convert("RGBA"), lay).convert("RGB")
     d = ImageDraw.Draw(img)
-    x, y, lh = 60, 80, 44
+
+    ix = x0 + PAD
+    iy = y0 + CHROME + 38
+    lh = 58
+    ncols = int((x1 - x0 - PAD * 2) / d.textlength("M", font=f_term))
+
     k = min(len(CMD), int(len(CMD) * f / TYPE_FRAMES))
-    lines = wrap_ascii(CMD[:k])
-    cy = y
-    d.text((x, cy), "~ $ ", font=f_term, fill=GREEN)
-    px = x + d.textlength("~ $ ", font=f_term)
-    d.text((px, cy), lines[0] if lines else "", font=f_term, fill=WHITE)
-    cy += lh
-    for ln in lines[1:]:
-        d.text((x, cy), ln, font=f_term, fill=WHITE)
+    lines = wrap_ascii(CMD[:k], ncols)
+    cy = iy
+    if lines:
+        d.text((ix, cy), "~ $ ", font=f_term, fill=GREEN)
+        px = ix + d.textlength("~ $ ", font=f_term)
+        d.text((px, cy), lines[0], font=f_term, fill=WHITE)
         cy += lh
+        for ln in lines[1:]:
+            d.text((ix, cy), ln, font=f_term, fill=WHITE)
+            cy += lh
+
     elapsed = f - TYPE_FRAMES
-    n_out = max(0, min(len(OUT_LINES), elapsed // 18))
+    n_out = max(0, min(len(OUT_LINES), elapsed // 16))
     for text, color in OUT_LINES[:n_out]:
-        d.text((x, cy), text, font=f_cjk, fill=color)
+        d.text((ix, cy), text, font=f_out_log, fill=color)
         cy += lh
+
     if (f // 15) % 2 == 0:
         if n_out == 0 and lines:
             cw = d.textlength(lines[-1], font=f_term)
-            d.text((x + cw, cy - lh), "█", font=f_term, fill=WHITE)
+            d.text((ix + cw, cy - lh), "█", font=f_term, fill=(235, 235, 235))
         elif n_out > 0:
-            cw = d.textlength(OUT_LINES[n_out - 1][0], font=f_cjk)
-            d.text((x + cw, cy - lh), "█", font=f_cjk, fill=WHITE)
+            cw = d.textlength(OUT_LINES[n_out - 1][0], font=f_out_log)
+            d.text((ix + cw, cy - lh), "█", font=f_out_log, fill=(235, 235, 235))
+
+    # 底部状态条
+    d.rectangle([x0 + 2, y1 - BAR, x1 - 2, y1 - 2], fill=(20, 18, 19))
+    d.text((ix, y1 - BAR + 11), "~/badapple-run/badapple", font=f_ui, fill=(140, 132, 124))
+    d.text((x1 - 96 - d.textlength("30 fps  ·  字符网格 80x30", font=f_ui_cjk),
+               y1 - BAR + 11), "30 fps  ·  字符网格 80x30", font=f_ui_cjk,
+           fill=(140, 132, 124))
+
+    # 打字完成后的说明字幕
+    if f > 172:
+        a = min(1.0, (f - 172) / 14)
+        col = tuple(int(v * a) for v in (168, 160, 152))
+        center(d, 984, "整段就这一行命令 · 复制进 Termux 回车即可", f_out_log, col)
+
+    # 段落淡入淡出
+    a = 1.0
+    if f < 12:
+        a = f / 12
+    elif f > TERM_FRAMES - 10:
+        a = max(0.0, (TERM_FRAMES - f) / 10)
+    if a < 1.0:
+        img = Image.fromarray((np.array(img).astype(np.float32) * a).astype(np.uint8))
     return np.array(img)
 
 
