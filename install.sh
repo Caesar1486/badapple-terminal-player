@@ -48,8 +48,9 @@ if command -v pkg >/dev/null 2>&1; then
   info "检测到 Termux，安装编译工具与基础音频后端…"
   pkg update -y
   pkg install -y clang curl unzip alsa-utils
-  if ! pkg install -y ffmpeg 2>/dev/null; then
-    warn "ffmpeg 安装失败，将优先使用 aplay 后端；都缺失则静音播放"
+  # Termux 的 aplay 打不开声卡，mpv 走 OpenSL ES 才真能出声
+  if ! pkg install -y mpv 2>/dev/null; then
+    warn "mpv 安装失败，将尝试其它音频后端；都缺失则静音播放"
   fi
   CXX=clang++
 elif command -v apt-get >/dev/null 2>&1; then

@@ -5,6 +5,9 @@
 
 ## [0.1.1] - 2026-12-12
 
+### Fixed
+- Termux 下没有声音：`aplay` 打不开声卡，改为按平台探测后端，Android/Termux 优先 `mpv --ao=opensles`，其次 `termux-media-player`；`--loop` 时音轨同步循环（`--loop-file=inf`）。音频子进程改为直接 `execvp`，不再经 shell。
+
 ### Added
 - GitHub Actions 编译检查：gcc/clang 分别编译多文件版与单文件版，警告级别 `-Wall -Wextra -Wpedantic`。
 - Android NDK 交叉编译脚本 `tools/build_android.sh`，覆盖 aarch64 / armv7a / i686 / x86_64 四架构，静态链接 C++ 运行时，仅依赖 Bionic `libc/libm/libdl`。

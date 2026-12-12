@@ -88,7 +88,7 @@ inline void play(const Movie& m, const PlayOptions& opt) {
 
     // 后台起播内置音频；无后端时静默降级，画面照常对齐时间轴
     AudioPlayer audio;
-    if (opt.audio) audio.start(opt.audio_path);
+    if (opt.audio) audio.start(opt.audio_path, opt.loop);
 
     do {
         const auto start = clock::now();

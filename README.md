@@ -17,7 +17,7 @@
 
 - **伪彩色上色**：按亮度查内置 256 级暖调 LUT，暗部深红棕、亮部暖白；四档强阈值分级，剪影层次清晰。
 - **帧率对齐**：基于 `steady_clock` 对齐时间轴 `sleep_until`，帧间漂移自动补偿、不累积；支持最高 240fps。
-- **音画同步**：内置主题音效后台起播，与画面同一时间轴对齐；后端按 `aplay` → `ffplay` 探测，缺失时静默降级。
+- **音画同步**：内置主题音效后台起播，与画面同一时间轴对齐；按平台探测后端（Termux 用 `mpv` 的 OpenSL ES，桌面用 `aplay`/`ffplay`），缺失时静默降级。
 - **零图像依赖**：字符分级映射，不链接 OpenCV / SDL 等重型库，编译产物小、易移植。
 - **健壮校验**：魔数 / 版本 / 宽高 / 帧数 / 帧字节完整性逐项校验；缺文件、损坏、越界、非法参数均非零退出。
 - **自动缩放**：终端不小于源帧时按 1:1 居中、不拉大放虚；不足时等比缩小，按重叠面积加权聚合亮度平滑映射，窄屏小窗自适应，不变形、不换行堆叠。
@@ -29,7 +29,7 @@
 **播放器（C++）**
 - 编译器：支持 C++17 的 g++ / clang++；后台音频用 `fork/exec/kill` 实现，依赖 POSIX API 与线程，仅支持 POSIX 系统（Linux、macOS、Android Termux）。
 - 第三方图像库：无。
-- 音频后端（可选）：`aplay`（alsa-utils）或 `ffplay`（ffmpeg）；两者都没有时画面照常、静音降级。
+- 音频后端（可选）：Android/Termux 需要 `mpv`（走 OpenSL ES，`aplay` 在那里打不开声卡）；桌面用 `aplay`（alsa-utils）或 `ffplay`（ffmpeg）。均缺失时画面照常、静音降级。
 
 **生成器（Python 工具，仅生成帧数据时需要）**
 - 运行时：Python 3.8+；第三方库 `Pillow`、`numpy`；外部命令 `ffmpeg`。
@@ -187,7 +187,7 @@ python3 tools/export_preview.py --data data/frames.bin --frame 150 --out preview
 ## ❓ 常见问题
 
 - **画面滚动堆叠、出现乱码**：当前终端不支持 ANSI 转义序列，换用支持真彩色的终端（Termux、Windows Terminal、iTerm2 等），并建议横屏。
-- **听不到声音**：缺少音频后端。Termux 下 `pkg install alsa-utils`（ffmpeg 为可选后端），Debian/Ubuntu 下 `sudo apt-get install alsa-utils`；临时可加 `--no-audio` 只看画面。若 ffmpeg 安装时出现动态库链接报错，可先 `pkg upgrade -y` 全量升级同步基础库，跳过 ffmpeg 不影响画面。
+- **听不到声音**：Termux 里的 `aplay` 打不开声卡，需要 `mpv`：`pkg install mpv`，随后直接运行即可（自动使用 `--ao=opensles`）。Debian/Ubuntu 装 `alsa-utils` 即可。临时可加 `--no-audio` 只看画面。
 - **提示「不支持的数据版本」**：帧数据是旧格式，用 `tools/extract_frames.py` 重新生成 v2。
 - **颜色偏灰、不上色**：终端不支持真彩色，加 `--color 256` 切灰阶兼容模式。
 
