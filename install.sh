@@ -11,7 +11,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 
 # ---------- 素材地址 ----------
-# 素材包：zip 内带 data/frames.bin 与 assets/audio.wav；优先于单文件地址。
+# 素材包：zip 内带 data/frames.bin 与四条 MP3 音轨；优先于单文件地址。
 # 默认拉取本仓库 Release 素材包，可用环境变量覆盖。
 PACK_URL="${PACK_URL:-https://github.com/Caesar1486/badapple-terminal-player/releases/download/v1/assets-pack.zip}"
 DATA_URL="${DATA_URL:-}"
@@ -99,14 +99,18 @@ for f in "$DEST"/assets/audio_*.mp3; do
   [ -s "$f" ] && cp -f "$f" assets/ 2>/dev/null || true
 done
 
-# 素材包优先：下载并解压到项目根目录
-if [ -n "$PACK_URL" ] && { [ ! -f data/frames.bin ] || [ ! -s data/frames.bin ]; }; then
-  info "下载素材包（约 21MB，断线会自动续传）…"
+# 素材包优先：帧数据或任一音轨缺失时，下载整包解压（包内带 frames.bin 与四条 MP3）
+PACK_TRACKS=(audio_30.mp3 audio_60.mp3 audio_120.mp3 audio_240.mp3)
+need_pack=0
+[ ! -s data/frames.bin ] && need_pack=1
+for a in "${PACK_TRACKS[@]}"; do [ ! -s "assets/$a" ] && need_pack=1; done
+if [ -n "$PACK_URL" ] && [ "$need_pack" -eq 1 ]; then
+  info "下载素材包（断线会自动续传）…"
   # 临时目录：优先 $TMPDIR（Termux 的 /tmp 只读），不可写则退回当前目录
   pack_dir="${TMPDIR:-/tmp}"
   { [ -d "$pack_dir" ] && [ -w "$pack_dir" ]; } || pack_dir="$(pwd)"
   pack_tmp="$(mktemp "$pack_dir/ba_pack.XXXXXX.zip")"
-  # 连续 4 轮续传仍失败，或包体不完整，就重来一次全新下载
+  # 续传仍失败，或包体不完整，就重来一次全新下载
   if ! download "$PACK_URL" "$pack_tmp" || ! unzip -t -q "$pack_tmp" >/dev/null 2>&1; then
     rm -f "$pack_tmp"
     pack_tmp="$(mktemp "$pack_dir/ba_pack.XXXXXX.zip")"
@@ -120,9 +124,9 @@ if [ -n "$PACK_URL" ] && { [ ! -f data/frames.bin ] || [ ! -s data/frames.bin ];
   ok "素材包解压完成"
 fi
 
-# 专项音轨：装过一次的老目录里没有，单独补下来（比整包省流量）
+# 个别音轨仍缺时单独补下（比整包省流量）
 TRACK_BASE="${TRACK_BASE:-https://github.com/Caesar1486/badapple-terminal-player/releases/download/v1}"
-for a in audio_30.mp3 audio_60.mp3 audio_120.mp3 audio_240.mp3; do
+for a in "${PACK_TRACKS[@]}"; do
   if [ ! -s "assets/$a" ]; then
     info "补下载 $a…"
     download "$TRACK_BASE/$a" "assets/$a" || warn "缺少 $a，该帧率会用默认音轨同步变速"

@@ -92,7 +92,7 @@ inline double choose_fps(double fallback) {
         }
 
         out += "\033[" + std::to_string(top + 7) + ";1H";
-        out += center_in("↑ ↓ 选择   回车开始   也可直接按 1 / 2 / 3", cols);
+        out += center_in("↑ ↓ 选择   回车开始   也可直接按 1 / 2 / 3 / 4", cols);
         std::cout << out << std::flush;
     };
 

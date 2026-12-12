@@ -137,8 +137,6 @@ inline std::pair<int, int> terminal_size() {
 
 inline void play(const Movie& m, const PlayOptions& opt) {
     using clock = std::chrono::steady_clock;
-    const auto dur = std::chrono::microseconds(
-        static_cast<int64_t>(1'000'000.0 / opt.fps));
     const uint32_t last = opt.limit ? std::min(opt.limit, m.frames) : m.frames;
 
     // 探测终端网格；探测不到时回退到源帧尺寸，渲染层等比缩放适配
@@ -158,7 +156,7 @@ inline void play(const Movie& m, const PlayOptions& opt) {
     // 帧率越高越省输出：120 帧以上用 8 档颜色，其余 32 档
     cache.color_steps = opt.fps >= 120.0 ? 8 : 32;
     CursorGuard guard;
-    std::cout << "\033[0m\033[H\033[2J\033[3J";   // 开场清屏一次
+    std::cout << "\033[0m\033[H\033[2J\033[3J\033[?25l";   // 清屏并隐藏光标
 
     // 后台起播内置音频；无后端时静默降级，画面照常对齐时间轴
     AudioPlayer audio;
@@ -171,6 +169,7 @@ inline void play(const Movie& m, const PlayOptions& opt) {
             const double track_fps = static_cast<double>(m.frames) / sec;
             if (track_fps > 0.1) speed = opt.fps / track_fps;
         }
+        std::cerr << "▸ 音轨: " << track << "  变速: " << speed << "\n";
         if (audio.start(track, opt.loop, speed)) {
             // 等到 mpv 真正出声再起画面，开头不会出现「画面先跑、音乐后到」
             if (opt.sync && !audio.wait_playing(2500))
@@ -178,17 +177,23 @@ inline void play(const Movie& m, const PlayOptions& opt) {
         }
     }
 
+    const double frame_sec = 1.0 / opt.fps;
     do {
-        const auto start = clock::now();
-        for (uint32_t i = 0; !g_stop && i < last; ++i) {
+        const auto t0 = clock::now();
+        for (uint32_t i = 0; !g_stop && i < last; ) {
             // 每 30 帧重探一次尺寸：旋转屏幕或键盘收起后画面跟着重排
             if (i % 30 == 0 && isatty(STDIN_FILENO)) {
                 const auto c = detail::terminal_size();
                 if (c.first > 0 && c.second > 0) { cols = c.first; rows = c.second; }
             }
+            // 以音频起播为基准时钟：渲染跟不上时丢帧追平，不让画面拖在音频后面
+            const double elapsed = std::chrono::duration<double>(clock::now() - t0).count();
+            const uint32_t expect = std::min(last, static_cast<uint32_t>(elapsed * opt.fps));
+            if (expect > i) i = expect;
             detail::render_frame(m, i, cache, frame, opt.truecolor, cols, rows);
-            // 对齐时间轴 sleep_until：帧间漂移自动补偿，不累积
-            std::this_thread::sleep_until(start + dur * (i + 1));
+            ++i;
+            std::this_thread::sleep_until(
+                t0 + std::chrono::duration<double>(i * frame_sec));
         }
     } while (opt.loop && !g_stop);
 
