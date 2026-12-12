@@ -158,11 +158,11 @@ def term_frame(f):
 def outro_frame(f):
     img = Image.new("RGB", (W, H), BG)
     d = ImageDraw.Draw(img)
-    center(d, 330, "感谢观看", f_out1, RED)
+    center(d, 330, "先到这", f_out1, RED)
     center(d, 470, "忧渊", f_out2, WHITE)
     center(d, 560, "github.com/Caesar1486/badapple-terminal-player", f_foot, GRAY)
     if (f // 20) % 2 == 0:
-        center(d, 660, "觉得不错，点个 Star / 关注", f_foot, GRAY)
+        center(d, 660, "代码在 GitHub，Star 随手点一下", f_foot, GRAY)
     return np.array(img)
 
 

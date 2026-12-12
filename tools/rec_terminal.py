@@ -6,7 +6,7 @@ import json, os, pty, select, subprocess, time, signal
 
 ROOT = "/home/user/Doubao/chats/38459872431569922/badapple-cpp"
 COLS, ROWS = 80, 30
-OUT = "/tmp/build/real_rec"
+OUT = "build/cut/real_rec"
 
 events = []
 t0 = time.time()

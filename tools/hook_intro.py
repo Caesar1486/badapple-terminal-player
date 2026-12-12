@@ -18,7 +18,7 @@ W, H = 1920, 1080
 FPS = 30
 SECONDS = 6.4
 FRAMES = int(FPS * SECONDS)
-OUT = "/tmp/build/hook_frames"
+OUT = "build/cut/hook_frames"
 HERO = os.path.join(os.path.dirname(__file__), "..", "assets", "terminal-hero.png")
 
 FONT_CN = "/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc"
@@ -157,12 +157,12 @@ def main():
     f_acc = ImageFont.truetype(FONT_CN, 34)
     f_tny = ImageFont.truetype(FONT_CN, 26)
 
-    hook1 = warp(plate("居然只用一行命令", f_hook, px=4, side=16), angle=-1.4, shear=0.09)
-    hook2 = warp(plate("就在终端跑完坏苹果", f_hook, px=4, side=16), angle=1.0, shear=-0.07)
-    accent = plate("纯 C++17 手写 · 不用任何图像库 · Termux 免 Root", f_acc, px=2, side=6,
+    hook1 = warp(plate("这不是视频", f_hook, px=4, side=16), angle=-1.4, shear=0.09)
+    hook2 = warp(plate("是一行命令跑出来的", f_hook, px=4, side=16), angle=1.0, shear=-0.07)
+    accent = plate("C++17 手写，没用一个图像库，Termux 不用 root", f_acc, px=2, side=6,
                    front=(206, 218, 234), side_col=(40, 44, 50))
     title = warp(plate("Bad Apple!!", f_big, px=4, side=15), angle=-1.0, shear=0.06)
-    sub = warp(plate("终端字符动画播放器", f_mid, px=3, side=11), angle=0.8, shear=-0.05)
+    sub = warp(plate("终端里的坏苹果", f_mid, px=3, side=11), angle=0.8, shear=-0.05)
     sign = plate("忧渊 · Caesar1486/badapple-terminal-player", f_tny, px=2, side=5,
                  front=(150, 168, 190), side_col=(34, 36, 40))
 
@@ -180,8 +180,8 @@ def main():
         left = int((W - bw) / 2)
         bg = hero_arr[top:top + bh, left:left + bw]
         bg = np.asarray(Image.fromarray(bg.astype(np.uint8)).resize((W, H), Image.BICUBIC))
-        fade = min(1.0, t / 0.45)
-        bg = (bg.astype(np.float32) * 0.47 * fade).astype(np.uint8)
+        fade = min(1.0, t / 0.22)
+        bg = (bg.astype(np.float32) * 0.62 * fade).astype(np.uint8)
 
         img = Image.fromarray(bg).convert("RGBA")
 
@@ -192,7 +192,7 @@ def main():
         nx = int((W - nw) / 2 - 46 * min(1.0, t / SECONDS))
         near = hero_arr[ntop:ntop + nh, max(0, nx):max(0, nx) + nw]
         near = np.asarray(Image.fromarray(near.astype(np.uint8)).resize((W, H), Image.BICUBIC))
-        near = (near.astype(np.float32) * 0.20).astype(np.uint8)
+        near = (near.astype(np.float32) * 0.26).astype(np.uint8)
         nl = Image.fromarray(near).convert("RGBA")
         gy = np.arange(H, dtype=np.float32)[:, None]
         grad = np.clip((gy - 0.52 * H) / (0.26 * H), 0, 1)
@@ -247,30 +247,30 @@ def main():
                 al = 1.0
             yy = cy + dy - lift
             if fade_out is not None:
-                u = max(0.0, min(1.0, (t - fade_out) / 0.55))
+                u = max(0.0, min(1.0, (t - fade_out) / 0.45))
                 al *= (1 - u ** 1.4)
                 yy = cy - 118 * (u ** 0.9) - lift
                 s *= (1 - 0.06 * u)
             paste_plate(img, im, cx, yy, al, s)
 
-        anim(0.45, 1.22, W / 2, 366, hook1, fade_out=2.60)
-        anim(1.30, 2.02, W / 2, 472, hook2, fade_out=2.68)
+        anim(0.15, 0.85, W / 2, 366, hook1, fade_out=2.35)
+        anim(0.95, 1.65, W / 2, 472, hook2, fade_out=2.45)
 
         # 小字定位线
-        if t > 2.12:
+        if t > 1.74:
             u = 1.0
-            al = min(1.0, (t - 2.12) / 0.42)
+            al = min(1.0, (t - 1.74) / 0.34)
             yy = 566
-            if t > 2.74:
-                v = max(0.0, min(1.0, (t - 2.74) / 0.52))
+            if t > 2.46:
+                v = max(0.0, min(1.0, (t - 2.46) / 0.40))
                 al *= (1 - v ** 1.3)
                 yy -= 96 * (v ** 0.9)
             paste_plate(img, accent, W / 2, yy, al, 1.0)
 
         # ---- 主标题接续（与钩子出画重叠，不切黑） ----
-        anim(3.32, 4.06, W / 2, 300, title)
-        anim(4.10, 4.68, W / 2, 428, sub)
-        anim(4.72, 5.18, W / 2, 528, sign)
+        anim(2.86, 3.56, W / 2, 300, title)
+        anim(3.60, 4.16, W / 2, 428, sub)
+        anim(4.20, 4.66, W / 2, 528, sign)
 
         img.convert("RGB").save(f"{OUT}/f{fi:04d}.png")
 

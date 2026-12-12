@@ -2,14 +2,16 @@
 """把真实录制的字节流用 pyte 重建成终端屏幕，再逐帧画成 1920x1080 PNG。
 画面内容 100% 来自真实进程输出，这里只负责把字符画出来。
 """
+import os
+os.chdir("/home/user/Doubao/chats/38459872431569922/badapple-cpp")
 import json, os, sys
 import numpy as np
 import pyte
 from PIL import Image, ImageDraw, ImageFont
 
 W, H = 1920, 1080
-IN = "/tmp/build/real_rec/events.json"
-OUT = "/tmp/build/real_frames"
+IN = "build/cut/real_rec/events.json"
+OUT = "build/cut/real_frames"
 FONT = "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf"
 FSIZE = 33
 
