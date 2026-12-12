@@ -77,6 +77,20 @@ bash install.sh
 
 三种方式用的是同一个入口 `install.sh`，环境检测、依赖安装、素材获取、编译、安装、启动全在里面。
 
+### 方式四：免编译运行包（网络慢或不想编译）
+
+包里是编好的 arm64 程序、帧数据和四条音轨，不用装编译器，只需要 `unzip` 和 `mpv`。
+
+```bash
+pkg install -y unzip mpv
+cd ~
+curl -fL -C - -o badapple.zip "https://gh-proxy.org/https://github.com/Caesar1486/badapple-terminal-player/releases/download/v3/badapple-arm64.zip"
+unzip -o badapple.zip -d badapple-run
+cd badapple-run/badapple && ./badapple
+```
+
+直链下载不动时，`install.sh` 会自动依次走 gh-proxy.org、gh-proxy.com、api.gitproxy.dev 三个镜像；源码包同样可以把地址前面加上 `https://gh-proxy.org/` 前缀。
+
 ### 图形化 IDE（如 Cxxdroid）
 
 1. 新建 C++ 工程，把 `src/single-file/main_all.cpp` 全部内容粘贴进去。

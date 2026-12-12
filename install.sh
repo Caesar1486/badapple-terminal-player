@@ -28,15 +28,33 @@ ok()   { echo "${G}✔${N} $*"; }
 warn() { echo "${Y}!${N} $*"; }
 die()  { echo "${R}✘${N} $*" >&2; exit 1; }
 
-# 断点续传式下载：移动网络容易断流，单次 curl 内部重试 + 外层最多 4 轮续传
+# 下载地址：直链失败时逐个走加速镜像。代理前缀可整体覆盖。
+PROXY_LIST=(
+  "https://gh-proxy.org/"
+  "https://gh-proxy.com/"
+  "https://api.gitproxy.dev/github.com/"
+)
+
+# 断点续传式下载：先直链，失败再走镜像；单次 curl 内部重试，外层最多 5 轮
 download() { # $1=地址  $2=输出文件
-  local url="$1" out="$2" n=0
-  while [ "$n" -lt 5 ]; do
-    if curl -fL --retry 8 --retry-delay 3 --retry-all-errors \
-             --speed-time 60 --speed-limit 1024 \
-             -C - -o "$out" "$url"; then
-      return 0
+  local url="$1" out="$2" n=0 proxy
+  local urls=("$url")
+  for proxy in "${PROXY_LIST[@]}"; do
+    if [[ "$proxy" == *github.com/ ]]; then
+      urls+=("${proxy}${url#https://github.com/}")
+    else
+      urls+=("${proxy}${url}")
     fi
+  done
+  while [ "$n" -lt 5 ]; do
+    local u
+    for u in "${urls[@]}"; do
+      if curl -fL --retry 8 --retry-delay 3 --retry-all-errors \
+               --speed-time 60 --speed-limit 1024 \
+               -C - -o "$out" "$u"; then
+        return 0
+      fi
+    done
     n=$((n + 1))
     warn "网速偏慢或连接中断，续传重试 ${n}/5 …"
     sleep 3
