@@ -172,6 +172,109 @@ inline void compose_frame(const Movie& m, uint32_t idx,
     }
 }
 
+
+// 增量渲染状态：记住上一帧每格亮度与当前已下发的颜色，
+// 下一帧只重绘真正变化的格子，颜色没变就复用上次的 SGR。
+struct FrameCache {
+    std::vector<uint8_t> luma;     // 上一帧每格亮度
+    std::size_t cells = 0;         // 缓存容量；为 0 表示还没画过
+    int sw = 0, sh = 0, x0 = 0, y0 = 0;
+    int color_steps = 32;          // 颜色量化档数，档数越小输出越省
+    std::vector<uint8_t> row;      // 单行亮度缓冲，逐帧复用
+    uint32_t color = 0xFFFFFFFFu;  // 上次下发的颜色（0xRRGGBB），哨兵表示无
+
+    void reset() { cells = 0; color = 0xFFFFFFFFu; }
+};
+
+// 颜色量化档数：亮度先归入若干档再取色，相邻格子亮度差 1 也常落到同色，
+// 颜色转义就能整段复用。档数越少输出越省，越多渐变越细。
+inline uint32_t lut_color(uint8_t l, int steps) {
+    if (steps < 2) {
+        const auto& c = pseudo_lut()[l];
+        return (static_cast<uint32_t>(c[0]) << 16) |
+               (static_cast<uint32_t>(c[1]) << 8) | c[2];
+    }
+    const int step = 256 / steps;
+    int q = (l / step) * step + step / 2;
+    if (q > 255) q = 255;
+    const auto& c = pseudo_lut()[static_cast<uint8_t>(q)];
+    return (static_cast<uint32_t>(c[0]) << 16) |
+           (static_cast<uint32_t>(c[1]) << 8) | c[2];
+}
+
+// 增量渲染：只输出变化的格子。首帧或网格变化时整帧重画。
+// 每行先把亮度算进缓冲区，再和上一帧逐格比对；颜色只在变化时下发，
+// 字符本身 1 字节。整帧输出量比全屏重绘小一个量级。
+inline void render_frame_delta(const Movie& m, uint32_t idx, FrameCache& cache,
+                               std::string& out, bool truecolor, int cols, int rows) {
+    out.clear();
+    if (cols <= 0 || rows <= 0) return;
+    const Grid g = fit_grid(m, cols, rows);
+    const std::size_t need = static_cast<std::size_t>(g.sw) * g.sh;
+
+    const bool fresh = cache.cells != need || cache.sw != g.sw || cache.sh != g.sh ||
+                       cache.x0 != g.x0 || cache.y0 != g.y0;
+    if (fresh) {
+        cache.luma.assign(need, 0xFF);
+        cache.cells = need;
+        cache.sw = g.sw; cache.sh = g.sh; cache.x0 = g.x0; cache.y0 = g.y0;
+        cache.color = 0xFFFFFFFFu;   // 网格变了，颜色状态失效
+    }
+
+    const int w = m.width, h = m.height;
+    const auto& packed = m.packed[idx];
+    uint32_t cur_color = cache.color;
+    cache.row.resize(static_cast<size_t>(g.sw));
+
+    auto push_color = [&](uint8_t v) {
+        const uint32_t rgb = lut_color(v, cache.color_steps);
+        if (rgb == cur_color) return;
+        cur_color = rgb;
+        if (truecolor) {
+            out.append("\033[38;2;");
+            out += std::to_string((rgb >> 16) & 0xFF); out.push_back(';');
+            out += std::to_string((rgb >> 8) & 0xFF); out.push_back(';');
+            out += std::to_string(rgb & 0xFF);
+        } else {
+            out.append("\033[38;5;");
+            out += std::to_string(232 + v * 23 / 255);
+        }
+        out.push_back('m');
+    };
+
+    for (int ty = 0; ty < g.sh; ++ty) {
+        // 一行亮度先算好，比对和输出复用，避免重复采样
+        for (int tx = 0; tx < g.sw; ++tx)
+            cache.row[static_cast<size_t>(tx)] =
+                sample_luma(packed.data(), w, h, tx, ty, g.sw, g.sh);
+
+        const std::size_t base = static_cast<std::size_t>(ty) * g.sw;
+        int tx = 0;
+        while (tx < g.sw) {
+            if (cache.row[static_cast<size_t>(tx)] == cache.luma[base + static_cast<size_t>(tx)]) {
+                ++tx;
+                continue;
+            }
+            // 连续变化的格子走一次光标定位，段内逐格输出
+            out.append("\033[");
+            out += std::to_string(g.y0 + ty + 1);
+            out.push_back(';');
+            out += std::to_string(g.x0 + tx + 1);
+            out.push_back('H');
+            while (tx < g.sw) {
+                const std::size_t j = base + static_cast<size_t>(tx);
+                const uint8_t v = cache.row[static_cast<size_t>(tx)];
+                if (v == cache.luma[j]) break;
+                push_color(v);
+                out.push_back(shade_char(v));
+                cache.luma[j] = v;
+                ++tx;
+            }
+        }
+    }
+    cache.color = cur_color;
+}
+
 // 播放用：每行用光标绝对定位输出，不打印换行。
 // 终端上报高度可能与可见高度不一致，靠换行填充会滚屏，导致残影与闪烁。
 inline void compose_frame_at(const Movie& m, uint32_t idx,

@@ -31,14 +31,14 @@ die()  { echo "${R}✘${N} $*" >&2; exit 1; }
 # 断点续传式下载：移动网络容易断流，单次 curl 内部重试 + 外层最多 4 轮续传
 download() { # $1=地址  $2=输出文件
   local url="$1" out="$2" n=0
-  while [ "$n" -lt 4 ]; do
+  while [ "$n" -lt 5 ]; do
     if curl -fL --retry 8 --retry-delay 3 --retry-all-errors \
-             --speed-time 40 --speed-limit 20480 \
+             --speed-time 60 --speed-limit 1024 \
              -C - -o "$out" "$url"; then
       return 0
     fi
     n=$((n + 1))
-    warn "连接中断，续传重试 ${n}/4 …"
+    warn "网速偏慢或连接中断，续传重试 ${n}/5 …"
     sleep 3
   done
   return 1
@@ -104,7 +104,7 @@ fi
 
 # 专项音轨：装过一次的老目录里没有，单独补下来（比整包省流量）
 TRACK_BASE="${TRACK_BASE:-https://github.com/Caesar1486/badapple-terminal-player/releases/download/v1}"
-for a in audio_60.mp3 audio_120.mp3 audio_240.mp3; do
+for a in audio_30.mp3 audio_60.mp3 audio_120.mp3 audio_240.mp3; do
   if [ ! -s "assets/$a" ]; then
     info "补下载 $a…"
     download "$TRACK_BASE/$a" "assets/$a" || warn "缺少 $a，该帧率会用默认音轨同步变速"
@@ -126,8 +126,14 @@ fetch() { # $1=目标路径  $2=地址  $3=名称
 }
 
 data_ok=0; audio_ok=0
-fetch data/frames.bin  "$DATA_URL"  "帧数据"  && data_ok=1 || true
-fetch assets/audio.wav "$AUDIO_URL" "音轨"    && audio_ok=1 || true
+fetch data/frames.bin "$DATA_URL" "帧数据" && data_ok=1 || true
+# 音轨以 mp3 为主（体积小、网络差也下得动）；WAV 仅在显式配置 AUDIO_URL 时拉取
+for a in audio_30.mp3 audio_60.mp3 audio_120.mp3 audio_240.mp3; do
+  if [ -s "assets/$a" ]; then audio_ok=1; fi
+done
+if [ -n "$AUDIO_URL" ]; then
+  fetch assets/audio.wav "$AUDIO_URL" "WAV 音轨" && audio_ok=1 || true
+fi
 
 # ---------- 3. 编译 ----------
 info "编译播放器…"

@@ -20,6 +20,8 @@
 - **音画同步**：30 / 60 / 120 / 240 帧各配一条专用音轨，按帧率自动选用；其它帧率按 `fps / 音轨等效帧率` 同步变速。后端按平台探测（Termux 用 `mpv` 的 OpenSL ES，桌面用 `aplay`/`ffplay`）。
 - **零图像依赖**：字符分级映射，不用第三方图像库。
 - **健壮校验**：魔数 / 版本 / 宽高 / 帧数 / 帧字节完整性逐项校验。
+- **增量重绘**：每帧只输出真正变化的格子，颜色没变就不重复下发；输出量比整屏重绘少约五分之四，帧率越高越省。
+- **起播对齐**：经 mpv 的 IPC 查到音轨真的出声了才起画面，开头不会出现画面先跑、音乐后追。
 - **自动缩放**：终端不小于源帧时按 1:1 居中、不拉大放虚；不足时等比缩小，按重叠面积加权聚合亮度平滑映射，窄屏小窗自适应，不变形、不换行堆叠。
 - **启动选择**：不带参数启动时先列 30 / 60 / 120 / 240 四档（原速、2 / 4 / 8 倍速，附时长），方向键或数字选择，回车开播，音轨按选择自动切换。
 - **结尾致谢**：播完一遍清屏后显示致谢（感谢、导演/编剧/主演/剪辑/配乐/后期署名、仓库地址），停留 5 秒；内容可用 `--outro` 改写，`--no-outro` 关闭。
@@ -35,9 +37,9 @@
 | 系统 | Linux、macOS、Android（Termux）；Windows 走 WSL |
 | 编译器 | 支持 C++17 的 g++ 或 clang++（脚本自动安装） |
 | 终端 | 支持 ANSI 真彩色；手机建议横屏 |
-| 磁盘 | 约 34MB（程序 + 帧数据 + 四条音轨） |
+| 磁盘 | 约 14MB（程序 + 帧数据 + 四条音轨） |
 | 手机 | Android 7 及以上，免 Root |
-| 素材 | 不用自己准备，脚本自动下载约 21MB |
+| 素材 | 不用自己准备，脚本自动下载约 10MB |
 
 **可选**
 
@@ -125,6 +127,7 @@ NDK=/path/to/android-ndk-r26d bash tools/build_android.sh x86_64
 | `--dump 150` | 打印第 150 帧字符画后退出 |
 | `--info` | 查看帧数与画面尺寸 |
 | `--no-audio` | 关闭内置音频，只播画面 |
+| `--no-sync` | 不等音轨起播，画面立刻开始 |
 | `--outro 文本` | 自定义结尾致谢，`\n` 表示换行 |
 | `--no-outro` | 播完不显示致谢画面 |
 | `--audio 路径` | 指定其他音频文件 |
@@ -192,20 +195,21 @@ u32      帧数
 # 1. 视频 / PNG 帧序列 → 二进制帧数据
 python3 tools/extract_frames.py --src badapple.mp4 --out data/frames.bin
 
-# 2. 抽取 30fps 音轨 → 44100Hz 立体声 PCM WAV
-ffmpeg -i badapple.mp4 -ac 2 -ar 44100 -c:a pcm_s16le assets/audio.wav
+# 2. 生成各档音轨（MP3，体积小；桌面要用 aplay 时可另存一份 WAV）
+ffmpeg -i badapple.mp4 -ac 2 -c:a libmp3lame -b:a 160k assets/audio_30.mp3
+# 需要 WAV 时：ffmpeg -i badapple.mp4 -ac 2 -ar 44100 -c:a pcm_s16le assets/audio.wav
 
 # 3.（可选）导出某一帧的字符画预览（读 data/frames.bin）
 python3 tools/export_preview.py --data data/frames.bin --frame 150 --out preview/frame150.png
 
 # 4.（可选）给 60 / 120 / 240 帧各生成一条同步音轨
-for r in 2 4 8; do ffmpeg -y -i assets/audio.wav -filter:a "asetrate=44100*$r,aresample=44100" -ac 2 -c:a libmp3lame -b:a 160k assets/audio_$((r*30)).mp3; done
+for r in 2 4 8; do ffmpeg -y -i assets/audio_30.mp3 -filter:a "asetrate=44100*$r,aresample=44100" -ac 2 -c:a libmp3lame -b:a 160k assets/audio_$((r*30)).mp3; done
 ```
 
 ## ❓ 常见问题
 
 - **画面滚动堆叠、出现乱码**：当前终端不支持 ANSI 转义序列，换用支持真彩色的终端（Termux、Windows Terminal、iTerm2 等），并建议横屏。
-- **听不到声音**：Termux 里的 `aplay` 打不开声卡，需要 `mpv`：`pkg install mpv`，随后直接运行即可（自动使用 `--ao=opensles`）。Debian/Ubuntu 装 `alsa-utils` 即可。临时可加 `--no-audio` 只看画面。
+- **听不到声音**：Termux 里的 `aplay` 打不开声卡，需要 `mpv`：`pkg install mpv`，随后直接运行即可（自动使用 `--ao=opensles`）。桌面端 mp3 音轨走 `ffplay`/`mpv`；`aplay` 只认 WAV。
 - **提示「不支持的数据版本」**：帧数据是旧格式，用 `tools/extract_frames.py` 重新生成 v2。
 - **颜色偏灰、不上色**：终端不支持真彩色，加 `--color 256` 切灰阶兼容模式。
 

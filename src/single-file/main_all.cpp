@@ -12,15 +12,17 @@
 #include <cstdio>
 #include <cstdlib>
 #include <sys/stat.h>
+#include <sys/socket.h>
+#include <sys/un.h>
+#include <chrono>
+#include <thread>
 #include <iostream>
 #include <signal.h>
 #include <sys/types.h>
 #include <sys/wait.h>
 #include <unistd.h>
 #include <atomic>
-#include <chrono>
 #include <csignal>
-#include <thread>
 #include <utility>
 #include <sys/ioctl.h>
 #include <termios.h>
@@ -304,6 +306,109 @@ inline void compose_frame(const Movie& m, uint32_t idx,
     }
 }
 
+
+// 增量渲染状态：记住上一帧每格亮度与当前已下发的颜色，
+// 下一帧只重绘真正变化的格子，颜色没变就复用上次的 SGR。
+struct FrameCache {
+    std::vector<uint8_t> luma;     // 上一帧每格亮度
+    std::size_t cells = 0;         // 缓存容量；为 0 表示还没画过
+    int sw = 0, sh = 0, x0 = 0, y0 = 0;
+    int color_steps = 32;          // 颜色量化档数，档数越小输出越省
+    std::vector<uint8_t> row;      // 单行亮度缓冲，逐帧复用
+    uint32_t color = 0xFFFFFFFFu;  // 上次下发的颜色（0xRRGGBB），哨兵表示无
+
+    void reset() { cells = 0; color = 0xFFFFFFFFu; }
+};
+
+// 颜色量化档数：亮度先归入若干档再取色，相邻格子亮度差 1 也常落到同色，
+// 颜色转义就能整段复用。档数越少输出越省，越多渐变越细。
+inline uint32_t lut_color(uint8_t l, int steps) {
+    if (steps < 2) {
+        const auto& c = pseudo_lut()[l];
+        return (static_cast<uint32_t>(c[0]) << 16) |
+               (static_cast<uint32_t>(c[1]) << 8) | c[2];
+    }
+    const int step = 256 / steps;
+    int q = (l / step) * step + step / 2;
+    if (q > 255) q = 255;
+    const auto& c = pseudo_lut()[static_cast<uint8_t>(q)];
+    return (static_cast<uint32_t>(c[0]) << 16) |
+           (static_cast<uint32_t>(c[1]) << 8) | c[2];
+}
+
+// 增量渲染：只输出变化的格子。首帧或网格变化时整帧重画。
+// 每行先把亮度算进缓冲区，再和上一帧逐格比对；颜色只在变化时下发，
+// 字符本身 1 字节。整帧输出量比全屏重绘小一个量级。
+inline void render_frame_delta(const Movie& m, uint32_t idx, FrameCache& cache,
+                               std::string& out, bool truecolor, int cols, int rows) {
+    out.clear();
+    if (cols <= 0 || rows <= 0) return;
+    const Grid g = fit_grid(m, cols, rows);
+    const std::size_t need = static_cast<std::size_t>(g.sw) * g.sh;
+
+    const bool fresh = cache.cells != need || cache.sw != g.sw || cache.sh != g.sh ||
+                       cache.x0 != g.x0 || cache.y0 != g.y0;
+    if (fresh) {
+        cache.luma.assign(need, 0xFF);
+        cache.cells = need;
+        cache.sw = g.sw; cache.sh = g.sh; cache.x0 = g.x0; cache.y0 = g.y0;
+        cache.color = 0xFFFFFFFFu;   // 网格变了，颜色状态失效
+    }
+
+    const int w = m.width, h = m.height;
+    const auto& packed = m.packed[idx];
+    uint32_t cur_color = cache.color;
+    cache.row.resize(static_cast<size_t>(g.sw));
+
+    auto push_color = [&](uint8_t v) {
+        const uint32_t rgb = lut_color(v, cache.color_steps);
+        if (rgb == cur_color) return;
+        cur_color = rgb;
+        if (truecolor) {
+            out.append("\033[38;2;");
+            out += std::to_string((rgb >> 16) & 0xFF); out.push_back(';');
+            out += std::to_string((rgb >> 8) & 0xFF); out.push_back(';');
+            out += std::to_string(rgb & 0xFF);
+        } else {
+            out.append("\033[38;5;");
+            out += std::to_string(232 + v * 23 / 255);
+        }
+        out.push_back('m');
+    };
+
+    for (int ty = 0; ty < g.sh; ++ty) {
+        // 一行亮度先算好，比对和输出复用，避免重复采样
+        for (int tx = 0; tx < g.sw; ++tx)
+            cache.row[static_cast<size_t>(tx)] =
+                sample_luma(packed.data(), w, h, tx, ty, g.sw, g.sh);
+
+        const std::size_t base = static_cast<std::size_t>(ty) * g.sw;
+        int tx = 0;
+        while (tx < g.sw) {
+            if (cache.row[static_cast<size_t>(tx)] == cache.luma[base + static_cast<size_t>(tx)]) {
+                ++tx;
+                continue;
+            }
+            // 连续变化的格子走一次光标定位，段内逐格输出
+            out.append("\033[");
+            out += std::to_string(g.y0 + ty + 1);
+            out.push_back(';');
+            out += std::to_string(g.x0 + tx + 1);
+            out.push_back('H');
+            while (tx < g.sw) {
+                const std::size_t j = base + static_cast<size_t>(tx);
+                const uint8_t v = cache.row[static_cast<size_t>(tx)];
+                if (v == cache.luma[j]) break;
+                push_color(v);
+                out.push_back(shade_char(v));
+                cache.luma[j] = v;
+                ++tx;
+            }
+        }
+    }
+    cache.color = cur_color;
+}
+
 // 播放用：每行用光标绝对定位输出，不打印换行。
 // 终端上报高度可能与可见高度不一致，靠换行填充会滚屏，导致残影与闪烁。
 inline void compose_frame_at(const Movie& m, uint32_t idx,
@@ -365,6 +470,7 @@ public:
         }
 
         pid_ = fork();
+        ipc_ = socket_path(static_cast<long>(::getpid()));
         if (pid_ < 0) return false;
         if (pid_ == 0) {
             // 子进程：直接 exec，不经 shell，路径无需转义
@@ -378,16 +484,77 @@ public:
         return true;
     }
 
+    // 等音频真正出声再放画面：mpv 起播有 0.2~1 秒延迟，
+    // 不等的话画面先跑、音乐随后追上来，开头就对不上。
+    // 走 mpv 的 IPC 查询 time-pos，超过 timeout_ms 仍未出声则放弃等待。
+    bool wait_playing(int timeout_ms = 2500) {
+        if (pid_ <= 0 || ipc_.empty()) return false;
+        auto deadline = std::chrono::steady_clock::now() +
+                        std::chrono::milliseconds(timeout_ms);
+        while (std::chrono::steady_clock::now() < deadline) {
+            if (pos_ > 0.0) return true;
+            pos_ = query_pos();
+            if (pos_ <= 0.0) std::this_thread::sleep_for(std::chrono::milliseconds(60));
+        }
+        return pos_ > 0.0;
+    }
+
     void stop() {
         if (pid_ > 0) {
             kill(pid_, SIGTERM);
             waitpid(pid_, nullptr, 0);
             pid_ = -1;
         }
+        if (!ipc_.empty()) {
+            ::unlink(ipc_.c_str());
+            ipc_.clear();
+        }
     }
 
 private:
     pid_t pid_ = -1;
+    std::string ipc_;   // mpv IPC 套接字路径
+    double pos_ = 0.0;  // 最近一次查到的播放位置（秒）
+
+    // 套接字放在临时目录，路径长度受 unix socket 限制
+    static std::string socket_path(long id) {
+        std::string dir;
+        const char* t = std::getenv("TMPDIR");
+        if (t != nullptr && *t != '\0') dir = t;
+        if (dir.empty()) dir = "/tmp";
+        if (dir.size() > 60) dir = dir.substr(0, 60);
+        return dir + "/ba-" + std::to_string(id) + ".sock";
+    }
+
+    // 发一条 get_property 查询播放位置，失败返回 0
+    double query_pos() {
+        const int fd = ::socket(AF_UNIX, SOCK_STREAM, 0);
+        if (fd < 0) return 0.0;
+        struct sockaddr_un addr{};
+        addr.sun_family = AF_UNIX;
+        if (ipc_.size() >= sizeof(addr.sun_path)) { ::close(fd); return 0.0; }
+        std::snprintf(addr.sun_path, sizeof(addr.sun_path), "%s", ipc_.c_str());
+        if (::connect(fd, reinterpret_cast<struct sockaddr*>(&addr), sizeof(addr)) != 0) {
+            ::close(fd);
+            return 0.0;
+        }
+        const std::string req = "{\"command\":[\"get_property\",\"time-pos\"]}\n";
+        if (::write(fd, req.data(), req.size()) <= 0) { ::close(fd); return 0.0; }
+        char buf[512] = {0};
+        double pos = 0.0;
+        if (::read(fd, buf, sizeof(buf) - 1) > 0) {
+            const std::string r(buf);
+            const size_t k = r.find("\"data\"");
+            if (k != std::string::npos) {
+                size_t p = r.find_first_of("-0123456789.", k + 6);
+                if (p != std::string::npos) {
+                    try { pos = std::stod(r.substr(p)); } catch (...) { pos = 0.0; }
+                }
+            }
+        }
+        ::close(fd);
+        return pos;
+    }
 
     static bool command_exists(const char* cmd) {
         std::string p = "command -v ";
@@ -402,7 +569,11 @@ private:
         return p != nullptr && std::string(p).find("com.termux") != std::string::npos;
     }
 
-    // aplay 只在系统真的暴露声卡时才有意义（Termux 里通常没有）
+    static bool is_wav(const std::string& p) {
+        return p.size() > 4 && p.compare(p.size() - 4, 4, ".wav") == 0;
+    }
+
+    // aplay 只认 WAV，且只在系统真的暴露声卡时才有意义（Termux 里通常没有）
     static bool aplay_usable() {
         if (!command_exists("aplay")) return false;
         return std::system("aplay -l 2>/dev/null | grep -q '^card'") == 0;
@@ -411,6 +582,7 @@ private:
     static std::vector<std::string> mpv_args(const std::string& wav, bool opensles,
                                              bool loop, double speed) {
         std::vector<std::string> a{"mpv", "--no-config", "--really-quiet", "--no-video"};
+        a.emplace_back("--input-ipc-server=" + socket_path(static_cast<long>(::getpid())));
         if (opensles) a.emplace_back("--ao=opensles");
         if (loop) a.emplace_back("--loop-file=inf");
         // 帧率与源帧率不一致时同步变速音轨，保证音画同时结束
@@ -428,7 +600,7 @@ private:
                                                  double speed) {
         const bool has_mpv = command_exists("mpv");
         const bool has_ffplay = command_exists("ffplay");
-        const bool has_aplay = aplay_usable();
+        const bool has_aplay = aplay_usable() && is_wav(wav);
 
         if (on_termux()) {
             // mpv 的 OpenSL ES 输出是 Termux 里唯一稳定的出声路径
@@ -535,6 +707,7 @@ struct PlayOptions {
     bool loop = false;
     double fps = kDefaultFps;
     bool audio = true;
+    bool sync = true;   // 等音轨真正出声再起画面
     bool truecolor = true;  // true=24 位真彩色；false=256 色兼容模式
     std::string audio_path = kDefaultAudioPath;
     bool outro = true;                       // 播完显示致谢画面
@@ -622,10 +795,10 @@ inline void install_signal_handlers() {
 
 namespace detail {
 
-inline void render_frame(const Movie& m, uint32_t idx,
+inline void render_frame(const Movie& m, uint32_t idx, FrameCache& cache,
                         std::string& frame, bool truecolor, int cols, int rows) {
-    compose_frame_at(m, idx, frame, truecolor, cols, rows);
-    std::cout << "\033[H" << frame;   // 归位后按行绝对定位覆盖
+    render_frame_delta(m, idx, cache, frame, truecolor, cols, rows);
+    std::cout << frame;   // 只含变化段，各自带光标定位
     std::cout.flush();
 }
 
@@ -660,6 +833,9 @@ inline void play(const Movie& m, const PlayOptions& opt) {
     }
 
     std::string frame;
+    FrameCache cache;
+    // 帧率越高越省输出：120 帧以上用 8 档颜色，其余 32 档
+    cache.color_steps = opt.fps >= 120.0 ? 8 : 32;
     CursorGuard guard;
     std::cout << "\033[0m\033[H\033[2J\033[3J";   // 开场清屏一次
 
@@ -674,7 +850,11 @@ inline void play(const Movie& m, const PlayOptions& opt) {
             const double track_fps = static_cast<double>(m.frames) / sec;
             if (track_fps > 0.1) speed = opt.fps / track_fps;
         }
-        audio.start(track, opt.loop, speed);
+        if (audio.start(track, opt.loop, speed)) {
+            // 等到 mpv 真正出声再起画面，开头不会出现「画面先跑、音乐后到」
+            if (opt.sync && !audio.wait_playing(2500))
+                std::this_thread::sleep_for(std::chrono::milliseconds(250));
+        }
     }
 
     do {
@@ -685,7 +865,7 @@ inline void play(const Movie& m, const PlayOptions& opt) {
                 const auto c = detail::terminal_size();
                 if (c.first > 0 && c.second > 0) { cols = c.first; rows = c.second; }
             }
-            detail::render_frame(m, i, frame, opt.truecolor, cols, rows);
+            detail::render_frame(m, i, cache, frame, opt.truecolor, cols, rows);
             // 对齐时间轴 sleep_until：帧间漂移自动补偿，不累积
             std::this_thread::sleep_until(start + dur * (i + 1));
         }
@@ -881,6 +1061,7 @@ inline Args parse_args(int argc, char** argv) {
         else if (k == "--loop")     a.opt.loop = true;
         else if (k == "--fps")    { a.opt.fps = detail::parse_fps(need("fps")); a.fps_set = true; }
         else if (k == "--no-audio") a.opt.audio = false;
+        else if (k == "--no-sync")  a.opt.sync = false;
         else if (k == "--audio")    a.opt.audio_path = need("audio");
         else if (k == "--outro")    a.opt.outro_text = detail::unescape(need("outro"));
         else if (k == "--no-outro") a.opt.outro = false;

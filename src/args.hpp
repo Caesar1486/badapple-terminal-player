@@ -61,6 +61,7 @@ inline Args parse_args(int argc, char** argv) {
         else if (k == "--loop")     a.opt.loop = true;
         else if (k == "--fps")    { a.opt.fps = detail::parse_fps(need("fps")); a.fps_set = true; }
         else if (k == "--no-audio") a.opt.audio = false;
+        else if (k == "--no-sync")  a.opt.sync = false;
         else if (k == "--audio")    a.opt.audio_path = need("audio");
         else if (k == "--outro")    a.opt.outro_text = detail::unescape(need("outro"));
         else if (k == "--no-outro") a.opt.outro = false;

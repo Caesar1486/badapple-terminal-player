@@ -28,6 +28,7 @@ struct PlayOptions {
     bool loop = false;
     double fps = kDefaultFps;
     bool audio = true;
+    bool sync = true;   // 等音轨真正出声再起画面
     bool truecolor = true;  // true=24 位真彩色；false=256 色兼容模式
     std::string audio_path = kDefaultAudioPath;
     bool outro = true;                       // 播完显示致谢画面
@@ -115,10 +116,10 @@ inline void install_signal_handlers() {
 
 namespace detail {
 
-inline void render_frame(const Movie& m, uint32_t idx,
+inline void render_frame(const Movie& m, uint32_t idx, FrameCache& cache,
                         std::string& frame, bool truecolor, int cols, int rows) {
-    compose_frame_at(m, idx, frame, truecolor, cols, rows);
-    std::cout << "\033[H" << frame;   // 归位后按行绝对定位覆盖
+    render_frame_delta(m, idx, cache, frame, truecolor, cols, rows);
+    std::cout << frame;   // 只含变化段，各自带光标定位
     std::cout.flush();
 }
 
@@ -153,6 +154,9 @@ inline void play(const Movie& m, const PlayOptions& opt) {
     }
 
     std::string frame;
+    FrameCache cache;
+    // 帧率越高越省输出：120 帧以上用 8 档颜色，其余 32 档
+    cache.color_steps = opt.fps >= 120.0 ? 8 : 32;
     CursorGuard guard;
     std::cout << "\033[0m\033[H\033[2J\033[3J";   // 开场清屏一次
 
@@ -167,7 +171,11 @@ inline void play(const Movie& m, const PlayOptions& opt) {
             const double track_fps = static_cast<double>(m.frames) / sec;
             if (track_fps > 0.1) speed = opt.fps / track_fps;
         }
-        audio.start(track, opt.loop, speed);
+        if (audio.start(track, opt.loop, speed)) {
+            // 等到 mpv 真正出声再起画面，开头不会出现「画面先跑、音乐后到」
+            if (opt.sync && !audio.wait_playing(2500))
+                std::this_thread::sleep_for(std::chrono::milliseconds(250));
+        }
     }
 
     do {
@@ -178,7 +186,7 @@ inline void play(const Movie& m, const PlayOptions& opt) {
                 const auto c = detail::terminal_size();
                 if (c.first > 0 && c.second > 0) { cols = c.first; rows = c.second; }
             }
-            detail::render_frame(m, i, frame, opt.truecolor, cols, rows);
+            detail::render_frame(m, i, cache, frame, opt.truecolor, cols, rows);
             // 对齐时间轴 sleep_until：帧间漂移自动补偿，不累积
             std::this_thread::sleep_until(start + dur * (i + 1));
         }
