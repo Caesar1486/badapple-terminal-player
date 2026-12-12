@@ -102,6 +102,15 @@ if [ -n "$PACK_URL" ] && { [ ! -f data/frames.bin ] || [ ! -s data/frames.bin ];
   ok "素材包解压完成"
 fi
 
+# 专项音轨：装过一次的老目录里没有，单独补下来（比整包省流量）
+RAW_BASE="${RAW_BASE:-https://raw.githubusercontent.com/Caesar1486/badapple-terminal-player/master}"
+for a in audio_60.mp3 audio_120.mp3; do
+  if [ ! -s "assets/$a" ]; then
+    info "补下载 $a…"
+    download "$RAW_BASE/assets/$a" "assets/$a" || warn "缺少 $a，该帧率会用默认音轨同步变速"
+  fi
+done
+
 fetch() { # $1=目标路径  $2=地址  $3=名称
   if [ -f "$1" ] && [ -s "$1" ]; then
     ok "$3 已存在，跳过下载"
