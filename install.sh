@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
-# 全自动入口：检测环境 -> 安装依赖 -> 拉取素材（缺失时）-> 编译 -> 运行。
+# 全自动入口：检测环境 -> 安装依赖 -> 拉取素材（缺失时）-> 编译 -> 装到 ~/badapple -> 运行。
+# 全程无需交互；装好后再播只需 cd ~/badapple && ./badapple
 # 用法:
 #   bash install.sh                 # 安装编译并以默认参数运行
 #   bash install.sh --fps 60 --loop # 透传播放器参数
-# 素材地址可通过环境变量覆盖：
-#   DATA_URL=... AUDIO_URL=... bash install.sh
+# 可覆盖的环境变量：
+#   BADAPPLE_HOME=安装目录（默认 ~/badapple）
+#   PACK_URL / DATA_URL / AUDIO_URL=自定义素材地址
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -137,6 +139,7 @@ ok "安装位置: $DEST"
 
 # ---------- 5. 运行（透传命令行参数）----------
 cd "$DEST"
+info "下次播放: cd $DEST && ./badapple"
 if [ "$audio_ok" -ne 1 ]; then
   warn "缺少音轨，以静音模式启动"
   exec "$DEST/badapple" --no-audio "$@"

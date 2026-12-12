@@ -3,6 +3,14 @@
 本项目遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 规范，
 版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [0.1.3] - 2026-12-12
+
+### Changed
+- README 重写「环境要求」为表格清单，明确系统、编译器、终端、磁盘、安卓版本与素材来源。
+- README「快速开始」改名「开箱即用」，三条执行方式各自独立可用，说明全流程无需交互。
+- `install.sh` 启动前打印下次播放命令，头部注释补充可覆盖的环境变量。
+- 删去 README 与自测记录中的解释性废话，已知限制按真机实际情况更新。
+
 ## [0.1.2] - 2026-12-12
 
 ### Changed
