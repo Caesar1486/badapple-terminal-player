@@ -3,6 +3,15 @@
 本项目遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 规范，
 版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [0.1.13] - 2026-12-12
+
+### Changed
+- 移除音频链路里遗留的变速参数与 WAV 兜底逻辑；安装脚本不再拉取或复制旧 WAV。
+- 菜单副标题改为「两档帧率」，与实际 30 / 60 两档一致。
+
+### Verified
+- qemu-user aarch64 仿真下全量跑通 30 / 60 两档，退出码 0，无段错误；35 项自测全部通过。
+
 ## [0.1.12] - 2026-12-12
 
 ### Changed

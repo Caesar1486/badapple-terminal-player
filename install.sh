@@ -6,7 +6,7 @@
 #   bash install.sh --fps 60 --loop # 透传播放器参数
 # 可覆盖的环境变量：
 #   BADAPPLE_HOME=安装目录（默认 ~/badapple）
-#   PACK_URL / DATA_URL / AUDIO_URL=自定义素材地址
+#   PACK_URL / DATA_URL=自定义素材地址
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -15,7 +15,6 @@ cd "$(dirname "$0")"
 # 默认拉取本仓库 Release 素材包，可用环境变量覆盖。
 PACK_URL="${PACK_URL:-https://github.com/Caesar1486/badapple-terminal-player/releases/download/v1/assets-pack.zip}"
 DATA_URL="${DATA_URL:-}"
-AUDIO_URL="${AUDIO_URL:-}"
 
 # ---------- 样式 ----------
 if [ -t 1 ]; then
@@ -94,7 +93,6 @@ mkdir -p data assets
 DEST="${BADAPPLE_HOME:-$HOME/badapple}"
 mkdir -p "$DEST/data" "$DEST/assets"
 [ -s "$DEST/data/frames.bin" ] && cp -f "$DEST/data/frames.bin" data/frames.bin 2>/dev/null || true
-[ -s "$DEST/assets/audio.wav" ] && cp -f "$DEST/assets/audio.wav" assets/audio.wav 2>/dev/null || true
 for f in "$DEST"/assets/audio_*.mp3; do
   [ -s "$f" ] && cp -f "$f" assets/ 2>/dev/null || true
 done
@@ -149,13 +147,9 @@ fetch() { # $1=目标路径  $2=地址  $3=名称
 
 data_ok=0; audio_ok=0
 fetch data/frames.bin "$DATA_URL" "帧数据" && data_ok=1 || true
-# 音轨以 mp3 为主（体积小、网络差也下得动）；WAV 仅在显式配置 AUDIO_URL 时拉取
 for a in audio_30.mp3 audio_60.mp3; do
   if [ -s "assets/$a" ]; then audio_ok=1; fi
 done
-if [ -n "$AUDIO_URL" ]; then
-  fetch assets/audio.wav "$AUDIO_URL" "WAV 音轨" && audio_ok=1 || true
-fi
 
 # ---------- 3. 编译 ----------
 info "编译播放器…"
@@ -176,9 +170,6 @@ for f in assets/audio_*.mp3; do
   [ -s "$f" ] || continue
   cmp -s "$f" "$DEST/assets/$(basename "$f")" 2>/dev/null || cp -f "$f" "$DEST/assets/"
 done
-if [ -s assets/audio.wav ]; then
-  cmp -s assets/audio.wav "$DEST/assets/audio.wav" 2>/dev/null || cp -f assets/audio.wav "$DEST/assets/audio.wav"
-fi
 ok "安装位置: $DEST"
 
 # ---------- 5. 运行（透传命令行参数）----------

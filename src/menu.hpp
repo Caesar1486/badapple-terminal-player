@@ -92,7 +92,7 @@ inline double choose_fps(double fallback) {
         out += "\033[" + std::to_string(top) + ";1H";
         out += "\033[1;37m" + center_in("Bad Apple!!", cols) + "\033[0m";
         out += "\033[" + std::to_string(top + 1) + ";1H";
-        out += "\033[2;37m" + center_in("终端字符动画 · 四档帧率", cols) + "\033[0m";
+        out += "\033[2;37m" + center_in("终端字符动画 · 两档帧率", cols) + "\033[0m";
 
         // 选项行
         for (int i = 0; i < kN; ++i) {

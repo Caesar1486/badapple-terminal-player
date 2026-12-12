@@ -179,7 +179,7 @@ inline void play(const Movie& m, const PlayOptions& opt) {
         // 按帧率选对应专用音轨；两条音轨时长已与档位对齐，不再变速
         const std::string track = pick_audio_for_fps(opt.audio_path, opt.fps);
         std::cerr << "▸ 音轨: " << track << "\n";
-        if (audio.start(track, opt.loop, 1.0)) {
+        if (audio.start(track, opt.loop)) {
             // 等到 mpv 真正出声再起画面，开头不会出现「画面先跑、音乐后到」
             if (opt.sync && !audio.wait_playing(2500))
                 std::this_thread::sleep_for(std::chrono::milliseconds(250));

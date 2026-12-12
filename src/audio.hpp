@@ -27,9 +27,9 @@ public:
     AudioPlayer(const AudioPlayer&) = delete;
     AudioPlayer& operator=(const AudioPlayer&) = delete;
 
-    // 探测可用后端并后台播放 wav；loop=true 时音轨循环
+    // 探测可用后端并后台播放音轨；loop=true 时音轨循环
     // 返回 false 表示无可用后端/文件缺失（画面照常）
-    bool start(const std::string& wav, bool loop = false, double speed = 1.0) {
+    bool start(const std::string& wav, bool loop = false) {
         {
             std::ifstream probe(wav, std::ios::binary);
             if (!probe) {
@@ -37,7 +37,7 @@ public:
                 return false;
             }
         }
-        const std::vector<std::string> argv = pick_backend(wav, loop, speed);
+        const std::vector<std::string> argv = pick_backend(wav, loop);
         if (argv.empty()) {
             std::cerr << "⚠️ 未找到可用音频后端，将静音播放"
                          "（Android/Termux 下执行 pkg install mpv 即可出声）\n";
@@ -160,31 +160,23 @@ private:
     }
 
     static std::vector<std::string> mpv_args(const std::string& wav, bool opensles,
-                                             bool loop, double speed) {
+                                             bool loop) {
         std::vector<std::string> a{"mpv", "--no-config", "--really-quiet", "--no-video"};
         a.emplace_back("--input-ipc-server=" + socket_path(static_cast<long>(::getpid())));
         if (opensles) a.emplace_back("--ao=opensles");
         if (loop) a.emplace_back("--loop-file=inf");
-        // 帧率与源帧率不一致时同步变速音轨，保证音画同时结束
-        if (speed > 0.0 && (speed < 0.995 || speed > 1.005)) {
-            char buf[64];
-            std::snprintf(buf, sizeof(buf), "--speed=%.4f", speed);
-            a.emplace_back(buf);
-            a.emplace_back("--audio-pitch-correction=no");
-        }
         a.push_back(wav);
         return a;
     }
 
-    static std::vector<std::string> pick_backend(const std::string& wav, bool loop,
-                                                 double speed) {
+    static std::vector<std::string> pick_backend(const std::string& wav, bool loop) {
         const bool has_mpv = command_exists("mpv");
         const bool has_ffplay = command_exists("ffplay");
         const bool has_aplay = aplay_usable() && is_wav(wav);
 
         if (on_termux()) {
             // mpv 的 OpenSL ES 输出是 Termux 里唯一稳定的出声路径
-            if (has_mpv) return mpv_args(wav, true, loop, speed);
+            if (has_mpv) return mpv_args(wav, true, loop);
             if (command_exists("termux-media-player")) {
                 return {"termux-media-player", "play", wav};
             }
@@ -197,7 +189,7 @@ private:
             if (has_ffplay) {
                 return {"ffplay", "-nodisp", "-autoexit", "-loglevel", "quiet", wav};
             }
-            if (has_mpv) return mpv_args(wav, false, loop, speed);
+            if (has_mpv) return mpv_args(wav, false, loop);
         }
         return {};
     }
