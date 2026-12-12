@@ -169,6 +169,91 @@ static void test_render_1to1() {
     fs::remove(p);
 }
 
+static void test_sample_1to1() {
+    // 1:1 缩放时聚合结果必须等于源像素，不得引入额外损耗
+    std::vector<uint8_t> px(9);
+    for (int i = 0; i < 9; ++i) px[i] = static_cast<uint8_t>(i * 28);
+    fs::path p = write_bin("BADP", 2, 3, 3, 1, px);
+    ba::Movie m = ba::load_movie(p.string());
+    const auto& packed = m.packed[0];
+    for (int y = 0; y < 3; ++y)
+        for (int x = 0; x < 3; ++x) {
+            const uint8_t v = ba::sample_luma(packed.data(), 3, 3, x, y, 3, 3);
+            CHECK(v == packed[y * 3 + x]);
+        }
+    fs::remove(p);
+}
+
+static void test_scaled_sample_bounds() {
+    std::vector<uint8_t> px(9);
+    for (int i = 0; i < 9; ++i) px[i] = static_cast<uint8_t>(i * 28);
+    fs::path p = write_bin("BADP", 2, 3, 3, 1, px);
+    ba::Movie m = ba::load_movie(p.string());
+    const auto& packed = m.packed[0];
+    for (int ty = 0; ty < 2; ++ty)
+        for (int tx = 0; tx < 2; ++tx) {
+            const uint8_t v = ba::sample_luma(packed.data(), 3, 3, tx, ty, 2, 2);
+            CHECK(v <= 255);
+            CHECK(v >= 0);
+        }
+    fs::remove(p);
+}
+
+// 把增量渲染输出解析到 cols×rows 网格（用于核查残留）
+static void apply_delta_to_grid(const std::string& out,
+                                std::vector<std::string>& grid, int cols, int rows) {
+    if (static_cast<int>(grid.size()) != rows) grid.assign(rows, std::string(cols, ' '));
+    int cr = 1, cc = 1;
+    for (size_t i = 0; i < out.size();) {
+        if (out[i] == '\033' && i + 1 < out.size() && out[i + 1] == '[') {
+            size_t j = i + 2;
+            while (j < out.size() && !('@' <= out[j] && out[j] <= '~')) ++j;
+            const char fin = j < out.size() ? out[j] : '\0';
+            if (fin == 'H') {
+                std::string seq = out.substr(i + 2, j - i - 2);
+                const auto cut = seq.find(';');
+                int a = 1, b = 1;
+                if (!seq.empty()) a = std::stoi(seq.substr(0, cut));
+                if (cut != std::string::npos) b = std::stoi(seq.substr(cut + 1));
+                cr = a; cc = b;
+            }
+            i = j + 1;
+            continue;
+        }
+        const char c = out[i];
+        if (c == '#' || c == '*' || c == '.' || c == ' ') {
+            if (cr >= 1 && cr <= rows && cc >= 1 && cc <= cols) {
+                grid[cr - 1][cc - 1] = c;
+                ++cc;
+            }
+        }
+        ++i;
+    }
+}
+
+static void test_delta_no_stale() {
+    // 帧0全暗 -> 帧1仅中心2×2亮；增量渲染后外圈必须仍是暗 '#', 不能残留亮色
+    std::vector<uint8_t> px(32, 0);  // 帧0 全暗 + 帧1 中心2×2亮
+    for (int y = 1; y <= 2; ++y)
+        for (int x = 1; x <= 2; ++x) px[16 + y * 4 + x] = 255;  // 帧1
+    fs::path p = write_bin("BADP", 2, 4, 4, 2, px);
+    ba::Movie m = ba::load_movie(p.string());
+
+    ba::FrameCache cache;
+    std::string out;
+    ba::render_frame_delta(m, 0, cache, out, true, 4, 4);
+    std::vector<std::string> grid;
+    apply_delta_to_grid(out, grid, 4, 4);
+    ba::render_frame_delta(m, 1, cache, out, true, 4, 4);
+    apply_delta_to_grid(out, grid, 4, 4);
+    CHECK(grid[1][1] == ' ' && grid[1][2] == ' ');
+    CHECK(grid[2][1] == ' ' && grid[2][2] == ' ');
+    CHECK(grid[0][0] == '#' && grid[0][3] == '#');
+    CHECK(grid[3][0] == '#' && grid[3][3] == '#');
+    CHECK(grid[1][0] == '#' && grid[2][3] == '#');
+    fs::remove(p);
+}
+
 int main() {
     test_shade_threshold();
     test_lut();
@@ -177,6 +262,9 @@ int main() {
     test_load_corrupt();
     test_args();
     test_render_1to1();
+    test_sample_1to1();
+    test_scaled_sample_bounds();
+    test_delta_no_stale();
 
     std::cout << "自测通过 " << g_pass << " 项，失败 " << g_fail << " 项\n";
     return g_fail == 0 ? EXIT_SUCCESS : EXIT_FAILURE;
