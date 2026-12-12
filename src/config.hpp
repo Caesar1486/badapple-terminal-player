@@ -18,6 +18,8 @@ inline constexpr const char* kDefaultOutro =
     "编剧  忧渊\n"
     "主演  忧渊\n"
     "剪辑  忧渊\n"
+    "配乐  忧渊\n"
+    "后期  忧渊\n"
     "\n"
     "GitHub  github.com/Caesar1486/badapple-terminal-player";
 
