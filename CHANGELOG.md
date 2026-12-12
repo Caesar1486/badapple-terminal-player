@@ -11,14 +11,17 @@
 - 预览工具 `export_preview.py` 字体路径增加候选与默认字体回退，适配无 DejaVu 字体的环境。
 - 渲染层按终端网格等比缩放整帧、居中留白：终端不小于源帧时 1:1 映射，缩小按重叠面积加权聚合亮度平滑映射；修复居中视图内采样偏移，不再因窗口不足直接退出。
 - 单元测试 `tests/test_core.cpp`：覆盖字符分级阈值、LUT 边界、帧头解析、有效/损坏数据加载、参数解析兜底、1:1 渲染一致性，共 35 项断言，接入 CI 编译运行。
+- 素材包通过本仓库 Release 分发（`data/frames.bin`、`assets/audio.wav`），`install.sh` 默认自动下载。
+- 单文件平铺生成脚本 `tools/build_single_file.py`，由模块化源码重新合并 `main_all.cpp`，保证双形态一致。
 
 ### Changed
 - 补全各翻译单元显式头文件：`player.hpp` 的 `<algorithm>`、`movie.hpp` 的 `<ios>`、`audio.hpp` 的 `<signal.h>` 与 `<sys/types.h>`。
 - 文档据实标注：后台音频依赖 `fork/exec/kill` 等 POSIX 接口，原生 Windows 不可直接编译，需 WSL/MSYS2 POSIX 环境。
 - README 顶部移除 Last commit、Platform 两个冗余动态徽章，保留 License、C++17、Build 信息徽章。
+- `install.sh` 素材地址默认指向 Release 素材包，仍可用环境变量 `PACK_URL` / `DATA_URL` / `AUDIO_URL` 覆盖。
 
 ### Notes
-- CI 只做编译检查，不运行播放；帧数据与音轨由 `tools/` 从自备源片生成。
+- CI 只做编译检查，不运行播放；帧数据与音轨可从 Release 素材包获取，或由 `tools/` 从自备源片生成。
 
 ## [0.1.0] - 2026-12-11
 
