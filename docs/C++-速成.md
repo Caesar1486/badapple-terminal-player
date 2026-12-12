@@ -48,4 +48,4 @@ fin.good() / fin.eof() 判断读取是否完整
 - 不使用异常也能完成本项目；文件流状态位 + 返回码即可。
 
 ## 9. 与 C 的关系
-C++ 兼容 C 的大部分语法；本项目用 `std::string/vector` 替代手动数组管理，用 `<fstream>` 替代 `FILE*`。原参考仓库是 C 写的，本播放器是 C++ 重写。
+C++ 兼容 C 的大部分语法；本项目用 `std::string/vector` 替代手动数组管理，用 `<fstream>` 替代 `FILE*`。
