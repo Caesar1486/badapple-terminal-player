@@ -1,9 +1,29 @@
 // Bad Apple!! 终端字符动画播放器（C++17，零第三方依赖）
 // 合并单文件版：由 config/movie/renderer/audio/player/args/main 平铺，供图形化 IDE 直接编译。
-// ===== config.hpp =====
-// config.hpp — 集中默认值、常量与退出码
 #include <cstdint>
 #include <string>
+#include <fstream>
+#include <ios>
+#include <stdexcept>
+#include <vector>
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <cstdlib>
+#include <iostream>
+#include <signal.h>
+#include <sys/types.h>
+#include <sys/wait.h>
+#include <unistd.h>
+#include <atomic>
+#include <chrono>
+#include <csignal>
+#include <thread>
+#include <utility>
+#include <sys/ioctl.h>
+
+// ===== config.hpp =====
+// config.hpp — 集中默认值、常量与退出码
 
 namespace ba {
 
@@ -23,12 +43,6 @@ inline constexpr int EXIT_FAIL = 1;
 
 // ===== movie.hpp =====
 // movie.hpp — 帧数据结构与加载校验（零依赖，header-only）
-#include <cstdint>
-#include <fstream>
-#include <ios>
-#include <stdexcept>
-#include <string>
-#include <vector>
 
 namespace ba {
 
@@ -104,11 +118,6 @@ inline Movie load_movie(const std::string& path) {
 
 // ===== renderer.hpp =====
 // renderer.hpp — 伪彩色帧解包、字符分级与 ANSI 拼接
-#include <algorithm>
-#include <array>
-#include <cmath>
-#include <cstdint>
-#include <string>
 
 namespace ba {
 
@@ -257,14 +266,6 @@ inline void compose_frame(const Movie& m, uint32_t idx,
 
 // ===== audio.hpp =====
 // audio.hpp — 后台音频播放（调用系统音频后端，失败则静默降级）
-#include <cstdlib>
-#include <fstream>
-#include <iostream>
-#include <string>
-#include <signal.h>
-#include <sys/types.h>
-#include <sys/wait.h>
-#include <unistd.h>
 
 namespace ba {
 
@@ -322,16 +323,6 @@ private:
 
 // ===== player.hpp =====
 // player.hpp — 节拍器、播放循环、RAII 光标与信号处理
-#include <algorithm>
-#include <atomic>
-#include <chrono>
-#include <csignal>
-#include <iostream>
-#include <string>
-#include <thread>
-#include <utility>
-#include <unistd.h>
-#include <sys/ioctl.h>
 
 namespace ba {
 
@@ -424,9 +415,6 @@ inline void play(const Movie& m, const PlayOptions& opt) {
 
 // ===== args.hpp =====
 // args.hpp — 命令行参数解析与校验
-#include <cstdint>
-#include <stdexcept>
-#include <string>
 
 namespace ba {
 
@@ -496,7 +484,6 @@ inline Args parse_args(int argc, char** argv) {
 
 // ===== main.cpp =====
 // Bad Apple!! 终端字符动画播放器（C++17，零第三方依赖）
-#include <iostream>
 
 namespace {
 

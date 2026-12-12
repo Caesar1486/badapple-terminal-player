@@ -8,9 +8,10 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-# ---------- 素材地址（留空则跳过下载，使用本地已有素材）----------
+# ---------- 素材地址 ----------
 # 素材包：zip 内带 data/frames.bin 与 assets/audio.wav；优先于单文件地址。
-PACK_URL="${PACK_URL:-}"
+# 默认拉取本仓库 Release 素材包，可用环境变量覆盖。
+PACK_URL="${PACK_URL:-https://github.com/Caesar1486/badapple-terminal-player/releases/download/v1/assets-pack.zip}"
 DATA_URL="${DATA_URL:-}"
 AUDIO_URL="${AUDIO_URL:-}"
 

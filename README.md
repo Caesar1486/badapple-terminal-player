@@ -51,7 +51,7 @@ bash install.sh
 
 `install.sh` 自动检测环境、安装编译器与音频后端、拉取缺失素材、编译并启动；播放器参数可直接追加，例如 `bash install.sh --fps 60 --loop`。
 
-> 仓库源码不含帧数据与音轨；`data/frames.bin`、`assets/audio.wav` 由本地离线包或[素材生成](#-素材生成)步骤放入。无音频后端时画面照常、静音播放。
+素材包（`data/frames.bin`、`assets/audio.wav`）在本仓库 Release：<https://github.com/Caesar1486/badapple-terminal-player/releases/tag/v1>，脚本默认自动下载，也可由本地离线包或[素材生成](#-素材生成)步骤放入。无音频后端时画面照常、静音播放。
 
 ### 方案 B：图形化 IDE（如 Cxxdroid）
 
