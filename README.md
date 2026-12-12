@@ -37,24 +37,21 @@
 
 ## 🚀 快速开始
 
-### 方案 A：Termux（Android 命令行）
+### 方案 A：Termux（Android 命令行，全自动）
 
 1. 从官方 Release 安装 Termux：<https://github.com/termux/termux-app/releases>（免 Root）。
-2. 克隆本仓库，进入目录执行一键脚本：
+2. 克隆仓库并运行全自动入口：
 
 ```bash
+pkg install git -y
 git clone https://github.com/Caesar1486/badapple-terminal-player.git
 cd badapple-terminal-player
-bash setup.sh
+bash install.sh
 ```
 
-脚本会自动识别环境、安装 C++ 编译器与音频后端并完成编译；结束后运行：
+`install.sh` 自动检测环境、安装编译器与音频后端、拉取缺失素材、编译并启动；播放器参数可直接追加，例如 `bash install.sh --fps 60 --loop`。
 
-```bash
-./badapple
-```
-
-> 前置：自备源片并生成帧数据（见 [素材生成](#-素材生成)）。无音频后端时画面照常、静音播放。
+> 仓库源码不含帧数据与音轨；`data/frames.bin`、`assets/audio.wav` 由本地离线包或[素材生成](#-素材生成)步骤放入。无音频后端时画面照常、静音播放。
 
 ### 方案 B：图形化 IDE（如 Cxxdroid）
 
