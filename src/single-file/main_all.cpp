@@ -41,6 +41,7 @@ inline constexpr const char* kDefaultOutro =
     "主演  忧渊\n"
     "剪辑  忧渊\n"
     "\n"
+    "出品  忧渊 & 豆包\n"
     "GitHub  github.com/Caesar1486/badapple-terminal-player";
 
 // 致谢画面停留秒数
