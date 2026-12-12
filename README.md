@@ -86,8 +86,9 @@ pkg install -y unzip mpv
 cd ~
 curl -fL -C - -o badapple.zip "https://gh-proxy.org/https://github.com/Caesar1486/badapple-terminal-player/releases/download/v3/badapple-arm64.zip"
 unzip -o badapple.zip -d badapple-run
-cd badapple-run/badapple && ./badapple
+cd badapple-run/badapple && bash run.sh
 ```
+不带参数直接按 30 帧自动开播；要 60 帧执行 `bash run.sh --fps 60`。
 
 直链下载不动时，`install.sh` 会自动依次走 gh-proxy.org、gh-proxy.com、api.gitproxy.dev 三个镜像；源码包同样可以把地址前面加上 `https://gh-proxy.org/` 前缀。
 
