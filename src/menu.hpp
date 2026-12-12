@@ -12,7 +12,7 @@
 namespace ba {
 namespace detail {
 
-// 进入原始模式，析构时一定还原终端属性
+// 进入原始模式，析构时一定恢复终端属性
 class RawMode {
 public:
     RawMode() {

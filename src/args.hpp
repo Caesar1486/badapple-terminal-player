@@ -27,7 +27,7 @@ inline uint32_t parse_u32(const std::string& s, const char* name) {
     }
 }
 
-// 把字面量 \n 还原成换行，方便命令行里写多行致谢
+// 把字面量 \n 转成换行，方便命令行里写多行致谢
 inline std::string unescape(const std::string& s) {
     std::string out;
     for (size_t i = 0; i < s.size(); ++i) {
