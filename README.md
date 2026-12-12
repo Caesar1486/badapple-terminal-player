@@ -7,6 +7,17 @@
 ![Language](https://img.shields.io/badge/C%2B%2B-17-orange.svg)
 ![Build Check](https://github.com/Caesar1486/badapple-terminal-player/actions/workflows/build.yml/badge.svg)
 
+## 技术栈
+
+| 类别 | 内容 |
+| --- | --- |
+| 运行环境 | Android 13 Termux（免 Root）、Linux x86_64；macOS / WSL 可构建 |
+| 主程序语言 | C++17，g++ 11.4 / clang 编译；安卓用 NDK r26d clang 交叉编译 aarch64 / armv7a / i686 / x86_64 |
+| 素材工具链 | Python 3.12（Pillow、numpy）+ ffmpeg |
+| 实验性底层原型 | x86_64 NASM 汇编、aarch64 GAS 汇编 |
+| 媒体格式 | MP3，44.1kHz 立体声；成片 h264 + aac，1920×1080，30fps |
+| 第三方依赖 | 不依赖图像库；音频后端按平台探测 mpv / ffplay / aplay，无后端时画面照常、静音播放 |
+
 ## 预览
 
 | 第 150 帧 | 第 500 帧 | 第 900 帧 | 第 2700 帧 |
