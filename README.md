@@ -88,7 +88,7 @@ curl -fL -C - -o badapple.zip "https://gh-proxy.org/https://github.com/Caesar148
 unzip -o badapple.zip -d badapple-run
 cd badapple-run/badapple && bash run.sh
 ```
-不带参数直接按 30 帧自动开播；要 60 帧执行 `bash run.sh --fps 60`。
+不带参数启动会列出 30 / 60 两档，方向键选择回车开播；也可 `bash run.sh --fps 60` 直接指定。
 
 直链下载不动时，`install.sh` 会自动依次走 gh-proxy.org、gh-proxy.com、ghfast.top、api.gitproxy.dev 四个镜像；源码包同样可以把地址前面加上 `https://gh-proxy.org/` 前缀。
 
