@@ -30,3 +30,7 @@ __pycache__/
 .DS_Store
 *.swp
 *~
+
+# 汇编产物
+asm/**/*.o
+asm/**/badapple_dump_*
