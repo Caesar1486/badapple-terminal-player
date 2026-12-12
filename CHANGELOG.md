@@ -3,6 +3,16 @@
 本项目遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 规范，
 版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [0.1.4] - 2026-12-12
+
+### Added
+- 结尾致谢画面：播完一遍后清屏居中显示「Bad Apple!!／感谢大家的观看／署名与仓库地址」，停留 5 秒后退出。
+- `--outro 文本` 自定义致谢内容（`\n` 表示换行），`--no-outro` 关闭。
+- 致谢画面按 UTF-8 显示宽度居中与截断，窄终端不会折行错位。
+
+### Changed
+- 默认播一遍即结束；`--loop` 仍然可用，循环时不插入致谢画面。
+
 ## [0.1.3] - 2026-12-12
 
 ### Changed

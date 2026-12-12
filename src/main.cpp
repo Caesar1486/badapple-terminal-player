@@ -20,6 +20,8 @@ void print_help() {
         "  --no-audio       关闭内置音频，只播放画面\n"
         "  --audio 路径     指定其他音频文件\n"
         "  --color true     真彩色(默认) / 256 兼容模式\n"
+        "  --outro 文本     自定义结尾致谢（用 \\n 表示换行）\n"
+        "  --no-outro       播完不显示致谢画面\n"
         "  --help           帮助\n";
 }
 

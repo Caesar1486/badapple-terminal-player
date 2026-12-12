@@ -26,6 +26,16 @@ inline uint32_t parse_u32(const std::string& s, const char* name) {
     }
 }
 
+// 把字面量 \n 还原成换行，方便命令行里写多行致谢
+inline std::string unescape(const std::string& s) {
+    std::string out;
+    for (size_t i = 0; i < s.size(); ++i) {
+        if (s[i] == '\\' && i + 1 < s.size() && s[i + 1] == 'n') { out += '\n'; ++i; }
+        else out += s[i];
+    }
+    return out;
+}
+
 inline double parse_fps(const std::string& s) {
     try {
         return std::stod(s);
@@ -51,6 +61,8 @@ inline Args parse_args(int argc, char** argv) {
         else if (k == "--fps")      a.opt.fps = detail::parse_fps(need("fps"));
         else if (k == "--no-audio") a.opt.audio = false;
         else if (k == "--audio")    a.opt.audio_path = need("audio");
+        else if (k == "--outro")    a.opt.outro_text = detail::unescape(need("outro"));
+        else if (k == "--no-outro") a.opt.outro = false;
         else if (k == "--color") {
             std::string mode = need("color");
             if (mode == "true" || mode == "truecolor" || mode == "24bit")

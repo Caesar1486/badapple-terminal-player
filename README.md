@@ -21,6 +21,7 @@
 - **零图像依赖**：字符分级映射，编译产物小、易移植。
 - **健壮校验**：魔数 / 版本 / 宽高 / 帧数 / 帧字节完整性逐项校验；缺文件、损坏、越界、非法参数均非零退出。
 - **自动缩放**：终端不小于源帧时按 1:1 居中、不拉大放虚；不足时等比缩小，按重叠面积加权聚合亮度平滑映射，窄屏小窗自适应，不变形、不换行堆叠。
+- **结尾致谢**：播完一遍在屏幕中央显示致谢画面并停留 5 秒，内容可用 `--outro` 自行改写，`--no-outro` 关闭。
 - **优雅退出**：RAII 光标守卫 + `SIGINT/SIGTERM` 信号处理，中断后终端光标一定恢复。
 - **双构建形态**：模块化多文件版；另附合并单文件版，可直接贴入图形化 IDE 编译。
 
@@ -49,10 +50,10 @@
 ### 方式一：Termux 一条命令（推荐，不留仓库副本）
 
 ```bash
-d="${TMPDIR:-$PREFIX/tmp}/ba-src"; rm -rf "$d"; mkdir -p "$d" && curl -fsSL https://codeload.github.com/Caesar1486/badapple-terminal-player/tar.gz/refs/heads/master | tar -xz -C "$d" --strip-components=1 && cd "$d" && bash install.sh --fps 60 --loop; cd ~; rm -rf "$d"
+d="${TMPDIR:-$PREFIX/tmp}/ba-src"; rm -rf "$d"; mkdir -p "$d" && curl -fsSL https://codeload.github.com/Caesar1486/badapple-terminal-player/tar.gz/refs/heads/master | tar -xz -C "$d" --strip-components=1 && cd "$d" && bash install.sh --fps 60; cd ~; rm -rf "$d"
 ```
 
-播放参数照常追加：`--fps 60`、`--loop`、`--no-audio`。素材下载支持断点续传，网络断了重跑同一条命令会接着下。
+默认播一遍就结束并显示致谢画面；想循环再加 `--loop`，其它参数照常追加。素材下载支持断点续传，网络断了重跑同一条命令会接着下。
 
 ### 方式二：已经装过，再放一遍
 
@@ -127,6 +128,8 @@ NDK=/path/to/android-ndk-r26d bash tools/build_android.sh x86_64
 | `--dump 150` | 打印第 150 帧字符画后退出 |
 | `--info` | 查看帧数与画面尺寸 |
 | `--no-audio` | 关闭内置音频，只播画面 |
+| `--outro 文本` | 自定义结尾致谢，`\n` 表示换行 |
+| `--no-outro` | 播完不显示致谢画面 |
 | `--audio 路径` | 指定其他音频文件 |
 | `--color true` | 真彩色（默认）；`--color 256` 切 256 色灰度兼容模式 |
 | `--data 路径` | 指定帧数据文件 |

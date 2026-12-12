@@ -9,6 +9,17 @@ namespace ba {
 inline constexpr const char* kDefaultDataPath  = "data/frames.bin";
 inline constexpr const char* kDefaultAudioPath = "assets/audio.wav";
 
+// 播放结束后的致谢画面（--outro 可覆盖，--no-outro 关闭）
+inline constexpr const char* kDefaultOutro =
+    "Bad Apple!!\n"
+    "感谢大家的观看\n"
+    "\n"
+    "by 忧渊\n"
+    "github.com/Caesar1486/badapple-terminal-player";
+
+// 致谢画面停留秒数
+inline constexpr int kOutroSeconds = 5;
+
 // 播放参数边界
 inline constexpr double kDefaultFps = 30.0;
 inline constexpr int    kMaxFps     = 240;

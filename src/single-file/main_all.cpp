@@ -31,6 +31,17 @@ namespace ba {
 inline constexpr const char* kDefaultDataPath  = "data/frames.bin";
 inline constexpr const char* kDefaultAudioPath = "assets/audio.wav";
 
+// 播放结束后的致谢画面（--outro 可覆盖，--no-outro 关闭）
+inline constexpr const char* kDefaultOutro =
+    "Bad Apple!!\n"
+    "感谢大家的观看\n"
+    "\n"
+    "by 忧渊\n"
+    "github.com/Caesar1486/badapple-terminal-player";
+
+// 致谢画面停留秒数
+inline constexpr int kOutroSeconds = 5;
+
 // 播放参数边界
 inline constexpr double kDefaultFps = 30.0;
 inline constexpr int    kMaxFps     = 240;
@@ -391,7 +402,70 @@ struct PlayOptions {
     bool audio = true;
     bool truecolor = true;  // true=24 位真彩色；false=256 色兼容模式
     std::string audio_path = kDefaultAudioPath;
+    bool outro = true;                       // 播完显示致谢画面
+    std::string outro_text = kDefaultOutro;
 };
+
+namespace detail {
+
+// UTF-8 显示宽度：ASCII 占 1 列，其余（中文等）按 2 列计
+inline int text_width(const std::string& s) {
+    int w = 0;
+    for (size_t i = 0; i < s.size();) {
+        const unsigned char c = static_cast<unsigned char>(s[i]);
+        int len = 1;
+        if (c >= 0xF0) len = 4;
+        else if (c >= 0xE0) len = 3;
+        else if (c >= 0xC0) len = 2;
+        w += (len == 1) ? 1 : 2;
+        i += static_cast<size_t>(len);
+    }
+    return w;
+}
+
+// 按显示宽度截断，避免超宽行在窄终端里折行
+inline std::string truncate_width(const std::string& s, int max_cols) {
+    std::string out;
+    int w = 0;
+    for (size_t i = 0; i < s.size();) {
+        const unsigned char c = static_cast<unsigned char>(s[i]);
+        int len = 1;
+        if (c >= 0xF0) len = 4;
+        else if (c >= 0xE0) len = 3;
+        else if (c >= 0xC0) len = 2;
+        const int cw = (len == 1) ? 1 : 2;
+        if (w + cw > max_cols) break;
+        out.append(s, i, static_cast<size_t>(len));
+        w += cw;
+        i += static_cast<size_t>(len);
+    }
+    return out;
+}
+
+// 清屏后居中打印致谢文本
+inline void print_outro(const std::string& text, int cols, int rows) {
+    std::vector<std::string> lines;
+    size_t p = 0;
+    while (true) {
+        const size_t q = text.find('\n', p);
+        lines.push_back(text.substr(p, q == std::string::npos ? std::string::npos : q - p));
+        if (q == std::string::npos) break;
+        p = q + 1;
+    }
+    std::cout << "\033[H\033[2J";
+    int top = (rows - static_cast<int>(lines.size())) / 2;
+    if (top < 0) top = 0;
+    for (int i = 0; i < top; ++i) std::cout << "\n";
+    for (const std::string& raw : lines) {
+        const std::string line = truncate_width(raw, cols);
+        int pad = (cols - text_width(line)) / 2;
+        if (pad < 0) pad = 0;
+        std::cout << std::string(static_cast<size_t>(pad), ' ') << line << "\n";
+    }
+    std::cout << std::flush;
+}
+
+}  // namespace detail
 
 // RAII：进入隐藏光标，离开（含异常）一定恢复
 class CursorGuard {
@@ -462,6 +536,12 @@ inline void play(const Movie& m, const PlayOptions& opt) {
     } while (opt.loop && !g_stop);
 
     audio.stop();
+
+    // 播完一遍：显示致谢画面并停留，循环播放时不显示
+    if (opt.outro && !opt.loop && !g_stop) {
+        detail::print_outro(opt.outro_text, cols, rows);
+        std::this_thread::sleep_for(std::chrono::seconds(kOutroSeconds));
+    }
 }
 
 }  // namespace ba
@@ -489,6 +569,16 @@ inline uint32_t parse_u32(const std::string& s, const char* name) {
     }
 }
 
+// 把字面量 \n 还原成换行，方便命令行里写多行致谢
+inline std::string unescape(const std::string& s) {
+    std::string out;
+    for (size_t i = 0; i < s.size(); ++i) {
+        if (s[i] == '\\' && i + 1 < s.size() && s[i + 1] == 'n') { out += '\n'; ++i; }
+        else out += s[i];
+    }
+    return out;
+}
+
 inline double parse_fps(const std::string& s) {
     try {
         return std::stod(s);
@@ -514,6 +604,8 @@ inline Args parse_args(int argc, char** argv) {
         else if (k == "--fps")      a.opt.fps = detail::parse_fps(need("fps"));
         else if (k == "--no-audio") a.opt.audio = false;
         else if (k == "--audio")    a.opt.audio_path = need("audio");
+        else if (k == "--outro")    a.opt.outro_text = detail::unescape(need("outro"));
+        else if (k == "--no-outro") a.opt.outro = false;
         else if (k == "--color") {
             std::string mode = need("color");
             if (mode == "true" || mode == "truecolor" || mode == "24bit")
@@ -553,6 +645,8 @@ void print_help() {
         "  --no-audio       关闭内置音频，只播放画面\n"
         "  --audio 路径     指定其他音频文件\n"
         "  --color true     真彩色(默认) / 256 兼容模式\n"
+        "  --outro 文本     自定义结尾致谢（用 \\n 表示换行）\n"
+        "  --no-outro       播完不显示致谢画面\n"
         "  --help           帮助\n";
 }
 
