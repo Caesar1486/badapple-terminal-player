@@ -185,6 +185,21 @@ def main():
 
         img = Image.fromarray(bg).convert("RGBA")
 
+        # ---- 近景视差层：同一剪影放大、贴底、反向缓慢横移，做出三层纵深 ----
+        pn = 1.72 + 0.10 * min(1.0, t / SECONDS)
+        nh, nw = int(H / pn), int(W / pn)
+        ntop = H - nh
+        nx = int((W - nw) / 2 - 46 * min(1.0, t / SECONDS))
+        near = hero_arr[ntop:ntop + nh, max(0, nx):max(0, nx) + nw]
+        near = np.asarray(Image.fromarray(near.astype(np.uint8)).resize((W, H), Image.BICUBIC))
+        near = (near.astype(np.float32) * 0.20).astype(np.uint8)
+        nl = Image.fromarray(near).convert("RGBA")
+        gy = np.arange(H, dtype=np.float32)[:, None]
+        grad = np.clip((gy - 0.52 * H) / (0.26 * H), 0, 1)
+        amask = (np.repeat(grad, W, axis=1) * 235 * fade).astype(np.uint8)
+        nl.putalpha(Image.fromarray(amask))
+        img = Image.alpha_composite(img, nl)
+
         # 地平线暖光（纵深）
         gl = Image.new("RGBA", (W, H), (0, 0, 0, 0))
         gl.paste(glow, (0, 0), glow)
@@ -232,30 +247,30 @@ def main():
                 al = 1.0
             yy = cy + dy - lift
             if fade_out is not None:
-                u = max(0.0, min(1.0, (t - fade_out) / 0.78))
+                u = max(0.0, min(1.0, (t - fade_out) / 0.55))
                 al *= (1 - u ** 1.4)
                 yy = cy - 118 * (u ** 0.9) - lift
                 s *= (1 - 0.06 * u)
             paste_plate(img, im, cx, yy, al, s)
 
-        anim(0.45, 1.22, W / 2, 366, hook1, fade_out=2.78)
-        anim(1.30, 2.02, W / 2, 472, hook2, fade_out=2.86)
+        anim(0.45, 1.22, W / 2, 366, hook1, fade_out=2.60)
+        anim(1.30, 2.02, W / 2, 472, hook2, fade_out=2.68)
 
         # 小字定位线
         if t > 2.12:
             u = 1.0
             al = min(1.0, (t - 2.12) / 0.42)
             yy = 566
-            if t > 2.92:
-                v = max(0.0, min(1.0, (t - 2.92) / 0.62))
+            if t > 2.74:
+                v = max(0.0, min(1.0, (t - 2.74) / 0.52))
                 al *= (1 - v ** 1.3)
                 yy -= 96 * (v ** 0.9)
             paste_plate(img, accent, W / 2, yy, al, 1.0)
 
         # ---- 主标题接续（与钩子出画重叠，不切黑） ----
-        anim(3.06, 3.92, W / 2, 300, title)
-        anim(3.94, 4.56, W / 2, 428, sub)
-        anim(4.58, 5.10, W / 2, 528, sign)
+        anim(3.32, 4.06, W / 2, 300, title)
+        anim(4.10, 4.68, W / 2, 428, sub)
+        anim(4.72, 5.18, W / 2, 528, sign)
 
         img.convert("RGB").save(f"{OUT}/f{fi:04d}.png")
 
