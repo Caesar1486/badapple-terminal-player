@@ -169,24 +169,17 @@ inline void play(const Movie& m, const PlayOptions& opt) {
 
     std::string frame;
     FrameCache cache;
-    // 帧率越高越省输出：120 帧以上用 8 档颜色，其余 32 档
-    cache.color_steps = opt.fps >= 120.0 ? 8 : 32;
+    cache.color_steps = 32;
     CursorGuard guard;
     std::cout << "\033[0m\033[H\033[2J\033[3J\033[?25l";   // 清屏并隐藏光标
 
     // 后台起播内置音频；无后端时静默降级，画面照常对齐时间轴
     AudioPlayer audio;
     if (opt.audio) {
-        // 优先用该帧率专用的同步音轨；没有时退回默认音轨并同步变速
+        // 按帧率选对应专用音轨；两条音轨时长已与档位对齐，不再变速
         const std::string track = pick_audio_for_fps(opt.audio_path, opt.fps);
-        double speed = 1.0;
-        const double sec = wav_duration(track);
-        if (sec > 0.5) {
-            const double track_fps = static_cast<double>(m.frames) / sec;
-            if (track_fps > 0.1) speed = opt.fps / track_fps;
-        }
-        std::cerr << "▸ 音轨: " << track << "  变速: " << speed << "\n";
-        if (audio.start(track, opt.loop, speed)) {
+        std::cerr << "▸ 音轨: " << track << "\n";
+        if (audio.start(track, opt.loop, 1.0)) {
             // 等到 mpv 真正出声再起画面，开头不会出现「画面先跑、音乐后到」
             if (opt.sync && !audio.wait_playing(2500))
                 std::this_thread::sleep_for(std::chrono::milliseconds(250));

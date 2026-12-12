@@ -51,7 +51,7 @@ inline std::string center_in(const std::string& text, int cols) {
     return std::string(static_cast<size_t>(pad), ' ') + text;
 }
 
-// 菜单：30 / 60 / 120 / 240 四档，方向键或数字选择，回车开始。
+// 菜单：30 / 60 两档，方向键或数字选择，回车开始。
 // 返回值 <= 0 表示用户取消；非 TTY（管道、脚本）直接返回 fallback。
 inline double choose_fps(double fallback) {
     if (!isatty(STDIN_FILENO) || !isatty(STDOUT_FILENO)) return fallback;
@@ -60,8 +60,6 @@ inline double choose_fps(double fallback) {
     static const Item kItems[] = {
         {30.0,  "原速",   "1:39"},
         {60.0,  "2 倍速", "0:49"},
-        {120.0, "4 倍速", "0:25"},
-        {240.0, "8 倍速", "0:12"},
     };
     constexpr int kN = static_cast<int>(sizeof(kItems) / sizeof(kItems[0]));
 
@@ -108,7 +106,7 @@ inline double choose_fps(double fallback) {
 
         // 底部提示
         out += "\033[" + std::to_string(top + 8) + ";1H";
-        out += "\033[2;37m" + center_in("↑ ↓ 选择    回车开始    1–4 直选    Q 退出", cols) + "\033[0m";
+        out += "\033[2;37m" + center_in("↑ ↓ 选择    回车开始    1–2 直选    Q 退出", cols) + "\033[0m";
         std::cout << out << std::flush;
     };
 

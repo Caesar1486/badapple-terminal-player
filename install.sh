@@ -11,7 +11,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 
 # ---------- 素材地址 ----------
-# 素材包：zip 内带 data/frames.bin 与四条 MP3 音轨；优先于单文件地址。
+# 素材包：zip 内带 data/frames.bin 与两条 MP3 音轨；优先于单文件地址。
 # 默认拉取本仓库 Release 素材包，可用环境变量覆盖。
 PACK_URL="${PACK_URL:-https://github.com/Caesar1486/badapple-terminal-player/releases/download/v1/assets-pack.zip}"
 DATA_URL="${DATA_URL:-}"
@@ -99,8 +99,8 @@ for f in "$DEST"/assets/audio_*.mp3; do
   [ -s "$f" ] && cp -f "$f" assets/ 2>/dev/null || true
 done
 
-# 素材包优先：帧数据或任一音轨缺失时，下载整包解压（包内带 frames.bin 与四条 MP3）
-PACK_TRACKS=(audio_30.mp3 audio_60.mp3 audio_120.mp3 audio_240.mp3)
+# 素材包优先：帧数据或任一音轨缺失时，下载整包解压（包内带 frames.bin 与两条 MP3）
+PACK_TRACKS=(audio_30.mp3 audio_60.mp3)
 need_pack=0
 [ ! -s data/frames.bin ] && need_pack=1
 for a in "${PACK_TRACKS[@]}"; do [ ! -s "assets/$a" ] && need_pack=1; done
@@ -129,7 +129,7 @@ TRACK_BASE="${TRACK_BASE:-https://github.com/Caesar1486/badapple-terminal-player
 for a in "${PACK_TRACKS[@]}"; do
   if [ ! -s "assets/$a" ]; then
     info "补下载 $a…"
-    download "$TRACK_BASE/$a" "assets/$a" || warn "缺少 $a，该帧率会用默认音轨同步变速"
+    download "$TRACK_BASE/$a" "assets/$a" || warn "缺少 $a，该档位静音播放"
   fi
 done
 
@@ -150,7 +150,7 @@ fetch() { # $1=目标路径  $2=地址  $3=名称
 data_ok=0; audio_ok=0
 fetch data/frames.bin "$DATA_URL" "帧数据" && data_ok=1 || true
 # 音轨以 mp3 为主（体积小、网络差也下得动）；WAV 仅在显式配置 AUDIO_URL 时拉取
-for a in audio_30.mp3 audio_60.mp3 audio_120.mp3 audio_240.mp3; do
+for a in audio_30.mp3 audio_60.mp3; do
   if [ -s "assets/$a" ]; then audio_ok=1; fi
 done
 if [ -n "$AUDIO_URL" ]; then
@@ -184,7 +184,7 @@ ok "安装位置: $DEST"
 # ---------- 5. 运行（透传命令行参数）----------
 cd "$DEST"
 info "下次播放: cd $DEST && ./badapple"
-info "启动后会先让你选 30 / 60 / 120 / 240 帧，音轨跟着换；也可直接 ./badapple --fps 60"
+info "启动后会先让你选 30 / 60 帧，音轨跟着换；也可直接 ./badapple --fps 60"
 if [ "$audio_ok" -ne 1 ]; then
   warn "缺少音轨，以静音模式启动"
   exec "$DEST/badapple" --no-audio "$@"

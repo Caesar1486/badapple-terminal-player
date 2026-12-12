@@ -7,7 +7,7 @@ namespace ba {
 
 // 默认路径（相对项目根目录）
 inline constexpr const char* kDefaultDataPath  = "data/frames.bin";
-inline constexpr const char* kDefaultAudioPath = "assets/audio.wav";
+inline constexpr const char* kDefaultAudioPath = "assets/audio_30.mp3";
 
 // 播放结束后的致谢画面（--outro 可覆盖，--no-outro 关闭）
 inline constexpr const char* kDefaultOutro =
@@ -28,7 +28,7 @@ inline constexpr int kOutroSeconds = 5;
 
 // 播放参数边界
 inline constexpr double kDefaultFps = 30.0;
-inline constexpr int    kMaxFps     = 240;
+inline constexpr int    kMaxFps     = 60;
 
 // 进程退出码
 inline constexpr int EXIT_OK   = 0;

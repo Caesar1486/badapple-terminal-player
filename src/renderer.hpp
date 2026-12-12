@@ -215,6 +215,8 @@ inline void render_frame_delta(const Movie& m, uint32_t idx, FrameCache& cache,
     const bool fresh = cache.cells != need || cache.sw != g.sw || cache.sh != g.sh ||
                        cache.x0 != g.x0 || cache.y0 != g.y0;
     if (fresh) {
+        // 网格变化时先清掉旧画面，避免上一轮残留的字符留在屏幕上
+        out.append("\033[2J\033[3J");
         cache.luma.assign(need, 0xFF);
         cache.cells = need;
         cache.sw = g.sw; cache.sh = g.sh; cache.x0 = g.x0; cache.y0 = g.y0;

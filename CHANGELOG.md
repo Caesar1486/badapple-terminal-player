@@ -3,6 +3,15 @@
 本项目遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 规范，
 版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [0.1.12] - 2026-12-12
+
+### Changed
+- 精简为 30 / 60 两档，移除 120 / 240 档及其音轨；两档音轨时长已对齐，不再做变速。
+
+### Fixed
+- 网格切换时先清掉旧画面，避免上一轮残留的字符留在屏幕上。
+- 帧索引越界保护；音频子进程非阻塞回收并强制兜底。
+
 ## [0.1.11] - 2026-12-12
 
 ### Changed

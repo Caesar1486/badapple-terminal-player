@@ -214,60 +214,13 @@ inline std::string dir_of(const std::string& p) {
     return k == std::string::npos ? std::string() : p.substr(0, k + 1);
 }
 
-inline std::string base_of(const std::string& p) {
-    const size_t k = p.find_last_of('/');
-    return k == std::string::npos ? p : p.substr(k + 1);
-}
-
-// 按帧率挑选匹配音轨：assets/audio_60.mp3 / audio_120.mp3 ... 找不到就用默认音轨
+// 按帧率挑选匹配音轨：30 帧用 audio_30.mp3，60 帧用 audio_60.mp3；找不到就用默认
 inline std::string pick_audio_for_fps(const std::string& base, double fps) {
-    if (base_of(base) != "audio.wav" || fps <= 0.0) return base;
     const std::string dir = dir_of(base);
     const std::string key = std::to_string(static_cast<int>(std::lround(fps)));
-    static const char* kExt[] = {".mp3", ".wav", ".ogg", ".m4a"};
-    for (const char* e : kExt) {
-        const std::string cand = dir + "audio_" + key + e;
-        if (file_exists(cand)) return cand;
-    }
+    const std::string cand = dir + "audio_" + key + ".mp3";
+    if (file_exists(cand)) return cand;
     return base;
-}
-
-// 读取 PCM WAV 时长（秒）；解析失败返回 0
-inline double wav_duration(const std::string& path) {
-    std::ifstream f(path, std::ios::binary);
-    if (!f) return 0.0;
-    char hdr[12];
-    if (!f.read(hdr, 12)) return 0.0;
-    if (std::string(hdr, 4) != "RIFF" || std::string(hdr + 8, 4) != "WAVE") return 0.0;
-    uint32_t byte_rate = 0;
-    uint32_t data_size = 0;
-    while (f) {
-        char ck[8];
-        if (!f.read(ck, 8)) break;
-        const std::string id(ck, 4);
-        const uint32_t sz = static_cast<uint8_t>(ck[4]) |
-                            (static_cast<uint32_t>(static_cast<uint8_t>(ck[5])) << 8) |
-                            (static_cast<uint32_t>(static_cast<uint8_t>(ck[6])) << 16) |
-                            (static_cast<uint32_t>(static_cast<uint8_t>(ck[7])) << 24);
-        if (id == "fmt ") {
-            std::vector<char> fmt(sz);
-            if (!f.read(fmt.data(), static_cast<std::streamsize>(sz))) break;
-            if (sz >= 16) {
-                byte_rate = static_cast<uint8_t>(fmt[8]) |
-                            (static_cast<uint32_t>(static_cast<uint8_t>(fmt[9])) << 8) |
-                            (static_cast<uint32_t>(static_cast<uint8_t>(fmt[10])) << 16) |
-                            (static_cast<uint32_t>(static_cast<uint8_t>(fmt[11])) << 24);
-            }
-        } else if (id == "data") {
-            data_size = sz;
-            break;
-        } else {
-            f.seekg(static_cast<std::streamoff>(sz), std::ios::cur);
-        }
-        if (sz % 2) f.seekg(1, std::ios::cur);
-    }
-    if (byte_rate == 0 || data_size == 0) return 0.0;
-    return static_cast<double>(data_size) / byte_rate;
 }
 
 }  // namespace ba

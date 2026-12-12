@@ -34,7 +34,7 @@ namespace ba {
 
 // 默认路径（相对项目根目录）
 inline constexpr const char* kDefaultDataPath  = "data/frames.bin";
-inline constexpr const char* kDefaultAudioPath = "assets/audio.wav";
+inline constexpr const char* kDefaultAudioPath = "assets/audio_30.mp3";
 
 // 播放结束后的致谢画面（--outro 可覆盖，--no-outro 关闭）
 inline constexpr const char* kDefaultOutro =
@@ -55,7 +55,7 @@ inline constexpr int kOutroSeconds = 5;
 
 // 播放参数边界
 inline constexpr double kDefaultFps = 30.0;
-inline constexpr int    kMaxFps     = 240;
+inline constexpr int    kMaxFps     = 60;
 
 // 进程退出码
 inline constexpr int EXIT_OK   = 0;
@@ -349,6 +349,8 @@ inline void render_frame_delta(const Movie& m, uint32_t idx, FrameCache& cache,
     const bool fresh = cache.cells != need || cache.sw != g.sw || cache.sh != g.sh ||
                        cache.x0 != g.x0 || cache.y0 != g.y0;
     if (fresh) {
+        // 网格变化时先清掉旧画面，避免上一轮残留的字符留在屏幕上
+        out.append("\033[2J\033[3J");
         cache.luma.assign(need, 0xFF);
         cache.cells = need;
         cache.sw = g.sw; cache.sh = g.sh; cache.x0 = g.x0; cache.y0 = g.y0;
@@ -639,60 +641,13 @@ inline std::string dir_of(const std::string& p) {
     return k == std::string::npos ? std::string() : p.substr(0, k + 1);
 }
 
-inline std::string base_of(const std::string& p) {
-    const size_t k = p.find_last_of('/');
-    return k == std::string::npos ? p : p.substr(k + 1);
-}
-
-// 按帧率挑选匹配音轨：assets/audio_60.mp3 / audio_120.mp3 ... 找不到就用默认音轨
+// 按帧率挑选匹配音轨：30 帧用 audio_30.mp3，60 帧用 audio_60.mp3；找不到就用默认
 inline std::string pick_audio_for_fps(const std::string& base, double fps) {
-    if (base_of(base) != "audio.wav" || fps <= 0.0) return base;
     const std::string dir = dir_of(base);
     const std::string key = std::to_string(static_cast<int>(std::lround(fps)));
-    static const char* kExt[] = {".mp3", ".wav", ".ogg", ".m4a"};
-    for (const char* e : kExt) {
-        const std::string cand = dir + "audio_" + key + e;
-        if (file_exists(cand)) return cand;
-    }
+    const std::string cand = dir + "audio_" + key + ".mp3";
+    if (file_exists(cand)) return cand;
     return base;
-}
-
-// 读取 PCM WAV 时长（秒）；解析失败返回 0
-inline double wav_duration(const std::string& path) {
-    std::ifstream f(path, std::ios::binary);
-    if (!f) return 0.0;
-    char hdr[12];
-    if (!f.read(hdr, 12)) return 0.0;
-    if (std::string(hdr, 4) != "RIFF" || std::string(hdr + 8, 4) != "WAVE") return 0.0;
-    uint32_t byte_rate = 0;
-    uint32_t data_size = 0;
-    while (f) {
-        char ck[8];
-        if (!f.read(ck, 8)) break;
-        const std::string id(ck, 4);
-        const uint32_t sz = static_cast<uint8_t>(ck[4]) |
-                            (static_cast<uint32_t>(static_cast<uint8_t>(ck[5])) << 8) |
-                            (static_cast<uint32_t>(static_cast<uint8_t>(ck[6])) << 16) |
-                            (static_cast<uint32_t>(static_cast<uint8_t>(ck[7])) << 24);
-        if (id == "fmt ") {
-            std::vector<char> fmt(sz);
-            if (!f.read(fmt.data(), static_cast<std::streamsize>(sz))) break;
-            if (sz >= 16) {
-                byte_rate = static_cast<uint8_t>(fmt[8]) |
-                            (static_cast<uint32_t>(static_cast<uint8_t>(fmt[9])) << 8) |
-                            (static_cast<uint32_t>(static_cast<uint8_t>(fmt[10])) << 16) |
-                            (static_cast<uint32_t>(static_cast<uint8_t>(fmt[11])) << 24);
-            }
-        } else if (id == "data") {
-            data_size = sz;
-            break;
-        } else {
-            f.seekg(static_cast<std::streamoff>(sz), std::ios::cur);
-        }
-        if (sz % 2) f.seekg(1, std::ios::cur);
-    }
-    if (byte_rate == 0 || data_size == 0) return 0.0;
-    return static_cast<double>(data_size) / byte_rate;
 }
 
 }  // namespace ba
@@ -853,24 +808,17 @@ inline void play(const Movie& m, const PlayOptions& opt) {
 
     std::string frame;
     FrameCache cache;
-    // 帧率越高越省输出：120 帧以上用 8 档颜色，其余 32 档
-    cache.color_steps = opt.fps >= 120.0 ? 8 : 32;
+    cache.color_steps = 32;
     CursorGuard guard;
     std::cout << "\033[0m\033[H\033[2J\033[3J\033[?25l";   // 清屏并隐藏光标
 
     // 后台起播内置音频；无后端时静默降级，画面照常对齐时间轴
     AudioPlayer audio;
     if (opt.audio) {
-        // 优先用该帧率专用的同步音轨；没有时退回默认音轨并同步变速
+        // 按帧率选对应专用音轨；两条音轨时长已与档位对齐，不再变速
         const std::string track = pick_audio_for_fps(opt.audio_path, opt.fps);
-        double speed = 1.0;
-        const double sec = wav_duration(track);
-        if (sec > 0.5) {
-            const double track_fps = static_cast<double>(m.frames) / sec;
-            if (track_fps > 0.1) speed = opt.fps / track_fps;
-        }
-        std::cerr << "▸ 音轨: " << track << "  变速: " << speed << "\n";
-        if (audio.start(track, opt.loop, speed)) {
+        std::cerr << "▸ 音轨: " << track << "\n";
+        if (audio.start(track, opt.loop, 1.0)) {
             // 等到 mpv 真正出声再起画面，开头不会出现「画面先跑、音乐后到」
             if (opt.sync && !audio.wait_playing(2500))
                 std::this_thread::sleep_for(std::chrono::milliseconds(250));
@@ -956,7 +904,7 @@ inline std::string center_in(const std::string& text, int cols) {
     return std::string(static_cast<size_t>(pad), ' ') + text;
 }
 
-// 菜单：30 / 60 / 120 / 240 四档，方向键或数字选择，回车开始。
+// 菜单：30 / 60 两档，方向键或数字选择，回车开始。
 // 返回值 <= 0 表示用户取消；非 TTY（管道、脚本）直接返回 fallback。
 inline double choose_fps(double fallback) {
     if (!isatty(STDIN_FILENO) || !isatty(STDOUT_FILENO)) return fallback;
@@ -965,8 +913,6 @@ inline double choose_fps(double fallback) {
     static const Item kItems[] = {
         {30.0,  "原速",   "1:39"},
         {60.0,  "2 倍速", "0:49"},
-        {120.0, "4 倍速", "0:25"},
-        {240.0, "8 倍速", "0:12"},
     };
     constexpr int kN = static_cast<int>(sizeof(kItems) / sizeof(kItems[0]));
 
@@ -1013,7 +959,7 @@ inline double choose_fps(double fallback) {
 
         // 底部提示
         out += "\033[" + std::to_string(top + 8) + ";1H";
-        out += "\033[2;37m" + center_in("↑ ↓ 选择    回车开始    1–4 直选    Q 退出", cols) + "\033[0m";
+        out += "\033[2;37m" + center_in("↑ ↓ 选择    回车开始    1–2 直选    Q 退出", cols) + "\033[0m";
         std::cout << out << std::flush;
     };
 
@@ -1138,7 +1084,7 @@ void print_help() {
         "Bad Apple!! 终端字符动画播放器\n"
         "用法: badapple [选项]\n"
         "  --data 路径      帧数据文件 (默认 data/frames.bin)\n"
-        "  --fps 数值       播放帧率 (默认弹菜单选择 30/60/120/240)\n"
+        "  --fps 数值       播放帧率 (默认弹菜单选择 30/60)\n"
         "  --limit N        只播放前 N 帧\n"
         "  --loop           循环播放\n"
         "  --dump 帧号     打印第 N 帧字符画后退出\n"
