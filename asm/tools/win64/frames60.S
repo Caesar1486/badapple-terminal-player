@@ -249,6 +249,9 @@ eo_go:
     .section .rodata
 d_in:  .asciz "data\\frames.bin"
 d_out: .asciz "data\\frames60.bin"
+m_cf:      .asciz "[CreateFileA]"
+m_cfok:    .asciz "[CreateFileA ok]"
+m_rf:      .asciz "[ReadFile]"
 tag:       .asciz "argv1="
 msg_read:  .asciz "frames60: 打不开输入\n"
 msg_head:  .asciz "frames60: 头不对或帧数为 0\n"
