@@ -1,7 +1,7 @@
 # Bad Apple!! 终端字符播放器
 
 一条命令，在终端里放完 3 分 39 秒的《Bad Apple!!》。
-6572 帧、80×30 采样，原曲同步。安卓为细纹符文渲染（边缘星点 + 内部细纹抖动），窄终端自动 2×2 采样并垂直居中；Linux、Windows 保持 80×30。30/60 帧两档，解压即放。
+6572 帧、80×30 采样，原曲同步。安卓用边缘星点勾轮廓、内部细纹抖动填充，窄终端自动 2×2 采样并垂直居中；Linux、Windows 保持 80×30。30/60 帧两档，解压即放。
 
 ![License](https://img.shields.io/badge/license-MIT-blue.svg)
 ![Language](https://img.shields.io/badge/asm-x86__64%20%7C%20aarch64-lightgrey.svg)
@@ -44,7 +44,7 @@ tar -xf badapple-windows-x64.zip && .\badapple.exe
 | 平台 | 系统 | 依赖 | 声音 | 终端 |
 | --- | --- | --- | --- | --- |
 | Linux x86_64 | glibc ≥ 2.17（CentOS 7 / Ubuntu 16.04 起） | `libasound2` | ALSA，直推 PCM | ≥ 80 列，UTF-8，24 位色 |
-| 安卓 arm64 | Android 8.0+ 有声；更老的系统用 static 版看画面 | 无 | AAudio | 细纹符文，按宽度缩放，垂直居中，不折行 |
+| 安卓 arm64 | Android 8.0+ 有声；更老的系统用 static 版看画面 | 无 | AAudio | 边缘星点 + 细纹填充，按宽度缩放，垂直居中，不折行 |
 | Windows x64 | Windows 10 1809+ / 11 | 无 | waveOut（winmm） | ≥ 80 列，支持 VT |
 
 安卓会自动读终端宽度并垂直居中；Linux/Windows 固定 80×30，终端至少 80 列。
@@ -109,7 +109,7 @@ Linux 跑 30/60 两档 61 帧，跟帧文件逐字符对照；安卓跑 30/60 �
 ## 数据格式
 
 `data/frames.bin` 是 `BADP` v2：4 字节魔数、u16 版本、u16 宽、u16 高、u32 帧数，
-之后每帧 2400 字节亮度索引。颜色不存：Linux/Windows 用 7 个锚点插值出暖色表；安卓把亮度映射到细纹符文（边缘星点、内部细纹抖动），窄终端先做 2×2 平均，避免锯齿。`data/frames60.bin` 是每帧复制一份的 60fps 版本，由
+之后每帧 2400 字节亮度索引。颜色不存：Linux/Windows 用 7 个锚点插值出暖色表；安卓对亮度梯度用星点勾边、平坦处用细纹抖动填充，窄终端先做 2×2 平均，避免锯齿。`data/frames60.bin` 是每帧复制一份的 60fps 版本，由
 `tools/make_frames60.py` 生成。
 
 ## 成片

@@ -105,21 +105,21 @@ hud_off:
     .byte 0xE2,0x94,0x80
 esc_fg:
     .ascii "\033[38;2;251;243;226m"
-s_splash: .ascii "\x1b[2J\x1b[H\x1b[38;2;244;223;182m  BAD APPLE!!\x1b[0m  terminal player\n\n  6572 frames   80x30   3:39\n  ------------------------------------\n  starting\n"
+s_splash: .ascii "\x1b[2J\x1b[H\x1b[38;2;244;223;182m  BAD APPLE!!\x1b[0m\n\n  3:39   6572 帧   80×30\n  ----------------------\n  正在播放  ...\n"
 s_splash_len = . - s_splash
 
 
-s_title: .ascii "\x1b[38;2;251;243;226mBAD APPLE!!\x1b[0m\n终端字符播放器  ·  符文版  ·  3:39\n\x1b[38;2;181;70;46m--------------------------------\x1b[0m\n\n"
+s_title: .ascii "\x1b[38;2;251;243;226mBAD APPLE!!\x1b[0m\n3:39   6572 帧   80×30\n\x1b[38;2;181;70;46m----------------------\x1b[0m\n\n"
 s_title_len = . - s_title
 s_mark:  .ascii "> "
 s_blank: .ascii "  "
-s_o1: .ascii "1) 30 fps  细纹符文\n"
+s_o1: .ascii "1  30 fps\n"
 s_o1_len = . - s_o1
-s_o2: .ascii "2) 60 fps  细纹符文\n"
+s_o2: .ascii "2  60 fps\n"
 s_o2_len = . - s_o2
-s_o3: .ascii "3) 退出\n"
+s_o3: .ascii "3  退出\n"
 s_o3_len = . - s_o3
-s_footer: .ascii "\n↑/↓ 选择    Enter 开始\n"
+s_footer: .ascii "\n↑ ↓ 选择    Enter 开始\n"
 s_footer_len = . - s_footer
 
 .section .bss
