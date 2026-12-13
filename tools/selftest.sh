@@ -4,6 +4,7 @@
 #   需要 ffmpeg；可选 ANDROID_NDK / QEMU_AARCH64 / WINE64
 set -uo pipefail
 cd "$(dirname "$0")/.."
+if [ ! -s data/frames.bin ] || [ ! -s assets/audio.pcm ]; then bash tools/fetch_assets.sh; fi
 
 pass=0; fail=0; skip=0
 ok()  { echo "PASS  $1"; pass=$((pass+1)); }

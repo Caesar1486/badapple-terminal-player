@@ -3,6 +3,7 @@
 # 用法: bash tools/package.sh   → 产物在 build/dist/
 set -euo pipefail
 cd "$(dirname "$0")/.."
+if [ ! -s data/frames.bin ] || [ ! -s assets/audio.pcm ]; then bash tools/fetch_assets.sh; fi
 mkdir -p build/dist build/dist_tmp
 
 need() { [ -f "$1" ] || { echo "缺少 $1，先跑 tools/build_asm.sh 和 tools/make_pcm.sh" >&2; exit 1; }; }

@@ -81,7 +81,10 @@ Windows 用环境变量：`BADAPPLE_FPS`、`BADAPPLE_START`、`BADAPPLE_LIMIT`�
 
 ## 从源码构建
 
+帧数据和音轨不放仓库，先拉下来；`package.sh`、`selftest.sh` 发现缺素材也会自己调这一步。
+
 ```bash
+bash tools/fetch_assets.sh                 # 22MB，校验 sha256 后解压
 bash tools/build_asm.sh linux            # as + ld + libasound
 bash tools/build_asm.sh windows          # binutils-mingw-w64，MINGW_LIB 指向它的 lib
 ANDROID_NDK=/path/to/ndk bash tools/build_asm.sh android         # 动态链接 libaaudio，有声
@@ -94,6 +97,8 @@ bash tools/package.sh                    # 打三个发行包
 ```bash
 bash tools/selftest.sh
 ```
+
+素材没拉过也没关系，脚本会先跑一次 `tools/fetch_assets.sh`。
 
 Linux 跑 30/60 两档 61 帧，跟帧文件逐字符对照；安卓跑 30/60 两档 61 帧的结构检查（行数、行宽、字符集、不折行）；Linux 再验两档音频字节；Windows 查导入表。设了 `WINE64` 的话，Windows 版会在 wine 里真跑一遍并核对音频字节。
 
