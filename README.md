@@ -58,7 +58,7 @@ tar -xf badapple-windows-x64.zip
 
 ```bash
 ./badapple_asm                            # 从头放到尾，30fps
-./badapple_asm --fps 60                   # 60fps，音频同步加速
+./badapple_asm --fps 60                   # 画面 60fps；音轨要另配，否则不同步
 ./badapple_asm --start 3000 --limit 300   # 从第 3000 帧放 300 帧
 ./badapple_asm --plain                    # 只出字符，不出颜色
 ./badapple_asm --no-audio                 # 静音
