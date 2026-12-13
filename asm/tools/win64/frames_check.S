@@ -148,10 +148,9 @@ cmp_loop:
     jmp  cmp_loop
 cmp_ok:
     mov  -64(%rbp), %rax
-    mov  -80(%rbp), %ecx
-    add  %rcx, %rax
-    movzbl (%rax), %edx
-    test %dl, %dl
+    add  %rdx, %rax
+    movzbl (%rax), %ecx
+    test %cl, %cl
     jz   no_adv
     inc  %rax
 no_adv:
