@@ -1,49 +1,39 @@
 # B 站投稿材料
 
 ## 成片
-- 文件：badapple-完整版-正式版.mp4
-- 时长 235.5s（3:55），1920×1080，30fps，h264 + aac，约 67MB
+- 文件：badapple-v16-nyan.mp4
+- 4:02（242.4s），1920×1080，30fps，h264 + aac
 - 结构：彩虹猫开场 → 片名卡 → 终端实跑 → 完整正片 → 致谢页
 
 ## 标题
-我居然用 C++ 在终端里把《Bad Apple!!》放完了😱
+我居然用 16KB 汇编写了个播放器，在终端里放完了 Bad Apple😱
 
 ## 简介
 
-这次用 C++17 在终端里把《Bad Apple!!》放完了，6572 帧全是字符画，没装第三方图像库，终端 ANSI 真彩色，音轨内置在程序里。
+播放器本体 17KB（17192 字节），aarch64 汇编，跑起来只吃终端。
 
-开头是终端实跑：命令敲下去，启动信息、选 30 帧档、加载音轨都在画面里；后面完整放一遍，一帧没剪。
+6572 帧是提前按 80×30 采样好的亮度数据，播放时每格算上下左右四邻的亮度差：边缘陡的地方落星点勾轮廓，平的地方用字符抖动填层次，暖色按亮度分七档。声音是一条 24kHz 单声道 PCM，直接推给系统音频接口。
 
-手机 Android 13 Termux 免 Root 能跑，Linux x86_64 能直接编译，macOS / WSL 也一样。终端要支持 ANSI 真彩色，建议横屏。
+30 帧和 60 帧两档同长，60 帧档每帧重复一次。开头那段彩虹猫用的是原版音效。
 
-用到 C++17；帧数据用 Python 3.12 + ffmpeg 处理；音频 MP3 44.1kHz 立体声；成片 h264 + aac，1920×1080，30fps。
+开源：https://github.com/Caesar1486/badapple-terminal-player
 
-仓库：https://github.com/Caesar1486/badapple-terminal-player
+三个平台各一条命令，建目录、下载、解压、清包、赋权、启动全在里面：
 
-想自己跑一遍：
+安卓 arm64：
+mkdir -p ~/badapple && cd ~/badapple && curl -fsSL -o ba.tar.gz https://aka.doubaocdn.com/s/lcGpVYDYOQ && tar -xzf ba.tar.gz && rm -f ba.tar.gz && chmod +x badapple_arm64 && ./badapple_arm64
 
-Termux 一条命令（装依赖、下素材、编译、安装，中途不用输东西）：
-```
-d="${TMPDIR:-$PREFIX/tmp}/ba-src"; rm -rf "$d"; mkdir -p "$d" && curl -fsSL https://codeload.github.com/Caesar1486/badapple-terminal-player/tar.gz/refs/heads/master | tar -xz -C "$d" --strip-components=1 && cd "$d" && bash install.sh; cd ~; rm -rf "$d"
-```
+Linux x86_64：
+mkdir -p ~/badapple && cd ~/badapple && curl -fsSL -o ba.tar.gz https://aka.doubaocdn.com/s/Eped6Se8r9 && tar -xzf ba.tar.gz && rm -f ba.tar.gz && chmod +x badapple_asm && ./badapple_asm
 
-已经装过，直接播：
-```
-cd ~/badapple && ./badapple
-```
-
-参数：`--fps 30/60` 选帧率，`--loop` 循环，`--help` 看全部参数。
+Windows 10/11（PowerShell）：
+$d="$env:USERPROFILE\badapple"; mkdir $d -Force | Out-Null; cd $d; curl.exe -fsSL -o ba.zip https://aka.doubaocdn.com/s/MQ9JeixDfl; Expand-Archive ba.zip -Force; Remove-Item ba.zip; .\badapple.exe
 
 ## 分区
-科技 → 计算机技术（次选：动画 → 综合）
+科技 → 计算机技术
 
 ## 标签
-BadApple、BadApple终端版、字符动画、C++、终端、Termux、安卓、开源项目、编程、Linux、自制程序
+BadApple、字符画、汇编、终端、Linux、复古、开源项目、编程
 
 ## 置顶评论
-程序和素材都在仓库里，按 README 装完就能自己跑一遍。跑不通、画面叠字或者没声音，先看 README 常见问题，还不行评论区说。觉得还行，三连走一个。
-
-## 投稿步骤
-1. B站 App 底部「+」→ 上传视频，选成片 mp4
-2. 标题、简介、标签、分区、封面依次填好；发布前预览一遍
-3. 发布后发出置顶评论并置顶
+播放器 17KB，帧数据 15.7MB 是提前采样的，音频 10.5MB 直接推给系统音频接口。菜单按 1 是 30 帧，按 2 是 60 帧。包在简介那行命令里。跑起来画面会按终端尺寸铺满，键盘弹出收回自动重排。

@@ -4,7 +4,7 @@
 借鉴的是公开 MC 片头的动作语言（像素云、方块体字标、长镜头、无硬切），
 画面元素全部来自本工程自有素材与程序化几何：地形与近景剪影取自
 assets/terminal-hero.png（自家播放器渲染出的真实字符帧），
-云/光/粒子/立体字为代码绘制的图形层，不是文生图，也不含任何外部素材。
+云、光、粒子、立体字都是代码绘制的图形层。
 
 收尾不切黑：镜头加速推进、画面压暗符合终端黑底，直接接真实终端会话。
 """
@@ -191,7 +191,7 @@ def main():
 
     hook1 = warp(plate("整部坏苹果", f_hook, px=4, side=16), angle=-1.4, shear=0.09)
     hook2 = warp(plate("是一行命令跑出来的", f_hook, px=4, side=16), angle=1.0, shear=-0.07)
-    accent = plate("C++17 手写，没用一个图像库，Termux 不用 root", f_acc, px=2, side=6,
+    accent = plate("aarch64 汇编，16768 字节，6572 帧", f_acc, px=2, side=6,
                    front=(206, 222, 236), side_col=(34, 40, 46))
     # 方块体字标：网格更大、侧面更厚，靠近 MC 那种像素块堆出来的招牌
     title = plate("BAD APPLE", f_big, px=7, side=26, front=(240, 236, 228),

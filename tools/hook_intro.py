@@ -159,7 +159,7 @@ def main():
 
     hook1 = warp(plate("这不是视频", f_hook, px=4, side=16), angle=-1.4, shear=0.09)
     hook2 = warp(plate("是一行命令跑出来的", f_hook, px=4, side=16), angle=1.0, shear=-0.07)
-    accent = plate("C++17 手写，没用一个图像库，Termux 不用 root", f_acc, px=2, side=6,
+    accent = plate("aarch64 汇编，16768 字节，6572 帧", f_acc, px=2, side=6,
                    front=(206, 218, 234), side_col=(40, 44, 50))
     title = warp(plate("Bad Apple!!", f_big, px=4, side=15), angle=-1.0, shear=0.06)
     sub = warp(plate("终端里的坏苹果", f_mid, px=3, side=11), angle=0.8, shear=-0.05)

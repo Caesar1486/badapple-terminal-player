@@ -4,7 +4,7 @@
 画面来源：
   - 地形剪影由 assets/terrain-blocky.png 提供，该图是从本人正片
     (badapple-30fps.mp4) 第 24 秒的真实帧里取 80×30 格能量做高度量化生成，
-    是自家播放器画面，不是文生图、不借用任何外部素材；
+    画面取自自家播放器；
   - 云、光、粒子、字标为纯代码绘制的图形层。
 收尾不硬切：镜头加速前推、压暗到终端黑底，接真实 pty 会话录像。
 """
@@ -178,7 +178,7 @@ def main():
 
     hook1 = warp(plate("整部坏苹果", f_hook, px=4, side=16), angle=-1.4, shear=0.09)
     hook2 = warp(plate("是一行命令跑出来的", f_hook, px=4, side=16), angle=1.0, shear=-0.07)
-    accent = plate("C++17 手写，没用一个图像库，Termux 不用 root", f_acc, px=2, side=6,
+    accent = plate("aarch64 汇编，16768 字节，6572 帧", f_acc, px=2, side=6,
                    front=(208, 224, 238), side_col=(30, 38, 44))
     title = warp(plate("BAD APPLE", f_big, px=7, side=26, front=(242, 238, 230),
                        side_col=(26, 50, 62), outline=(9, 13, 17)), angle=-0.7, shear=0.045)

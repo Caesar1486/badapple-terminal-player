@@ -1,7 +1,7 @@
 # Bad Apple!! 终端字符播放器
 
 一条命令，在终端里放完 3 分 39 秒的《Bad Apple!!》。
-6572 帧、80×30 采样，原曲同步。安卓用边缘星点勾轮廓、内部细纹抖动填充，窄终端自动 2×2 采样。按终端尺寸排版：宽取满列，高按 4:3 比例算，屏幕够高就铺满，软键盘弹出或收起会重排，不串行。Linux、Windows 保持 80×30。30/60 帧两档，解压即放。
+6572 帧按 80×30 逐帧采样，30 / 60 两档同长，带原曲音轨。安卓用边缘星点勾轮廓、内部细纹抖动填充；三个平台都按终端尺寸排版，软键盘弹出或收起会自动重排。
 
 ![License](https://img.shields.io/badge/license-MIT-blue.svg)
 ![Language](https://img.shields.io/badge/asm-x86__64%20%7C%20aarch64-lightgrey.svg)
@@ -13,27 +13,27 @@
 **安卓 arm64（Termux）**
 
 ```bash
-mkdir -p ~/badapple && cd ~/badapple && curl -fsSL -o ba.tar.gz https://aka.doubaocdn.com/s/2thZXqtdbk && tar -xzf ba.tar.gz && rm -f ba.tar.gz && chmod +x badapple_arm64 && ./badapple_arm64
+mkdir -p ~/badapple && cd ~/badapple && curl -fsSL -o ba.tar.gz https://aka.doubaocdn.com/s/lcGpVYDYOQ && tar -xzf ba.tar.gz && rm -f ba.tar.gz && chmod +x badapple_arm64 && ./badapple_arm64
 ```
 
 **Linux x86_64**
 
 ```bash
-mkdir -p ~/badapple && cd ~/badapple && curl -fsSL -o ba.tar.gz https://aka.doubaocdn.com/s/5fanU7KVCf && tar -xzf ba.tar.gz && rm -f ba.tar.gz && chmod +x badapple_asm && ./badapple_asm
+mkdir -p ~/badapple && cd ~/badapple && curl -fsSL -o ba.tar.gz https://aka.doubaocdn.com/s/Eped6Se8r9 && tar -xzf ba.tar.gz && rm -f ba.tar.gz && chmod +x badapple_asm && ./badapple_asm
 ```
 
 **Windows 10/11 x64（PowerShell）**
 
 ```powershell
-$d="$env:USERPROFILE\badapple"; mkdir $d -Force | Out-Null; cd $d; curl.exe -fsSL -o ba.zip https://aka.doubaocdn.com/s/t2yOvVfmuU; Expand-Archive ba.zip -Force; Remove-Item ba.zip; .\badapple.exe
+$d="$env:USERPROFILE\badapple"; mkdir $d -Force | Out-Null; cd $d; curl.exe -fsSL -o ba.zip https://aka.doubaocdn.com/s/MQ9JeixDfl; Expand-Archive ba.zip -Force; Remove-Item ba.zip; .\badapple.exe
 ```
 
 CDN 不通时，把链接换成 GitHub 直链，其余不动：
 
 ```text
-安卓   https://github.com/Caesar1486/badapple-terminal-player/releases/download/v16/badapple-android-arm64.tar.gz
-Linux  https://github.com/Caesar1486/badapple-terminal-player/releases/download/v16/badapple-linux-x86_64.tar.gz
-Win    https://github.com/Caesar1486/badapple-terminal-player/releases/download/v16/badapple-windows-x64.zip
+安卓   https://github.com/Caesar1486/badapple-terminal-player/releases/download/v17/badapple-android-arm64.tar.gz
+Linux  https://github.com/Caesar1486/badapple-terminal-player/releases/download/v17/badapple-linux-x86_64.tar.gz
+Win    https://github.com/Caesar1486/badapple-terminal-player/releases/download/v17/badapple-windows-x64.zip
 ```
 
 安卓无参数启动先出菜单：↑/↓ 选中，回车开始，也可以按 1 / 2 / 3。Linux 和 Windows 直接进播放。想跳过菜单：
@@ -49,12 +49,12 @@ Win    https://github.com/Caesar1486/badapple-terminal-player/releases/download/
 | 平台 | 系统 | 依赖 | 声音 | 终端 |
 | --- | --- | --- | --- | --- |
 | Linux x86_64 | glibc ≥ 2.17（CentOS 7 / Ubuntu 16.04 起） | `libasound2` | ALSA，直推 PCM | ≥ 80 列，UTF-8，24 位色 |
-| 安卓 arm64 | Android 8.0+ 有声；更老的系统用 static 版看画面 | 无 | AAudio | 边缘星点 + 细纹填充，按宽度缩放，垂直居中，不折行 |
+| 安卓 arm64 | Android 8.0+ 有声；更老的系统用 static 版看画面 | 无 | AAudio | 边缘星点 + 细纹填充，按终端尺寸铺满 |
 | Windows x64 | Windows 10 1809+ / 11 | 无 | waveOut（winmm） | ≥ 80 列，支持 VT |
 
-安卓每帧读终端行列：宽 79 列封顶，高按 4:3 视觉比例算，屏幕高度够就铺满（纵向最多拉 1.6 倍），列多时保持比例不硬拉；Linux/Windows 固定 80×30，终端至少 80 列。
+安卓每帧读终端行列：宽 79 列封顶，高按 4:3 比例算，屏幕够高就铺满（纵向最多拉 1.6 倍），列多时保持比例；Linux/Windows 固定 80×30，终端至少 80 列。
 
-安卓包里有 `badapple_arm64_static`，老系统没有 AAudio 时用它，只有画面没有声音。
+安卓包里有 `badapple_arm64_static`，没有 AAudio 的系统用它，只有画面。
 
 ## 声音怎么走
 
@@ -103,13 +103,11 @@ Linux 跑 30/60 两档 61 帧，跟帧文件逐字符对照；安卓跑 30/60 �
 | --- | --- |
 | Linux 30fps 61 帧 | 2.033s，1830 行，0 差异 |
 | Linux 60fps 61 帧 | 1.016s，1830 行，0 差异 |
-| 安卓 30fps（qemu，静态版） | 1830 行，行宽/字符集通过；47×17 PTY 为 17 行 × 47 字符，无折行 |
+| 安卓 30fps（qemu，静态版） | 1830 行，行宽/字符集通过；80×24 与 80×48 两种终端重排后均不越界 |
 | 安卓 60fps（qemu，静态版） | 1830 行，行宽/字符集通过 |
 | Windows 30fps（wine） | 1830 行，0 差异；waveOut 输出与音轨逐字节相同 |
 | Windows 60fps（wine） | 同上，按 60fps 的采样块核对 |
 | 自检脚本 | PASS 12 / FAIL 0 / SKIP 1（无 Windows 交叉链接器时） |
-
-音频沿用已通过的 AAudio 写入链路；自检覆盖编译、动态链接和 PCM 字节，实际出声以设备为准。
 
 ## 数据格式
 
@@ -123,4 +121,4 @@ Linux 跑 30/60 两档 61 帧，跟帧文件逐字符对照；安卓跑 30/60 �
 
 ## 许可
 
-代码 MIT。帧数据和音轨仅用于个人学习与演示，版权归原权利人。
+代码 MIT。帧数据和音轨版权归原权利人。

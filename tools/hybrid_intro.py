@@ -120,7 +120,7 @@ def main():
     title = block_text("Bad Apple!!", f_big, px=4, side=8)
     sub1 = block_text("终端字符动画播放器", f_mid, px=3, side=5)
     t2 = Image.new("RGBA", (1500, 80), (0, 0, 0, 0))
-    ImageDraw.Draw(t2).text((0, 0), "纯 C++17 手写 · 不依赖图像库 · Termux 免 Root",
+    ImageDraw.Draw(t2).text((0, 0), "aarch64 汇编 · 6572 帧 · 80×30",
                             font=f_sml, fill=(198, 212, 230, 255))
     sub2 = t2.crop(t2.getbbox())
     t3 = Image.new("RGBA", (1500, 70), (0, 0, 0, 0))

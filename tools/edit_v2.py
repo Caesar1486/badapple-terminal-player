@@ -142,7 +142,7 @@ def term_frame(f):
     if f > 172:
         a = min(1.0, (f - 172) / 14)
         col = tuple(int(v * a) for v in (168, 160, 152))
-        center(d, 984, "整段就这一行命令 · 复制进 Termux 回车即可", f_out_log, col)
+        center(d, 984, "整段就这一行命令 · 复制粘贴回车", f_out_log, col)
 
     # 段落淡入淡出
     a = 1.0
