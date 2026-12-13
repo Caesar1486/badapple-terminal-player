@@ -722,9 +722,19 @@ row_done:
     strb w0, [x20]
     mov  w0, #'['
     strb w0, [x20, #1]
-    mov  w0, #'H'
+    mov  w0, #'9'
     strb w0, [x20, #2]
-    add  x20, x20, #3
+    mov  w0, #'9'
+    strb w0, [x20, #3]
+    mov  w0, #'9'
+    strb w0, [x20, #4]
+    mov  w0, #';'
+    strb w0, [x20, #5]
+    mov  w0, #'1'
+    strb w0, [x20, #6]
+    mov  w0, #'H'
+    strb w0, [x20, #7]
+    add  x20, x20, #8
 1:  ldp  x29, x30, [sp], #16
     ret
 
