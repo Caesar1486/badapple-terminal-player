@@ -74,6 +74,9 @@ s_clear_len = . - s_clear
 s_restore: .byte 27,'[','0','m',10
 s_restore_len = . - s_restore
 
+s_menu: .ascii "Bad Apple!! terminal player\n  1) 30 fps\n  2) 60 fps\n  3) quit\n> "
+s_menu_len = . - s_menu
+
 # ---------------------------------------------------------------- 可写
 .section .bss
 .align 64
@@ -84,6 +87,7 @@ statbuf: .skip 160
 ts:      .skip 16
 req:     .skip 16
 params:  .skip 8
+menu_key: .skip 8
 
 g_path:  .skip 8
 g_pcm:   .skip 8
@@ -233,6 +237,11 @@ _start:
     inc  rcx
     jmp  .Lparse
 .Lparse_done:
+
+    cmp  r14, 1
+    jne  .Lno_menu
+    call show_menu
+.Lno_menu:
 
     # 打开并映射帧数据
     mov  eax, SYS_open
@@ -846,3 +855,39 @@ audio_close:
 .Lac_ret:
     add  rsp, 8
     ret
+
+# ------------------------------------------------------------ 交互菜单
+show_menu:
+    mov  eax, SYS_write
+    mov  edi, 1
+    lea  rsi, [rip + s_menu]
+    mov  edx, s_menu_len
+    syscall
+.Lmenu_read:
+    xor  eax, eax
+    xor  edi, edi
+    lea  rsi, [rip + menu_key]
+    mov  edx, 1
+    syscall
+    cmp  rax, 1
+    jne  .Lmenu_exit
+    mov  al, byte ptr [rip + menu_key]
+    cmp  al, '1'
+    je   .Lmenu_30
+    cmp  al, '2'
+    je   .Lmenu_60
+    cmp  al, '3'
+    je   .Lmenu_exit
+    cmp  al, 'q'
+    je   .Lmenu_exit
+    jmp  .Lmenu_read
+.Lmenu_30:
+    mov  dword ptr [rip + g_fps], 30
+    ret
+.Lmenu_60:
+    mov  dword ptr [rip + g_fps], 60
+    ret
+.Lmenu_exit:
+    mov  eax, SYS_exit
+    xor  edi, edi
+    syscall

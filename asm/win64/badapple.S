@@ -38,6 +38,11 @@ anc_x:   .word 0,180,380,580,750,880,1000
 anc_rgb: .byte 59,10,10, 122,31,31, 181,70,46, 217,130,74
          .byte 232,176,106, 242,217,168, 251,243,226
 
+.section .data
+s_menu: .ascii "Bad Apple!! terminal player\n  1) 30 fps\n  2) 60 fps\n  3) quit\n> "
+s_menu_len = . - s_menu
+cmod:   .long 0
+
 .section .bss
 .align 64
 outbuf:     .skip 262144
@@ -74,6 +79,11 @@ hwo:      .skip 8
 audio_ok: .skip 4
 wfx:      .skip 24
 whdr:     .skip 64
+
+hin: .skip 8
+menu_key: .skip 8
+menu_n: .skip 4
+env_fps_set: .skip 4
 
 .section .text
 _start:
@@ -121,6 +131,7 @@ _start:
     lea  rdi, [rip + numstr]
     call atoi
     mov  dword ptr [rip + g_fps], eax
+    mov  dword ptr [rip + env_fps_set], 1
 3:  lea  rcx, [rip + env_start]
     lea  rdx, [rip + numstr]
     mov  r8d, 60
@@ -149,6 +160,14 @@ _start:
     jne  6f
     mov  dword ptr [rip + g_plain], 1
 6:
+
+    cmp  dword ptr [rip + env_fps_set], 0
+    jne  7f
+    mov  ecx, -10
+    call qword ptr [rip + __imp_GetStdHandle]
+    mov  qword ptr [rip + hin], rax
+    call show_menu
+7:
 
     # 打开文件
     mov  rcx, qword ptr [rip + pathbuf]
@@ -644,3 +663,40 @@ audio_init:
     add  rsp, 8
 .La_out0:
     ret
+
+show_menu:
+    sub  rsp, 40
+    mov  rcx, qword ptr [rip + hout]
+    lea  rdx, [rip + s_menu]
+    mov  r8d, s_menu_len
+    lea  r9, [rip + menu_n]
+    mov  qword ptr [rsp + 32], 0
+    call qword ptr [rip + __imp_WriteFile]
+1:  mov  rcx, qword ptr [rip + hin]
+    lea  rdx, [rip + menu_key]
+    mov  r8d, 1
+    lea  r9, [rip + menu_n]
+    mov  qword ptr [rsp + 32], 0
+    call qword ptr [rip + __imp_ReadFile]
+    test eax, eax
+    jz   9f
+    cmp  dword ptr [rip + menu_n], 1
+    jb   9f
+    mov  al, byte ptr [rip + menu_key]
+    cmp  al, '1'
+    je   2f
+    cmp  al, '2'
+    je   3f
+    cmp  al, '3'
+    je   9f
+    cmp  al, 'q'
+    je   9f
+    jmp  1b
+2:  mov  dword ptr [rip + g_fps], 30
+    add  rsp, 40
+    ret
+3:  mov  dword ptr [rip + g_fps], 60
+    add  rsp, 40
+    ret
+9:  xor  ecx, ecx
+    call qword ptr [rip + __imp_ExitProcess]

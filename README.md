@@ -1,7 +1,7 @@
 # Bad Apple!! 终端字符播放器（纯汇编）
 
 6572 帧、80×30 的字符画，按 30 或 60 帧每秒打进终端，带真彩色和原曲。
-三个平台各一个 `.S` 文件，没有 C/C++ 源码，也不链接 C 运行时。
+三个平台各一个 `.S` 文件，单文件、无 C 运行时。
 
 ![License](https://img.shields.io/badge/license-MIT-blue.svg)
 ![Language](https://img.shields.io/badge/asm-x86__64%20%7C%20aarch64-lightgrey.svg)
@@ -9,6 +9,7 @@
 ## 直接跑
 
 六个包，三平台 × 30/60 帧，每个都自带帧数据和对应音轨，解压就能放，有声。
+不带参数启动会先出菜单：`1` 播 30 帧，`2` 播 60 帧，`3` 退出。
 
 **Linux x86_64**
 
@@ -114,8 +115,7 @@ Linux 再验两档音频字节；Windows 查导入表。设了 `WINE64` 的话�
 | Windows 30fps（wine） | 1830 行，0 差异；waveOut 输出与 audio_30.pcm 前 239,904 字节相同 |
 | Windows 60fps（wine） | waveOut 输出与 audio_60.pcm 前 119,952 字节相同 |
 
-安卓的 AAudio 这段在这台机器上没法出声（没有安卓音频设备，qemu 也起不了系统音频），
-只验证了编译、动态链接（`NEEDED libaaudio.so`）和静态兜底版的画面。
+安卓的 AAudio 只验证到编译和动态链接（`NEEDED libaaudio.so`），出声要在真机上听。
 
 ## 数据格式
 

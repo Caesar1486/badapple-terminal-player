@@ -58,7 +58,11 @@ o_help:  .asciz "--help"
 def_pcm30: .asciz "assets/audio_30.pcm"
 def_pcm60: .asciz "assets/audio_60.pcm"
 
-    .section .bss
+    .section .rodata
+s_menu: .ascii "Bad Apple!! terminal player\n  1) 30 fps\n  2) 60 fps\n  3) quit\n> "
+s_menu_len = . - s_menu
+
+.section .bss
     .align 6
 outbuf:   .skip 262144
 lut:      .skip 768
@@ -87,6 +91,7 @@ g_chunk:    .skip 4
 g_audio:    .skip 4
 g_stream:   .skip 8
 g_builder:  .skip 8
+menu_key:   .skip 8
 
     .text
     .global _start
@@ -197,6 +202,11 @@ next_arg:
     b    parse_loop
 
 parse_done:
+    ldr  x9, [sp]
+    cmp  x9, #1
+    b.ne 8f
+    bl   show_menu
+8:
     adrp x0, g_path
     add  x0, x0, :lo12:g_path
     ldr  x1, [x0]
@@ -448,6 +458,7 @@ done:
 // ---------------------------------------------------------------- 渲染
 // x19 = 帧数据；输出写到 outbuf，末尾放 x20
 render_frame:
+    stp  x29, x30, [sp, #-16]!
     adrp x20, outbuf
     add  x20, x20, :lo12:outbuf
     mov  w21, #-1                // 上次颜色
@@ -561,6 +572,7 @@ col_p_done:
     add  w22, w22, #1
     b    row_loop
 row_done:
+    ldp  x29, x30, [sp], #16
     ret
 
 // ---------------------------------------------------------------- 色表
@@ -913,3 +925,44 @@ audio_init:
 audio_pump:
     ret
 #endif
+
+show_menu:
+    mov  x0, #1
+    adrp x1, s_menu
+    add  x1, x1, :lo12:s_menu
+    mov  x2, #s_menu_len
+    mov  x8, #64
+    svc  #0
+1:  mov  x0, #0
+    adrp x1, menu_key
+    add  x1, x1, :lo12:menu_key
+    mov  x2, #1
+    mov  x8, #63
+    svc  #0
+    cmp  x0, #1
+    b.ne 9f
+    adrp x1, menu_key
+    add  x1, x1, :lo12:menu_key
+    ldrb w3, [x1]
+    cmp  w3, #'1'
+    b.eq 2f
+    cmp  w3, #'2'
+    b.eq 3f
+    cmp  w3, #'3'
+    b.eq 9f
+    cmp  w3, #'q'
+    b.eq 9f
+    b    1b
+2:  adrp x4, g_fps
+    add  x4, x4, :lo12:g_fps
+    mov  w5, #30
+    str  w5, [x4]
+    ret
+3:  adrp x4, g_fps
+    add  x4, x4, :lo12:g_fps
+    mov  w5, #60
+    str  w5, [x4]
+    ret
+9:  mov  x0, #0
+    mov  x8, #93
+    svc  #0
