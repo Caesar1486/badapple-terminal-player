@@ -131,6 +131,58 @@ else
   bad "Linux 构建"
 fi
 
+
+echo "== 参数与边界 =="
+if [ -x build/badapple_asm ]; then
+  tmpd=$(mktemp -d)
+  printf 'BADP\002\000\120\000\036\000\001\000\000\000' > "$tmpd/hdr.bin"
+  printf 'BADP\002\000\000\000\000\000\000\000\000\000' > "$tmpd/zero.bin"
+  printf 'BADX\002\000\120\000\036\000\001\000\000\000' > "$tmpd/magic.bin"
+  printf 'BADP\003\000\120\000\036\000\001\000\000\000' > "$tmpd/ver.bin"
+  printf 'BADP\002\000\310\000\144\000\001\000\000\000' > "$tmpd/big.bin"
+  head -c 20000 /dev/zero >> "$tmpd/big.bin"
+  : > "$tmpd/empty.bin"
+
+  runrc() { "$@" >/dev/null 2>&1; echo $?; }
+  chkbad() { name=$1; shift; rc=$(runrc "$@"); [ "$rc" -ne 0 ] && ok "$name" || bad "$name（exit=$rc）"; }
+  chkbad "空文件被拒" ./build/badapple_asm --plain --no-audio --file "$tmpd/empty.bin"
+  chkbad "全零帧头被拒" ./build/badapple_asm --plain --no-audio --file "$tmpd/zero.bin"
+  chkbad "错误 magic 被拒" ./build/badapple_asm --plain --no-audio --file "$tmpd/magic.bin"
+  chkbad "非 v2 版本被拒" ./build/badapple_asm --plain --no-audio --file "$tmpd/ver.bin"
+  chkbad "缓冲区溢出被拒" ./build/badapple_asm --plain --no-audio --file "$tmpd/big.bin"
+  chkbad "未知参数被拒" ./build/badapple_asm --plain --no-audio --fpss 60
+  chkbad "start 等于总帧数被拒" ./build/badapple_asm --plain --no-audio --fps 0 --start 6572
+  rm -rf "$tmpd"
+
+  o=$(mktemp); ./build/badapple_asm --plain --no-audio --fps 0 --start 6571 >"$o" 2>/dev/null; rc=$?
+  n=$(wc -l <"$o")
+  [ $rc -eq 0 ] && [ "$n" -eq 30 ] && ok "start=6571 只剩 1 帧（30 行）" || bad "start=6571（exit=$rc 行数=$n）"
+  rm -f "$o"
+  o=$(mktemp); ./build/badapple_asm --plain --no-audio --fps 0 --limit 0 >"$o" 2>/dev/null; rc=$?
+  n=$(wc -l <"$o")
+  [ $rc -eq 0 ] && [ "$n" -eq 0 ] && ok "--limit 0 不播（exit 0）" || bad "--limit 0（exit=$rc 行数=$n）"
+  rm -f "$o"
+
+  mfail=0; mtotal=0
+  for fps in 0 30 60; do
+    ff=data/frames.bin; cnt=6572
+    [ "$fps" = 60 ] && ff=data/frames60.bin && cnt=13144
+    for st in 6570 6571 6572; do
+      for lim in 0 1 61; do
+        mtotal=$((mtotal+1)); o=$(mktemp)
+        ./build/badapple_asm --plain --no-audio --fps "$fps" --file "$ff" --start "$st" --limit "$lim" >"$o" 2>/dev/null; rc=$?
+        n=$(wc -l <"$o"); rm -f "$o"
+        if [ "$st" -ge "$cnt" ]; then [ $rc -ne 0 ] || mfail=$((mfail+1));
+        else
+          rem=$((cnt-st)); [ "$lim" -lt "$rem" ] && exp=$((lim*30)) || exp=$((rem*30))
+          [ $rc -eq 0 ] && [ "$n" -eq "$exp" ] || mfail=$((mfail+1))
+        fi
+      done
+    done
+  done
+  [ "$mfail" -eq 0 ] && ok "参数矩阵 $mtotal 组（fps/start/limit）" || bad "参数矩阵 $mtotal 组，失败 $mfail"
+fi
+
 echo "== Android aarch64 =="
 if [ -n "${ANDROID_NDK:-}" ]; then
   ndk=${ANDROID_NDK:-${ANDROID_NDK_HOME:-$(ls -d /home/user/ndk/android-ndk-* 2>/dev/null | tail -1)}}
