@@ -52,3 +52,11 @@ build_windows() {
     fi
   done
 }
+
+case "$plat" in
+  linux)   build_linux ;;
+  android) build_android ;;
+  windows) build_windows ;;
+  all)     build_linux; build_android || true; build_windows || true ;;
+  *) echo "未知平台: $plat" >&2; exit 2 ;;
+esac
