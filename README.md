@@ -94,7 +94,7 @@ bash tools/package.sh                    # 打三个发行包
 
 ## 重新生成帧数据
 
-解码交给 ffmpeg，装成 `BADP` 由汇编工具完成，不经过 Python：
+解码交给 ffmpeg，装成 `BADP` 由汇编工具完成：
 
 ```bash
 bash tools/make_frames.sh badapple.mp4            # 视频 → data/frames.bin（80×30，6572 帧）
@@ -109,7 +109,7 @@ bash tools/extract_frames.sh "frames/%04d.png"    # PNG 序列 → data/frames.b
 ```bash
 bash tools/build_tools.sh linux      # 三个工具 → build/
 bash tools/build_tools.sh android    # → build/tools/aarch64/（需要 ANDROID_NDK_HOME）
-bash tools/build_tools.sh windows    # → build/tools/win64/（需要 mingw；没有时只做汇编检查）
+bash tools/build_tools.sh windows    # → build/tools/win64/（需要 mingw）
 ```
 
 三个平台的三件套是同名的 `frames60`、`frames_pack`、`frames_check`，参数一致，输出也一致。
@@ -122,7 +122,7 @@ bash tools/selftest.sh
 
 素材没拉过也没关系，脚本会先跑一次 `tools/fetch_assets.sh`。
 
-Linux 跑 30/60 两档 61 帧，跟帧文件逐字符对照；Linux 再验两档音频字节；安卓在 qemu 里跑同一套汇编工具（`frames60` 结果与 `data/frames60.bin` 逐字节比对，`frames_check` 正反两个用例）；Windows 工具本机无 mingw 时只做汇编语法检查，有 mingw 才会出 exe。
+Linux 跑 30/60 两档 61 帧，跟帧文件逐字符对照；Linux 再验两档音频字节；安卓在 qemu 里跑同一套汇编工具（`frames60` 结果与 `data/frames60.bin` 逐字节比对，`frames_check` 正反两个用例）。
 
 ## 实测记录
 

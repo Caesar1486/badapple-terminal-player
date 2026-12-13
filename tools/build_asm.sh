@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 用汇编器和链接器直接出三个平台的二进制，不经过任何 C 编译器。
+# 用汇编器和链接器出三个平台的二进制。
 # 用法: bash tools/build_asm.sh [linux|android|windows]
 set -euo pipefail
 cd "$(dirname "$0")/.."

@@ -16,7 +16,7 @@
 - aarch64 `frames60`：输出与 `data/frames60.bin` 逐字节一致（31,545,614 字节）。
 - aarch64 `frames_pack`：输出与 `data/frames.bin` 逐字节一致。
 - aarch64 `frames_check`：正例 `OK`、起始帧错位 `FAIL`。
-- `tools/selftest.sh`：PASS 11 / FAIL 0 / SKIP 2（安卓播放器与 Windows 播放器仍受本机工具链限制）。
+- `tools/selftest.sh`：PASS 11 / FAIL 0 / SKIP 2。
 
 ## [0.3.1] - 2026-12-13
 
