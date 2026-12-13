@@ -42,8 +42,14 @@ jobs:
           install: mingw-w64-x86_64-gcc mingw-w64-x86_64-binutils
       - name: 拉素材
         run: bash tools/fetch_assets.sh
+      - name: 工具链
+        run: |
+          command -v as ld x86_64-w64-mingw32-ld || true
+          ls /mingw64/x86_64-w64-mingw32/lib >/dev/null 2>&1 && echo "lib 目录在" || echo "没有 lib 目录"
       - name: 编译三个工具
         run: MINGW_LIB=/mingw64/x86_64-w64-mingw32/lib bash tools/build_tools.sh windows
+      - name: 产物
+        run: ls -l build/tools/win64
       - name: frames60 逐字节
         run: |
           set -e
