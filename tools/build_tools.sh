@@ -36,7 +36,13 @@ build_android() {
 
 build_windows() {
   mkdir -p build/tools/win64
-  cc=${MINGW_CC:-$(command -v x86_64-w64-mingw32-gcc || command -v gcc || true)}
+  cc=${MINGW_CC:-$(command -v x86_64-w64-mingw32-gcc || true)}
+  if [ -z "$cc" ]; then
+    c=$(command -v gcc || true)
+    case "$( $c -dumpmachine 2>/dev/null || echo )" in
+      *mingw*) cc=$c ;;
+    esac
+  fi
   for s in asm/tools/win64/*.S; do
     n=$(basename "$s" .S)
     if [ -n "$cc" ]; then
