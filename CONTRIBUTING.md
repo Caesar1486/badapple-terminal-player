@@ -1,34 +1,34 @@
 # 贡献指南
 
-感谢关注本项目。提交改动前请先确认本地能干净编译、既有行为不受影响。
+## 改哪里
 
-## 开发环境
+三个平台各一份源码，互不共享头文件：
 
-- 播放器：支持 C++17 的 g++ / clang++；依赖 POSIX API，无第三方图像库。
-- 生成器：Python 3.8+，依赖 `Pillow`、`numpy`，外部命令 `ffmpeg`。
+- `asm/x86_64/badapple.S` — Linux
+- `asm/aarch64/badapple.S` — Android
+- `asm/win64/badapple.S` — Windows
 
-## 本地构建
+改渲染逻辑时三份一起改，保持输出一致。
+
+## 构建
 
 ```bash
-# 直接编译
-g++ -std=c++17 -O2 -Wall -Wextra -Wpedantic src/main.cpp -o badapple
-
-# 或 CMake
-cmake -S . -B build && cmake --build build -j
+bash tools/build_asm.sh linux
+bash tools/build_asm.sh windows
+ANDROID_NDK=/path/to/ndk bash tools/build_asm.sh android
 ```
 
-## 代码约定
+Linux 需要 `as`、`ld`、`libasound`；Windows 需要 `binutils-mingw-w64`；安卓需要 NDK。
 
-- 分层保持现状：`args`（解析）/ `movie`（数据）/ `renderer`（渲染）/ `player`（节拍播放）/ `audio`（音频）/ `menu`（帧率选择），默认值与常量集中在 `config.hpp`。
-- 新增选项需在 `args.hpp` 解析、`README.md` 参数表与 `--help` 文本三处同步。
-- 编译选项保持 `-Wall -Wextra -Wpedantic`，不引入新警告。
-- 错误走 `std::runtime_error`，由 `main` 统一捕获并以非零退出码返回。
+## 自测
 
-## 提交信息
+```bash
+./build/badapple_asm --plain --limit 1 --no-audio | wc -l    # 应为 30
+./build/badapple_asm --plain --limit 61 --no-audio | md5sum  # 与其他平台比对
+```
 
-- 一行简述改动，必要时正文补充动机；不写与代码无关的空话。
-- 一个提交只做一类改动，便于回溯。
+改完提交前跑一遍，帧内容变了要说明原因。
 
-## 素材
+## 提交
 
-仓库含源码、工具与文档；本地生成的 `data/`、`assets/` 已被 `.gitignore` 排除。
+一个提交只做一件事，标题写清楚改了什么。

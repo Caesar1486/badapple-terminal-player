@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# 用汇编器和链接器直接出三个平台的二进制，不经过任何 C 编译器。
+# 用法: bash tools/build_asm.sh [linux|android|windows]
+set -euo pipefail
+cd "$(dirname "$0")/.."
+mkdir -p build
+
+case "${1:-linux}" in
+  linux)
+    as --64 -o build/badapple_linux.o asm/x86_64/badapple.S
+    ld -o build/badapple_asm build/badapple_linux.o \
+       -dynamic-linker /lib64/ld-linux-x86-64.so.2 \
+       -L/usr/lib/x86_64-linux-gnu -lasound
+    echo "build/badapple_asm"
+    ;;
+  android)
+    : "${ANDROID_NDK:?设置 ANDROID_NDK 指向 NDK 目录}"
+    CC="$ANDROID_NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android24-clang"
+    "$CC" -nostdlib -static-pie -O2 -o build/badapple_arm64 asm/aarch64/badapple.S
+    echo "build/badapple_arm64"
+    ;;
+  windows)
+    as --64 -o build/badapple_win.o asm/win64/badapple.S
+    x86_64-w64-mingw32-ld -o build/badapple.exe build/badapple_win.o \
+       -e _start --subsystem console -lkernel32
+    echo "build/badapple.exe"
+    ;;
+  *)
+    echo "用法: bash tools/build_asm.sh [linux|android|windows]" >&2
+    exit 1
+    ;;
+esac

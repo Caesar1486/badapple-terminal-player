@@ -1,34 +1,11 @@
-# 汇编版原型（实验性）
+# 汇编源码
 
-用纯系统调用的汇编重写播放器核心，与 C++ 版功能对齐的进度如下。
+三个平台各一份，都是单文件、无 C 运行时。
 
-## 目录
+- `x86_64/badapple.S` — Linux，系统调用 + ALSA（`snd_pcm_*`）直推 PCM，带音频
+- `aarch64/badapple.S` — Android / Termux，static-pie，纯系统调用，目前只出画面
+- `win64/badapple.S` — Windows x64，只调 kernel32，目前只出画面
 
-- `x86_64/badapple_dump.asm` — x86_64 Linux 汇编（NASM），云端已真实编译运行，
-  输出与 C++ 版参考帧逐格一致（MD5 相同）。
-- `aarch64/badapple_dump.S` — aarch64 安卓汇编（GAS/NDK clang），已通过汇编链接检查，
-  但本环境无法运行安卓 Bionic 程序，**真机表现未验证**，需在 Termux 实测后再分发。
+编译走 `tools/build_asm.sh`，用法见仓库根目录 README。
 
-## 编译
-
-### x86_64（云端可跑）
-
-```bash
-nasm -f elf64 -o dump_x86.o x86_64/badapple_dump.asm
-ld -static -o badapple_dump_x86 dump_x86.o
-./badapple_dump_x86
-```
-
-### aarch64（NDK，仅链接级检查）
-
-```bash
-$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android24-clang \
-  -nostdlib -static-pie -o badapple_dump_arm64 aarch64/badapple_dump.S
-```
-
-## 现状与边界
-
-- 目前汇编原型只覆盖：打开帧数据、解析 BADP v2、四档字符分级、逐行输出字符画。
-- 尚未用汇编实现：面积加权缩放、伪彩色 LUT、增量重绘、时钟同步、`mpv` 音频子进程、
-  方向键菜单、致谢画面、信号处理。这些仍以 `src/` 下的 C++ 版为准。
-- 除 x86_64 原型外，其余架构与安卓真机行为均未在云端验证，不要把未实测的汇编二进制当成正式包。
+旧的 `badapple_dump.*` 原型（只输出单帧灰度字符）已删除，功能被上面三份完整播放器覆盖。

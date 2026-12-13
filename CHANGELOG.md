@@ -3,6 +3,20 @@
 本项目遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 规范，
 版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [0.2.0] - 2026-12-13
+
+### Changed
+- 播放器改为纯汇编实现，删除全部 C++ 源码、CMake 工程和安装脚本。
+- 三个平台各一个 .S：Linux（系统调用 + ALSA）、Android aarch64（系统调用，静态 PIE）、Windows x64（kernel32）。
+
+### Added
+- Linux 版音频：`tools/make_pcm.sh` 把 mp3 转成裸 PCM，播放器按帧节奏写 ALSA，不再依赖外部播放器进程。
+
+### Verified
+- Linux 本机：61 帧 2.046 秒；`--plain` 与逐帧解码逐字符一致；ALSA 写入的 182280 字节与源 PCM 完全相同。
+- Android aarch64 在 qemu-aarch64 下：61 帧 2.049 秒，字符逐帧一致。
+- Windows：PE32+ 交叉编译通过，导入表只有 kernel32。
+
 ## [0.1.13] - 2026-12-12
 
 ### Changed
