@@ -76,7 +76,7 @@ jobs:
       - name: frames_check 正例
         run: |
           set -e
-          build/badapple.exe --file data/frames.bin --plain --no-audio --fps 30 --start 500 --limit 61 > out.txt
+          BADAPPLE_PLAIN=1 BADAPPLE_FILE=data/frames.bin BADAPPLE_FPS=30 BADAPPLE_START=500 BADAPPLE_LIMIT=61 build/badapple.exe > out.txt
           build/tools/win64/frames_check.exe out.txt data/frames.bin 500 61
       - name: 播放器文本体检
         if: always()
