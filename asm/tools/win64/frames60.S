@@ -10,6 +10,12 @@ main:
     mov  %rdx, -16(%rbp)        # argv
 
     mov  -16(%rbp), %rax
+    lea  tag(%rip), %rcx
+    call puts_z
+    mov  -16(%rbp), %rax
+    mov  8(%rax), %rcx
+    call puts_z
+    mov  -16(%rbp), %rax
     cmpq $2, -8(%rbp)
     jl   1f
     mov  8(%rax), %rcx
@@ -185,6 +191,29 @@ wa_fail:
     ret
 
 # rcx=ANSI 字符串
+puts_z:                        # rcx=串，写到 stdout
+    push %rbp
+    mov  %rsp, %rbp
+    sub  $0x60, %rsp
+    mov  %rcx, -8(%rbp)
+    mov  $-11, %ecx
+    call GetStdHandle
+    mov  %rax, -16(%rbp)
+    mov  -8(%rbp), %rdx
+    xor  %r8d, %r8d
+pz_len:
+    cmpb $0, (%rdx,%r8)
+    jz   pz_go
+    inc  %r8
+    jmp  pz_len
+pz_go:
+    mov  -16(%rbp), %rcx
+    lea  -24(%rbp), %r9
+    movq $0, 0x20(%rsp)
+    call WriteFile
+    leave
+    ret
+
 err_out:
     push %rbp
     mov  %rsp, %rbp
@@ -211,6 +240,7 @@ eo_go:
     .section .rodata
 d_in:  .asciz "data\\frames.bin"
 d_out: .asciz "data\\frames60.bin"
+tag:       .asciz "argv1="
 msg_read:  .asciz "frames60: 打不开输入\n"
 msg_head:  .asciz "frames60: 头不对或帧数为 0\n"
 msg_write: .asciz "frames60: 写不出去\n"
