@@ -1,102 +1,123 @@
 # Bad Apple!! 终端字符播放器（纯汇编）
 
-用汇编把一个 6572 帧、80×30 的字符画序列按 30fps 打到终端里，带真彩色和音频。
-仓库里没有 C/C++ 源码，也没有链接 C 运行时：Linux 走系统调用 + ALSA，安卓走系统调用，
-Windows 走 kernel32 导入表。
+6572 帧、80×30 的字符画，按 30fps 打进终端，带真彩色；Linux 版带原曲。
+三个平台各一个 `.S` 文件，没有 C/C++ 源码，也不链接 C 运行时。
 
 ![License](https://img.shields.io/badge/license-MIT-blue.svg)
 ![Language](https://img.shields.io/badge/asm-x86__64%20%7C%20aarch64-lightgrey.svg)
 
-## 三平台状态
+## 直接跑，不用编译
 
-| 平台 | 源码 | 产物 | 状态 |
-| --- | --- | --- | --- |
-| Linux x86_64 | `asm/x86_64/badapple.S` | `build/badapple_asm` | 本机实测：逐帧字符一致、PCM 字节一致、30fps 节奏准确 |
-| Android aarch64 | `asm/aarch64/badapple.S` | `build/badapple_arm64` | 静态 PIE，qemu-aarch64 下实测通过；未上真机 |
-| Windows x64 | `asm/win64/badapple.S` | `build/badapple.exe` | 能编译、导入表正确；没有实机运行 |
+三个压缩包都自带帧数据，解压就能放。
 
-每个平台一个 `.S` 文件，没有共享库、没有构建系统。
-
-## 构建
-
-Linux（需要 `as`、`ld`、`libasound`）：
+**Linux x86_64**
 
 ```bash
-bash tools/build_asm.sh linux
+curl -LO https://github.com/Caesar1486/badapple-terminal-player/releases/download/v4/badapple-linux-x86_64.tar.gz \
+  && tar xzf badapple-linux-x86_64.tar.gz && ./badapple_asm
 ```
 
-Android（需要 NDK）：
+要声音再补一个音频包（36MB，解出来是 `assets/audio_30.pcm`）：
 
 ```bash
+curl -LO https://github.com/Caesar1486/badapple-terminal-player/releases/download/v4/badapple-audio-pcm.tar.gz \
+  && tar xzf badapple-audio-pcm.tar.gz && ./badapple_asm
+```
+
+**安卓（Termux，arm64）**
+
+```bash
+curl -LO https://github.com/Caesar1486/badapple-terminal-player/releases/download/v4/badapple-android-arm64.tar.gz \
+  && tar xzf badapple-android-arm64.tar.gz && chmod +x badapple_arm64 && ./badapple_arm64
+```
+
+**Windows 10/11（x64）**
+
+```powershell
+curl.exe -LO https://github.com/Caesar1486/badapple-terminal-player/releases/download/v4/badapple-windows-x64.zip
+tar -xf badapple-windows-x64.zip
+.\badapple.exe
+```
+
+## 环境要求
+
+| 平台 | 系统 | 依赖 | 终端 |
+| --- | --- | --- | --- |
+| Linux x86_64 | 任意主流发行版，glibc | `libasound2`（没声卡也能跑，自动静音） | ≥ 80 列，UTF-8，支持 24 位色 |
+| 安卓 arm64 | Android 7+，Termux | 无，静态链接，不需要 root | 双指缩小字体到 80 列 |
+| Windows x64 | Windows 10 / 11 | 无，只调 kernel32 | 控制台窗口 ≥ 80 列，需支持 VT 转义 |
+
+列宽不够会折行，画面会乱。Linux 下 `tput cols` 看列数，不够就把字体调小或窗口拉宽。
+
+## 声音
+
+只有 Linux 版接了声音：`tools/make_pcm.sh` 用 ffmpeg 把 mp3 转成裸 PCM（s16le / 立体声 / 44100），
+播放时按帧节奏写进 ALSA，30fps 每帧 1470 个采样。安卓（AAudio）和 Windows（waveOut）还没接。
+
+## 命令行
+
+```bash
+./badapple_asm                            # 从头放到尾，30fps
+./badapple_asm --fps 60                   # 60fps，音频同步加速
+./badapple_asm --start 3000 --limit 300   # 从第 3000 帧放 300 帧
+./badapple_asm --plain                    # 只出字符，不出颜色
+./badapple_asm --no-audio                 # 静音
+./badapple_asm --pcm 别的音轨.pcm          # 换音轨
+./badapple_asm --device null              # 换 ALSA 设备
+```
+
+Windows 版用环境变量：`BADAPPLE_FILE`、`BADAPPLE_FPS`、`BADAPPLE_START`、`BADAPPLE_LIMIT`、`BADAPPLE_PLAIN`。
+
+## 从源码构建
+
+```bash
+bash tools/build_asm.sh linux      # as + ld + libasound
+bash tools/build_asm.sh windows    # 需要 binutils-mingw-w64，MINGW_LIB 指向它的 lib 目录
 ANDROID_NDK=/path/to/ndk bash tools/build_asm.sh android
 ```
 
-Windows（需要 `binutils-mingw-w64`，只用到它的链接器）：
+产物在 `build/`，打包发行文件用 `bash tools/package.sh`。
+
+## 自检
 
 ```bash
-MINGW_LIB=/usr/x86_64-w64-mingw32/lib bash tools/build_asm.sh windows
+bash tools/selftest.sh
 ```
 
-## 运行
+它会把三个平台都编一遍，Linux 和安卓各跑 61 帧跟 `data/frames.bin` 逐字符对照，
+Linux 再验一遍音频字节，Windows 只查导入表（这台机器没有 Windows 环境）。
 
-```bash
-./badapple_asm                            # 从第 0 帧播放到结尾，30fps
-./badapple_asm --fps 60                   # 60fps（音频也按这个倍数走）
-./badapple_asm --start 3000 --limit 300   # 从第 3000 帧放 300 帧
-./badapple_asm --plain                    # 只出字符不出颜色（对照用）
-./badapple_asm --no-audio                 # 静音
-./badapple_asm --device null              # 换 ALSA 设备，调试时用
+```
+PASS  构建 build/badapple_asm
+PASS  画面 61 帧逐字符对照
+PASS  播放节奏 2.053s / 61 帧
+PASS  音乐字节与音轨一致
+PASS  构建 build/badapple_arm64
+PASS  画面 61 帧逐字符对照（qemu）
+PASS  构建 build/badapple.exe
+PASS  导入表只有 KERNEL32.dll
+PASS 8  FAIL 0  SKIP 0
 ```
 
-Windows 版用环境变量代替命令行参数：
+## 数据格式
 
-```bat
-set BADAPPLE_FPS=30
-set BADAPPLE_START=0
-set BADAPPLE_LIMIT=6572
-badapple.exe
-```
+`data/frames.bin` 是 `BADP` v2：4 字节魔数、u16 版本、u16 宽、u16 高、u32 帧数，
+之后每帧 2400 字节（80×30 的亮度索引）。颜色不存，播放时用 7 个锚点做整数插值生成
+256 级暖色表，字符按亮度分四档 `# * . 空`。
 
-## 音频
+## 实测记录
 
-汇编里不做 MP3 解码。先把音轨转成裸 PCM，播放器按视频帧节奏把采样直接写进 ALSA：
+| 项目 | 结果 |
+| --- | --- |
+| Linux 61 帧 | 2.053s，1830 行，与帧文件 0 差异 |
+| Linux 900 帧不限速 | 0.022s，约 4 万帧/秒渲染余量 |
+| Linux 音频 | ALSA 写入 182,280 字节，与源 PCM 逐字节相同 |
+| 安卓 61 帧（qemu-aarch64） | 2.06s，0 差异 |
+| Windows | PE32+ 编译通过，导入表仅 KERNEL32.dll，未在实机运行 |
 
-```bash
-bash tools/make_pcm.sh     # ffmpeg 转 s16le / 立体声 / 44100
-```
+## 成片
 
-默认路径 `assets/audio_30.pcm`，找不到就静音播放并在终端提示一句。
-30fps 时每帧推 1470 个立体声采样，`snd_pcm_writei` 是阻塞写，节奏由声卡定。
-
-安卓和 Windows 这两份目前只出画面，音频接口（OpenSL ES / waveOut）还没写。
-
-## 数据
-
-`data/frames.bin` 是自定义的 `BADP v2`：4 字节魔数、版本号、宽高、帧数，之后是每帧
-`宽 × 高` 字节的亮度索引（80×30 = 2400 字节/帧）。颜色不存，播放时用 7 个锚点做整数插值，
-生成 256 级暖色表。字符按亮度四档取 `# * . 空`。
-
-## 实测
-
-Linux x86_64，本机：
-
-- 61 帧 / 2.046 秒，30fps 定时准确
-- 900 帧不限速 0.022 秒，纯渲染约 4 万帧/秒，喂 30fps 绰绰有余
-- `--plain` 输出与逐帧解码结果逐字符比对一致
-- ALSA 写入 31 帧共 182280 字节，与源 PCM 前 182280 字节逐字节相同
-
-Android aarch64，qemu-aarch64 用户态：
-
-- 61 帧 / 2.049 秒，字符逐帧一致
-- 该二进制是 static-pie，只用 `openat / fstat / mmap / clock_gettime / clock_nanosleep / write / exit`
-
-Windows：交叉编译出 PE32+，导入表只有 kernel32 的函数，未在实机运行。
-
-## 限制
-
-- 终端宽度不足 80 列时画面会折行；播放器不做自适应缩放。
-- 没有音量、暂停、进度条；用 `--start/--limit` 起播，`Ctrl+C` 结束。
-- Linux 版链接 `libasound.so.2`；没有声卡时自动转静音，画面继续。
+各个版本都在 [成片归档](https://github.com/Caesar1486/badapple-terminal-player/releases/tag/v5) 里。
 
 ## 许可
 

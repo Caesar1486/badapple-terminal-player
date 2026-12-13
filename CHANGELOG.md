@@ -3,6 +3,16 @@
 本项目遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 规范，
 版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [0.2.1] - 2026-12-13
+
+### Added
+- `tools/package.sh`：按平台打发行包，包里带帧数据和说明。
+- `tools/selftest.sh` + `tools/verify_frames.py`：一次跑完三平台构建、逐帧对照、音频字节校验。
+- README 补每个平台的一条命令、环境要求、列宽限制。
+
+### Verified
+- selftest 8 项全过：Linux 61 帧 0 差异、节奏 2.05s、音频字节一致；安卓 qemu 0 差异；Windows 导入表仅 KERNEL32。
+
 ## [0.2.0] - 2026-12-13
 
 ### Changed
