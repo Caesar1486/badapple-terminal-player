@@ -91,6 +91,42 @@ EOF
       rm -rf "$tmp"
     fi
   done
+
+  # 全片播完：6572 帧 × 30 行，不得越界崩溃
+  o=$(mktemp)
+  ./build/badapple_asm --plain --no-audio --fps 0 >"$o" 2>/dev/null; rc=$?
+  n=$(wc -l <"$o")
+  if [ $rc -eq 0 ] && [ "$n" -eq $((6572 * 30)) ]; then
+    ok "全片播完 ${n} 行、exit 0"
+  else
+    bad "全片播完（exit=$rc 行数=$n，应为 0 / 197160）"
+  fi
+  rm -f "$o"
+
+  # --limit 越过末尾：只播剩余 2 帧，不得越界
+  o=$(mktemp)
+  ./build/badapple_asm --plain --no-audio --start 6570 --limit 5000 --fps 0 >"$o" 2>/dev/null; rc=$?
+  n=$(wc -l <"$o")
+  if [ $rc -eq 0 ] && [ "$n" -eq $((2 * 30)) ]; then
+    ok "--limit 越过末尾收在文件尾（${n} 行）"
+  else
+    bad "--limit 越过末尾（exit=$rc 行数=$n，应为 0 / 60）"
+  fi
+  rm -f "$o"
+
+  # 截断文件：必须报长度不符并非 0 退出，不得段错误
+  tf=$(mktemp); head -c 5000000 data/frames.bin >"$tf"
+  e=$(./build/badapple_asm --plain --no-audio --file "$tf" --fps 0 2>&1); rc=$?
+  if [ $rc -ne 0 ] && printf '%s' "$e" | grep -q '长度不符'; then
+    ok "截断帧文件被拦（exit=$rc，报长度不符）"
+  else
+    bad "截断帧文件未拦住（exit=$rc，输出=$e）"
+  fi
+  rm -f "$tf"
+
+  # 非法 fps：必须拒绝
+  ./build/badapple_asm --plain --no-audio --fps 45 >/dev/null 2>&1; rc=$?
+  [ $rc -ne 0 ] && ok "非法 --fps 45 被拒（exit=$rc）" || bad "非法 --fps 45 未拦住"
 else
   bad "Linux 构建"
 fi

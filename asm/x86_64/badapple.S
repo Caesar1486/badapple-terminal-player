@@ -34,11 +34,28 @@ def_dev:  .asciz "default"
 s_usage:
     .ascii "用法: ./badapple_asm [--fps N] [--start F] [--limit N] [--plain]\n"
     .ascii "                     [--file 路径] [--pcm 路径] [--device 名字] [--no-audio]\n"
+    .ascii "  --fps 0 表示不限速；--limit 0 表示一帧都不播、直接退出 0\n"
 s_usage_len = . - s_usage
 s_err_open: .ascii "打不开帧数据文件\n"
 s_err_open_len = . - s_err_open
 s_err_fmt:  .ascii "帧数据格式不对（需要 BADP v2）\n"
 s_err_fmt_len = . - s_err_fmt
+s_err_size_pre:  .ascii "帧文件长度不符：期望 "
+s_err_size_pre_len = . - s_err_size_pre
+s_err_size_mid:  .ascii "，实际 "
+s_err_size_mid_len = . - s_err_size_mid
+s_err_nl:  .ascii "\n"
+s_err_nl_len = . - s_err_nl
+s_err_start_pre: .ascii "起始帧超出总帧数："
+s_err_start_pre_len = . - s_err_start_pre
+s_err_start_mid: .ascii "，共 "
+s_err_start_mid_len = . - s_err_start_mid
+s_err_start_post: .ascii " 帧\n"
+s_err_start_post_len = . - s_err_start_post
+s_err_fps:  .ascii "fps 只能是 30、60 或 0\n"
+s_err_fps_len = . - s_err_fps
+s_err_buf:  .ascii "分辨率超出输出缓冲上限（宽×高×20 > 262144）\n"
+s_err_buf_len = . - s_err_buf
 s_nopcm:    .ascii "找不到 PCM 文件，本次静音播放\n"
 s_nopcm_len = . - s_nopcm
 s_alsafail: .ascii "音频设备打不开，本次静音播放\n"
@@ -107,6 +124,8 @@ g_h:     .skip 4
 g_count: .skip 4
 g_fsz:   .skip 4
 g_base:  .skip 8
+g_size:  .skip 8
+g_expect:.skip 8
 g_pcmbuf:.skip 8
 g_pcmlen:.skip 8
 g_pcmpos:.skip 8
@@ -181,7 +200,7 @@ _start:
     call streq
     test eax, eax
     jnz  .Lusage
-    jmp  .Lnext
+    jmp  .Lusage
 
 .Lopt_file:
     inc  rcx
@@ -241,6 +260,15 @@ _start:
 .Lparse_done:
 
 .Lno_menu:
+    mov  eax, dword ptr [rip + g_fps]
+    test eax, eax
+    jz   .Lfps_ok
+    cmp  eax, 30
+    je   .Lfps_ok
+    cmp  eax, 60
+    je   .Lfps_ok
+    jmp  .Lerr_fps
+.Lfps_ok:
     cmp  dword ptr [rip + g_file_set], 0
     jne  .Lfile_ready
     cmp  dword ptr [rip + g_fps], 60
@@ -264,7 +292,9 @@ _start:
     syscall
     test rax, rax
     js   .Lerr_open
-    mov  rsi, qword ptr [rip + statbuf + 48]
+    mov  rax, qword ptr [rip + statbuf + 48]
+    mov  qword ptr [rip + g_size], rax
+    mov  rsi, rax
     mov  eax, SYS_mmap
     xor  edi, edi
     mov  rdx, PROT_READ
@@ -295,6 +325,28 @@ _start:
     imul ecx, dword ptr [rip + g_h]
     mov  dword ptr [rip + g_fsz], ecx
 
+    cmp  dword ptr [rip + g_w], 0
+    je   .Lerr_fmt
+    cmp  dword ptr [rip + g_h], 0
+    je   .Lerr_fmt
+    cmp  dword ptr [rip + g_count], 0
+    je   .Lerr_fmt
+
+    mov  eax, dword ptr [rip + g_fsz]
+    mov  ecx, eax
+    mov  eax, dword ptr [rip + g_count]
+    imul rcx, rax
+    add  rcx, 14
+    mov  qword ptr [rip + g_expect], rcx
+    cmp  rcx, qword ptr [rip + g_size]
+    jne  .Lerr_size
+
+    mov  eax, dword ptr [rip + g_fsz]
+    mov  rcx, rax
+    imul rcx, rcx, 20
+    cmp  rcx, 262144
+    ja   .Lerr_buf
+
     call build_lut
 
 
@@ -302,26 +354,20 @@ _start:
     mov  eax, dword ptr [rip + g_start]
     cmp  eax, dword ptr [rip + g_count]
     jb   .Lrg_start
-    xor  eax, eax
+    jmp  .Lerr_start
 .Lrg_start:
     mov  dword ptr [rip + g_start], eax
     mov  dword ptr [rip + g_cur], eax
     add  eax, dword ptr [rip + g_limit]
-    mov  ecx, eax
     jc   .Lrg_big
-    jmp  .Lrg_cap
+    cmp  eax, dword ptr [rip + g_count]
+    jb   .Lrg_ok
+    mov  eax, dword ptr [rip + g_count]
+    jmp  .Lrg_ok
 .Lrg_big:
-    mov  ecx, 0x7fffffff
-.Lrg_cap:
-    cmp  ecx, dword ptr [rip + g_count]
-    jb   .Lrg_end
-    mov  ecx, dword ptr [rip + g_count]
-.Lrg_end:
-    cmp  ecx, eax
-    ja   .Lrg_ok
-    mov  ecx, eax
+    mov  eax, dword ptr [rip + g_count]
 .Lrg_ok:
-    mov  dword ptr [rip + g_end], ecx
+    mov  dword ptr [rip + g_end], eax
 
     call audio_init
 
@@ -436,6 +482,78 @@ _start:
     mov  eax, SYS_exit
     mov  edi, 1
     syscall
+.Lerr_size:
+    lea  rsi, [rip + s_err_size_pre]
+    mov  edx, s_err_size_pre_len
+    call emit_direct
+    mov  rdi, qword ptr [rip + g_expect]
+    call emit_u64
+    lea  rsi, [rip + s_err_size_mid]
+    mov  edx, s_err_size_mid_len
+    call emit_direct
+    mov  rdi, qword ptr [rip + g_size]
+    call emit_u64
+    lea  rsi, [rip + s_err_nl]
+    mov  edx, s_err_nl_len
+    call emit_direct
+    mov  eax, SYS_exit
+    mov  edi, 1
+    syscall
+.Lerr_start:
+    lea  rsi, [rip + s_err_start_pre]
+    mov  edx, s_err_start_pre_len
+    call emit_direct
+    mov  eax, dword ptr [rip + g_start]
+    mov  rdi, rax
+    call emit_u64
+    lea  rsi, [rip + s_err_start_mid]
+    mov  edx, s_err_start_mid_len
+    call emit_direct
+    mov  eax, dword ptr [rip + g_count]
+    mov  rdi, rax
+    call emit_u64
+    lea  rsi, [rip + s_err_start_post]
+    mov  edx, s_err_start_post_len
+    call emit_direct
+    mov  eax, SYS_exit
+    mov  edi, 1
+    syscall
+.Lerr_fps:
+    lea  rsi, [rip + s_err_fps]
+    mov  edx, s_err_fps_len
+    call emit_direct
+    mov  eax, SYS_exit
+    mov  edi, 1
+    syscall
+.Lerr_buf:
+    lea  rsi, [rip + s_err_buf]
+    mov  edx, s_err_buf_len
+    call emit_direct
+    mov  eax, SYS_exit
+    mov  edi, 1
+    syscall
+
+# rdi=无符号数 -> 十进制写到 stdout
+emit_u64:
+    push rbx
+    lea  rbx, [rip + scratch + 32]
+    mov  rax, rdi
+    mov  rcx, 10
+.Lu64:
+    xor  edx, edx
+    div  rcx
+    add  dl, '0'
+    dec  rbx
+    mov  byte ptr [rbx], dl
+    test rax, rax
+    jnz  .Lu64
+    lea  rax, [rip + scratch + 32]
+    mov  rsi, rbx
+    mov  rdx, rax
+    sub  rdx, rbx
+    call emit_direct
+    pop  rbx
+    ret
 
 # ---------------------------------------------------------------- 渲染一帧
 # 输入 rbx = 帧起点；输出 r12 = 缓冲区末尾
