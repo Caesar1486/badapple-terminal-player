@@ -43,7 +43,7 @@ jobs:
       - name: 拉素材
         run: bash tools/fetch_assets.sh
       - name: 编译三个工具
-        run: bash tools/build_tools.sh windows
+        run: MINGW_LIB=/mingw64/x86_64-w64-mingw32/lib bash tools/build_tools.sh windows
       - name: frames60 逐字节
         run: |
           set -e

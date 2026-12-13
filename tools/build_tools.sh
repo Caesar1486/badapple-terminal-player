@@ -36,29 +36,19 @@ build_android() {
 
 build_windows() {
   mkdir -p build/tools/win64
-  cc=${MINGW_CC:-$(command -v x86_64-w64-mingw32-gcc || true)}
-  if [ -z "$cc" ]; then
-    c=$(command -v gcc || true)
-    case "$( $c -dumpmachine 2>/dev/null || echo )" in
-      *mingw*) cc=$c ;;
-    esac
-  fi
+  AS=${MINGW_AS:-$(command -v x86_64-w64-mingw32-as || command -v as || true)}
+  LD=${MINGW_LD:-$(command -v x86_64-w64-mingw32-ld || command -v ld || true)}
+  LIB=${MINGW_LIB:-/usr/x86_64-w64-mingw32/lib}
   for s in asm/tools/win64/*.S; do
     n=$(basename "$s" .S)
-    if [ -n "$cc" ]; then
-      "$cc" -I asm/tools/win64 -O2 -static -o "build/tools/win64/$n.exe" "$s" || return 1
+    "$AS" --64 -I asm/tools/win64 -o "build/tools/win64/$n.o" "$s" || return 1
+    if [ -n "$LD" ] && [ -d "$LIB" ]; then
+      "$LD" -o "build/tools/win64/$n.exe" "build/tools/win64/$n.o" \
+        -e _start --subsystem console -L"$LIB" -lkernel32 || return 1
       echo "build/tools/win64/$n.exe"
     else
-      as --64 -I asm/tools/win64 -o "build/tools/win64/$n.o" "$s" || return 1
-      echo "build/tools/win64/$n.o（无 mingw，只做汇编检查）"
+      rm -f "build/tools/win64/$n.exe"
+      echo "build/tools/win64/$n.o"
     fi
   done
 }
-
-case "$plat" in
-  linux)   build_linux ;;
-  android) build_android ;;
-  windows) build_windows ;;
-  all)     build_linux; build_android || true; build_windows || true ;;
-  *) echo "未知平台: $plat" >&2; exit 2 ;;
-esac
