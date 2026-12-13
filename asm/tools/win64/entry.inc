@@ -3,7 +3,7 @@
     .text
     .globl _start
 _start:
-    sub  $0x28, %rsp
+    sub  $0x20, %rsp
     call *__imp_GetCommandLineA(%rip)
     lea  argvtab(%rip), %r11
     mov  %rax, (%r11)          # argv[0] = 命令行起点（程序路径）
