@@ -5,7 +5,7 @@
 main:
     push %rbp
     mov  %rsp, %rbp
-    sub  $0x50, %rsp
+    sub  $0x80, %rsp
     mov  %rcx, -8(%rbp)
     mov  %rdx, -16(%rbp)
     cmpq $6, -8(%rbp)

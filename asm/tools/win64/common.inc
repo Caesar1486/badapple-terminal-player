@@ -6,7 +6,7 @@ set_buf:                        # rcx=目标缓冲
 read_all:                       # rcx=路径 -> rax=长度 rdx=缓冲
     push %rbp
     mov  %rsp, %rbp
-    sub  $0x40, %rsp
+    sub  $0x80, %rsp
     mov  %rcx, -8(%rbp)
     mov  $0x80000000, %edx
     xor  %r8d, %r8d
@@ -49,7 +49,7 @@ ra_fail:
 write_all:                      # rcx=路径 rdx=数据 r8=长度 -> eax=1 成功
     push %rbp
     mov  %rsp, %rbp
-    sub  $0x40, %rsp
+    sub  $0x80, %rsp
     mov  %rdx, -8(%rbp)
     mov  %r8, -16(%rbp)
     mov  $0x40000000, %edx
@@ -97,7 +97,7 @@ a2: ret
 err_out:                        # rcx=ANSI 串
     push %rbp
     mov  %rsp, %rbp
-    sub  $0x30, %rsp
+    sub  $0x60, %rsp
     mov  %rcx, -8(%rbp)
     mov  $-12, %ecx
     call GetStdHandle

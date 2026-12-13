@@ -5,7 +5,7 @@
 main:
     push %rbp
     mov  %rsp, %rbp
-    sub  $0x40, %rsp
+    sub  $0x80, %rsp
     mov  %rcx, -8(%rbp)         # argc
     mov  %rdx, -16(%rbp)        # argv
 
@@ -97,7 +97,7 @@ bad:
 read_all:
     push %rbp
     mov  %rsp, %rbp
-    sub  $0x40, %rsp
+    sub  $0x80, %rsp
     mov  %rcx, -8(%rbp)
     mov  $0x80000000, %edx
     xor  %r8d, %r8d
@@ -142,7 +142,7 @@ ra_fail:
 write_all:
     push %rbp
     mov  %rsp, %rbp
-    sub  $0x40, %rsp
+    sub  $0x80, %rsp
     mov  %rdx, -8(%rbp)
     mov  %r8, -16(%rbp)
     mov  $0x40000000, %edx
@@ -176,7 +176,7 @@ wa_fail:
 err_out:
     push %rbp
     mov  %rsp, %rbp
-    sub  $0x30, %rsp
+    sub  $0x60, %rsp
     mov  %rcx, -8(%rbp)
     mov  $-12, %ecx
     call GetStdHandle
