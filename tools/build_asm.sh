@@ -21,8 +21,9 @@ case "${1:-linux}" in
     ;;
   windows)
     as --64 -o build/badapple_win.o asm/win64/badapple.S
+    MINGW_LIB="${MINGW_LIB:-/usr/x86_64-w64-mingw32/lib}"
     x86_64-w64-mingw32-ld -o build/badapple.exe build/badapple_win.o \
-       -e _start --subsystem console -lkernel32
+       -e _start --subsystem console -L"$MINGW_LIB" -lkernel32
     echo "build/badapple.exe"
     ;;
   *)

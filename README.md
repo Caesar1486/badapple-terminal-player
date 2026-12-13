@@ -34,7 +34,7 @@ ANDROID_NDK=/path/to/ndk bash tools/build_asm.sh android
 Windows（需要 `binutils-mingw-w64`，只用到它的链接器）：
 
 ```bash
-bash tools/build_asm.sh windows
+MINGW_LIB=/usr/x86_64-w64-mingw32/lib bash tools/build_asm.sh windows
 ```
 
 ## 运行
