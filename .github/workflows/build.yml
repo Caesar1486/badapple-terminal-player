@@ -47,9 +47,13 @@ jobs:
       - name: frames60 逐字节
         run: |
           set -e
+          pwd
+          ls -l data/frames.bin
           set +e
+          build/tools/win64/frames60.exe "$(cygpath -w "$PWD/data/frames.bin")" out60.bin
+          echo "绝对路径退出码 $?"
           build/tools/win64/frames60.exe data/frames.bin out60.bin
-          echo "frames60 退出码 $?"
+          echo "相对路径退出码 $?"
           set -e
           ls -l out60.bin || true
           cmp out60.bin data/frames60.bin
