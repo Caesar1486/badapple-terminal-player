@@ -14,6 +14,9 @@ case "${1:-linux}" in
     echo "build/badapple_asm"
     ;;
   android)
+    if [ -z "${ANDROID_NDK:-}" ]; then
+      ANDROID_NDK=$(ls -d "${ANDROID_HOME:-/usr/local/lib/android/sdk}"/ndk/* 2>/dev/null | tail -1)
+    fi
     : "${ANDROID_NDK:?设置 ANDROID_NDK 指向 NDK 目录}"
     CC="$ANDROID_NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android26-clang"
     "$CC" -nostdlib -fPIE -pie -O2 -DWITH_AUDIO=1 \
@@ -21,6 +24,9 @@ case "${1:-linux}" in
     echo "build/badapple_arm64"
     ;;
   android-static)
+    if [ -z "${ANDROID_NDK:-}" ]; then
+      ANDROID_NDK=$(ls -d "${ANDROID_HOME:-/usr/local/lib/android/sdk}"/ndk/* 2>/dev/null | tail -1)
+    fi
     : "${ANDROID_NDK:?设置 ANDROID_NDK 指向 NDK 目录}"
     CC="$ANDROID_NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android26-clang"
     "$CC" -nostdlib -static-pie -O2 -o build/badapple_arm64_static asm/aarch64/badapple.S

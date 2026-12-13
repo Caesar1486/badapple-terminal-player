@@ -19,7 +19,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: sudo apt-get update && sudo apt-get install -y binutils-mingw-w64-x86-64
+      - run: sudo apt-get update && sudo apt-get install -y binutils-mingw-w64-x86-64 gcc-mingw-w64-x86-64
       - run: bash tools/build_asm.sh windows
 
   android:
@@ -27,8 +27,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: bash tools/build_asm.sh android
-        env:
-          ANDROID_NDK: ${{ env.ANDROID_NDK_LATEST_HOME }}
 
   win64-tools:
     runs-on: windows-latest
