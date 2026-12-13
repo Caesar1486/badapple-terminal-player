@@ -60,6 +60,9 @@ def_pcm:   .asciz "assets/audio.pcm"
 def_frames60: .asciz "data/frames60.bin"
 
     .section .rodata
+s_splash: .ascii "\x1b[2J\x1b[H\x1b[38;2;244;223;182m  BAD APPLE!!\x1b[0m  terminal player\n\n  6572 frames   80x30   3:39\n  ------------------------------------\n  starting\n"
+s_splash_len = . - s_splash
+
 s_menu: .ascii "\x1b[2J\x1b[HBad Apple!! terminal player\n\nEnter      = play 30 fps\n2 + Enter  = 60 fps\n3 + Enter  = quit\n\n> "
 s_menu_len = . - s_menu
 
@@ -298,6 +301,7 @@ parse_done:
 
     bl   build_lut
 
+
     // 收敛 start/end
     adrp x0, g_start
     add  x0, x0, :lo12:g_start
@@ -323,7 +327,7 @@ parse_done:
     add  x2, x2, :lo12:g_end
     str  w4, [x2]
 
-    bl   audio_init
+    bl   audio_start_process
 
     // 清屏
     adrp x0, g_plain
@@ -398,8 +402,6 @@ play_loop:
     sub  x2, x2, x1
     mov  x8, #SYS_write
     svc  #0
-
-    bl   audio_pump
 
     // 定时
     adrp x0, g_fps
@@ -884,6 +886,36 @@ ai_open:
 ai_ret:
     ret
 
+audio_start_process:
+    // 音频放到子进程：AAudio 任何阻塞都不会拖住画面
+    mov  x0, #17                 // SIGCHLD
+    mov  x1, #0
+    mov  x2, #0
+    mov  x3, #0
+    mov  x4, #0
+    mov  x8, #220                // clone
+    svc  #0
+    cbnz x0, asp_parent
+    bl   audio_init
+1:  bl   audio_pump
+    adrp x0, g_audio
+    add  x0, x0, :lo12:g_audio
+    ldr  w0, [x0]
+    cbz  w0, 2f
+    adrp x0, g_pcm_pos
+    add  x0, x0, :lo12:g_pcm_pos
+    ldr  x0, [x0]
+    adrp x1, g_pcm_len
+    add  x1, x1, :lo12:g_pcm_len
+    ldr  x1, [x1]
+    cmp  x0, x1
+    b.lo 1b
+2:  mov  x0, #0
+    mov  x8, #SYS_exit
+    svc  #0
+asp_parent:
+    ret
+
 audio_pump:
     adrp x0, g_audio
     add  x0, x0, :lo12:g_audio
@@ -910,15 +942,15 @@ audio_pump:
     ldr  w2, [x2]
     cmp  x4, x2
     b.hs 1f
-    and  x2, x4, #0xfffffffffffffffc
-1:  lsr  x2, x2, #2
+    and  x2, x4, #0xfffffffffffffffe
+1:  lsr  x2, x2, #1
     cbz  x2, ap_ret
     movz w3, #0x2d00
     movk w3, #0x0131, lsl #16
     bl   AAudioStream_write
     cmp  x0, #0
     b.le ap_fail
-    lsl  x0, x0, #2
+    lsl  x0, x0, #1
     adrp x2, g_pcm_pos
     add  x2, x2, :lo12:g_pcm_pos
     ldr  x3, [x2]
@@ -933,6 +965,8 @@ ap_ret:
     ret
 #else
 audio_init:
+    ret
+audio_start_process:
     ret
 audio_pump:
     ret

@@ -75,6 +75,9 @@ s_clear_len = . - s_clear
 s_restore: .byte 27,'[','0','m',10
 s_restore_len = . - s_restore
 
+s_splash: .ascii "\x1b[2J\x1b[H\x1b[38;2;244;223;182m  BAD APPLE!!\x1b[0m  terminal player\n\n  6572 frames   80x30   3:39\n  ------------------------------------\n  starting\n"
+s_splash_len = . - s_splash
+
 s_menu: .ascii "\x1b[2J\x1b[HBad Apple!! terminal player\n\nEnter      = play 30 fps\n2 + Enter  = 60 fps\n3 + Enter  = quit\n\n> "
 s_menu_len = . - s_menu
 
@@ -300,6 +303,7 @@ _start:
     mov  dword ptr [rip + g_fsz], ecx
 
     call build_lut
+
 
     # 收敛 start/end
     mov  eax, dword ptr [rip + g_start]

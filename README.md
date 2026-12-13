@@ -13,21 +13,21 @@
 **Linux x86_64**
 
 ```bash
-curl -LO https://github.com/Caesar1486/badapple-terminal-player/releases/download/v10/badapple-linux-x86_64.tar.gz
+curl -LO https://github.com/Caesar1486/badapple-terminal-player/releases/download/v11/badapple-linux-x86_64.tar.gz
 tar xzf badapple-linux-x86_64.tar.gz && ./badapple_asm
 ```
 
 **安卓 arm64（Termux）**
 
 ```bash
-curl -LO https://github.com/Caesar1486/badapple-terminal-player/releases/download/v10/badapple-android-arm64.tar.gz
+curl -LO https://github.com/Caesar1486/badapple-terminal-player/releases/download/v11/badapple-android-arm64.tar.gz
 tar xzf badapple-android-arm64.tar.gz && chmod +x badapple_arm64 && ./badapple_arm64
 ```
 
 **Windows 10/11 x64**
 
 ```powershell
-curl.exe -LO https://github.com/Caesar1486/badapple-terminal-player/releases/download/v10/badapple-windows-x64.zip
+curl.exe -LO https://github.com/Caesar1486/badapple-terminal-player/releases/download/v11/badapple-windows-x64.zip
 tar -xf badapple-windows-x64.zip && .\badapple.exe
 ```
 

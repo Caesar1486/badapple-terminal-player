@@ -238,6 +238,7 @@ _start:
 
     call build_lut
 
+
     # start/end
     mov  eax, dword ptr [rip + g_start]
     cmp  eax, dword ptr [rip + g_count]
@@ -674,6 +675,15 @@ audio_init:
     pop  rbx
     add  rsp, 8
 .La_out0:
+    ret
+
+.Lw_splash_write:
+    sub  rsp, 40
+    mov  rcx, qword ptr [rip + hout]
+    lea  r9, [rip + menu_n]
+    mov  qword ptr [rsp + 32], 0
+    call qword ptr [rip + __imp_WriteFile]
+    add  rsp, 40
     ret
 
 show_menu:
