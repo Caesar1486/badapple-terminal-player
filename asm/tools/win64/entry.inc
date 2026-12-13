@@ -105,7 +105,7 @@ read_all:                       # rcx=路径 -> rax=长度 rdx=缓冲
     movq $0, 0x30(%rsp)
     call *__imp_CreateFileA(%rip)
     cmp  $-1, %rax
-    je   ra_fail
+    je   ra_fail_create
     mov  %rax, -16(%rbp)
     mov  curaddr(%rip), %rax
     mov  %rax, -24(%rbp)
@@ -119,7 +119,7 @@ ra_loop:
     movq $0, 0x20(%rsp)
     call *__imp_ReadFile(%rip)
     test %eax, %eax
-    jz   ra_fail
+    jz   ra_fail_read
     mov  -40(%rbp), %rax
     add  %rax, -32(%rbp)
     test %rax, %rax
@@ -130,8 +130,15 @@ ra_loop:
     mov  -24(%rbp), %rdx
     leave
     ret
-ra_fail:
+ra_fail_create:
     call *__imp_GetLastError(%rip)
+    mov  %eax, last_err(%rip)
+    xor  %eax, %eax
+    leave
+    ret
+ra_fail_read:
+    call *__imp_GetLastError(%rip)
+    add  $900000, %eax
     mov  %eax, last_err(%rip)
     xor  %eax, %eax
     leave
