@@ -17,7 +17,7 @@ PAL256 = {
     240: (88, 88, 88),
 }
 CH2COLOR = {
-    ',': 16, '.': 231, "'": 16, '@': 230, '$': 175, '-': 162, '>': 196,
+    ',': 17, '.': 231, "'": 16, '@': 230, '$': 175, '-': 162, '>': 196,
     '&': 214, '+': 226, '#': 118, '=': 33, ';': 19, '*': 240, '%': 175,
 }
 
@@ -35,7 +35,7 @@ def load_frames():
 
 
 def frame_image(rows):
-    img = Image.new("RGB", (PW, PH), (0, 0, 0))
+    img = Image.new("RGB", (PW, PH), PAL256[17])
     px = img.load()
     for y, row in enumerate(rows[:GH]):
         for x, ch in enumerate(row[:GW]):
@@ -61,10 +61,10 @@ def add_crt(img):
 def main(out, fps=30):
     frames = load_frames()
     imgs = [add_crt(frame_image(r)) for r in frames]
-    n = 96                       # 3.2s
+    n = 98                       # 3.27s
     slide = 58                   # 前 1.93s 滑入
     start_x, end_x = W, (W - PW) // 2
-    fade0 = 84                   # 最后 0.4s 淡出
+    fade0 = 86                   # 最后 0.4s 淡出
 
     cmd = ["ffmpeg", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}",
            "-r", str(fps), "-i", "-", "-c:v", "libx264", "-preset", "veryfast",
@@ -73,7 +73,7 @@ def main(out, fps=30):
                          stderr=subprocess.DEVNULL)
     for i in range(n):
         fi = (i // 3) % len(imgs)      # nyancat 约 90ms 一帧
-        img = Image.new("RGB", (W, H), (0, 0, 0))
+        img = Image.new("RGB", (W, H), PAL256[17])
         if i < slide:
             t = i / (slide - 1)
             ease = 1 - (1 - t) ** 3
