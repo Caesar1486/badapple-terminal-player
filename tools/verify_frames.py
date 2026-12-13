@@ -31,13 +31,13 @@ def load_frames(path):
     return data, w, h, n
 
 
-def frame_lines(data, w, h, i):
+def frame_lines(data, w, h, i, style="ascii"):
+    chars = " ░▒█" if style == "block" else " .*#"
     base = HEADER + i * w * h
     out = []
     for y in range(h):
         row = data[base + y * w: base + (y + 1) * w]
-        out.append("".join("#" if v < 64 else "*" if v < 128 else "." if v < 192 else " "
-                           for v in row).rstrip())
+        out.append("".join(chars[v >> 6] for v in row).rstrip())
     return out
 
 
@@ -50,6 +50,7 @@ def main():
     ap.add_argument("--fps", type=int, default=0, help="大于 0 时传给播放器")
     ap.add_argument("--runner", default="", help="例如 qemu-aarch64-static")
     ap.add_argument("--no-audio", action="store_true", default=True)
+    ap.add_argument("--style", choices=("ascii","block"), default="ascii")
     args = ap.parse_args()
 
     data, w, h, n = load_frames(args.frames)
@@ -72,7 +73,7 @@ def main():
     if got and got[-1] == "":
         got.pop()
     ref = [line for i in range(args.start, args.start + args.count)
-           for line in frame_lines(data, w, h, i)]
+           for line in frame_lines(data, w, h, i, args.style)]
 
     if len(got) != len(ref):
         print(f"FAIL 行数 {len(got)} != {len(ref)}")

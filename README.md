@@ -8,26 +8,26 @@
 
 ## 跑起来
 
-三个平台各一个包，四十来兆，帧数据、两档音轨都在里面。
+三个平台各一个包，十六兆左右，帧数据、两档音轨都在里面。
 
 **Linux x86_64**
 
 ```bash
-curl -LO https://github.com/Caesar1486/badapple-terminal-player/releases/download/v12/badapple-linux-x86_64.tar.gz
+curl -LO https://github.com/Caesar1486/badapple-terminal-player/releases/download/v13/badapple-linux-x86_64.tar.gz
 tar xzf badapple-linux-x86_64.tar.gz && ./badapple_asm
 ```
 
 **安卓 arm64（Termux）**
 
 ```bash
-curl -LO https://github.com/Caesar1486/badapple-terminal-player/releases/download/v12/badapple-android-arm64.tar.gz
+curl -LO https://github.com/Caesar1486/badapple-terminal-player/releases/download/v13/badapple-android-arm64.tar.gz
 tar xzf badapple-android-arm64.tar.gz && chmod +x badapple_arm64 && ./badapple_arm64
 ```
 
 **Windows 10/11 x64**
 
 ```powershell
-curl.exe -LO https://github.com/Caesar1486/badapple-terminal-player/releases/download/v12/badapple-windows-x64.zip
+curl.exe -LO https://github.com/Caesar1486/badapple-terminal-player/releases/download/v13/badapple-windows-x64.zip
 tar -xf badapple-windows-x64.zip && .\badapple.exe
 ```
 
@@ -44,20 +44,20 @@ tar -xf badapple-windows-x64.zip && .\badapple.exe
 | 平台 | 系统 | 依赖 | 声音 | 终端 |
 | --- | --- | --- | --- | --- |
 | Linux x86_64 | glibc ≥ 2.17（CentOS 7 / Ubuntu 16.04 起） | `libasound2` | ALSA，直推 PCM | ≥ 80 列，UTF-8，24 位色 |
-| 安卓 arm64 | Android 8.0+ 有声；更老的系统用 static 版看画面 | 无 | AAudio | ≥ 80 列，缩小字体 |
+| 安卓 arm64 | Android 8.0+ 有声；更老的系统用 static 版看画面 | 无 | AAudio | 自动按终端宽度缩放，不折行 |
 | Windows x64 | Windows 10 1809+ / 11 | 无 | waveOut（winmm） | ≥ 80 列，支持 VT |
 
-列宽不够会折行。Linux 用 `tput cols` 看列数。
+安卓会自动读终端宽度；Linux/Windows 固定 80×30，终端至少 80 列。
 
 安卓包里有 `badapple_arm64_static`，老系统没有 AAudio 时用它，只有画面没有声音。
 
 ## 声音怎么走
 
-音轨提前用 ffmpeg 转成裸 PCM（s16le / 立体声 / 44100），整首 219 秒，两档共用：
+音轨提前用 ffmpeg 转成裸 PCM（s16le / 单声道 / 24000），整首 219 秒，两档共用：
 
-- Linux：`snd_pcm_writei`，30fps 每帧 1470 个采样，60fps 每帧 735 个
+- Linux：`snd_pcm_writei`，30fps 每帧 800 个采样，60fps 每帧 400 个
 - Windows：`waveOutWrite`，整条音轨一次交给声卡
-- 安卓：`AAudioStream_write`，每帧一块
+- 安卓：`AAudioStream_write`，24k 单声道展开成 48k 立体声，每帧一块
 
 60fps 不是把画面放快：`data/frames60.bin` 把每帧复制一遍，帧数翻倍、时长不变，所以声音不用变速。
 
@@ -103,7 +103,7 @@ Windows 查导入表。设了 `WINE64` 的话，Windows 版会在 wine 里真跑
 | 安卓 60fps（qemu，静态版） | 1830 行，0 差异 |
 | Windows 30fps（wine） | 1830 行，0 差异；waveOut 输出与音轨逐字节相同 |
 | Windows 60fps（wine） | 同上，按 60fps 的采样块核对 |
-| 自检脚本 | PASS 15 / FAIL 0 / SKIP 0 |
+| 自检脚本 | PASS 12 / FAIL 0 / SKIP 0 |
 
 安卓的 AAudio 只验证到编译和动态链接（`NEEDED libaaudio.so`），出声要在真机上听。
 
@@ -111,7 +111,7 @@ Windows 查导入表。设了 `WINE64` 的话，Windows 版会在 wine 里真跑
 
 `data/frames.bin` 是 `BADP` v2：4 字节魔数、u16 版本、u16 宽、u16 高、u32 帧数，
 之后每帧 2400 字节亮度索引。颜色不存，播放时用 7 个锚点整数插值出 256 级暖色表，
-字符按亮度分 `# * . 空` 四档。`data/frames60.bin` 是每帧复制一份的 60fps 版本，由
+字符按亮度分 `空 ░ ▒ █` 四档。`data/frames60.bin` 是每帧复制一份的 60fps 版本，由
 `tools/make_frames60.py` 生成。
 
 ## 成片

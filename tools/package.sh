@@ -49,6 +49,7 @@ Bad Apple!! 终端播放器 · 安卓 arm64（Termux）
   chmod +x badapple_arm64
   ./badapple_arm64
 ↑/↓ 选中，回车开始；也可以直接按 1 播 30 帧、2 播 60 帧、3 退出。
+画面从原版影绘逐帧生成，30/60 两档都已校正。
 不想看菜单：
   ./badapple_arm64 --fps 60
 两档都是完整 3 分 39 秒，都有声音。
@@ -60,7 +61,7 @@ Bad Apple!! 终端播放器 · 安卓 arm64（Termux）
 badapple_arm64_static，静态链接，只有画面没有声音。
 
 常用参数同上（--fps / --start / --limit / --plain / --no-audio）。
-终端宽度至少 80 列，Termux 里双指缩小字体就行。
+启动后会按终端实际宽度自动缩放，不折行。
 EOF
 }
 

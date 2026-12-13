@@ -1,8 +1,8 @@
 // badapple.S —— 纯汇编 Bad Apple!! 终端播放器（aarch64 / Android / Termux）
 //
 // 直接走 Linux 系统调用，不链接 bionic、不用 libc，静态 PIE。
-// 画面：读 data/frames.bin（BADP v2），按 80x30 单元格真彩色输出。
-// 音频：这一版先不做（安卓的 AAudio/OpenSL 需要额外接口绑定），文档里注明。
+// 画面：读 data/frames.bin（BADP v2），从原版影绘逐帧生成的 80x30 字符画。
+// 音频：AAudio 48k 立体声，子进程推 24k 单声道 PCM，阻塞不拖画面。
 //
 // 汇编+链接（NDK）:
 //   $NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android24-clang \
@@ -32,8 +32,14 @@ def_path:
 s_clear:
     .byte 27,'[','2','J',27,'[','H'
 s_clear_len = . - s_clear
+s_hide:
+    .byte 27,'[','?','2','5','l'
+s_hide_len = . - s_hide
+s_show:
+    .byte 27,'[','?','2','5','h'
+s_show_len = . - s_show
 s_restore:
-    .byte 27,'[','0','m',10
+    .byte 27,'[','?','2','5','h',27,'[','0','m',10
 s_restore_len = . - s_restore
 s_err_open:
     .ascii "打不开帧数据文件\n"
@@ -45,8 +51,8 @@ s_usage:
     .ascii "用法: ./badapple_asm [--fps N] [--start F] [--limit N] [--plain] [--file 路径]\n"
 s_usage_len = . - s_usage
 
-shade:
-    .byte '#','*','.',' '
+shade_third:
+    .byte 0x91,0x92,0x88          // ░ ▒ █ 的 UTF-8 第三字节
 esc_col:
     .byte 27,'[','3','8',';','2',';',0
 
@@ -63,19 +69,19 @@ def_frames60: .asciz "data/frames60.bin"
 s_splash: .ascii "\x1b[2J\x1b[H\x1b[38;2;244;223;182m  BAD APPLE!!\x1b[0m  terminal player\n\n  6572 frames   80x30   3:39\n  ------------------------------------\n  starting\n"
 s_splash_len = . - s_splash
 
-s_menu: .ascii "\x1b[2J\x1b[HBad Apple!! terminal player\n\nEnter      = play 30 fps\n2 + Enter  = 60 fps\n3 + Enter  = quit\n\n> "
-s_menu_len = . - s_menu
 
-s_title: .ascii "Bad Apple!! terminal player\n"
+s_title: .ascii "\x1b[38;2;251;243;226mBAD APPLE!!\x1b[0m\n终端字符播放器  ·  3:39\n\x1b[38;2;181;70;46m--------------------------------\x1b[0m\n\n"
 s_title_len = . - s_title
 s_mark:  .ascii "> "
 s_blank: .ascii "  "
-s_o1: .ascii "1) 30 fps\n"
+s_o1: .ascii "1) 30 fps  完整版\n"
 s_o1_len = . - s_o1
-s_o2: .ascii "2) 60 fps\n"
+s_o2: .ascii "2) 60 fps  完整版\n"
 s_o2_len = . - s_o2
-s_o3: .ascii "3) quit\n"
+s_o3: .ascii "3) 退出\n"
 s_o3_len = . - s_o3
+s_footer: .ascii "\n↑/↓ 选择    Enter 开始\n"
+s_footer_len = . - s_footer
 
 .section .bss
     .align 6
@@ -117,6 +123,9 @@ g_src_chunk: .skip 4
 .align 6
 audiobuf:   .skip 8192
 g_rowmap:   .skip 32
+g_retry:    .skip 4
+g_audio_ready: .skip 4
+sigact:     .skip 32
 menu_sel:   .skip 4
 menu_term:  .skip 64
 menu_raw:   .skip 64
@@ -353,7 +362,38 @@ parse_done:
     str  w4, [x2]
 
     bl   audio_start_process
+    // 最多等 300ms 让音频流就绪；卡住也不会拖死画面
+    mov  w24, #30
+31: adrp x0, g_audio_ready
+    add  x0, x0, :lo12:g_audio_ready
+    ldr  w0, [x0]
+    cbnz w0, 32f
+    adrp x1, req
+    add  x1, x1, :lo12:req
+    str  xzr, [x1]
+    mov  w0, #10
+    lsl  x0, x0, #20
+    str  x0, [x1, #8]
+    mov  x0, #0
+    mov  x8, #SYS_nanosleep
+    svc  #0
+    subs w24, w24, #1
+    b.ne 31b
+32:
+    bl   install_signals
 
+    // 隐藏光标再清屏，播放期间不出现白色光标块
+    adrp x0, g_plain
+    add  x0, x0, :lo12:g_plain
+    ldr  w0, [x0]
+    cbnz w0, 30f
+    mov  x0, #1
+    adrp x1, s_hide
+    add  x1, x1, :lo12:s_hide
+    mov  x2, #s_hide_len
+    mov  x8, #SYS_write
+    svc  #0
+30:
     // 清屏
     adrp x0, g_plain
     add  x0, x0, :lo12:g_plain
@@ -612,11 +652,23 @@ col_loop:
     add  x20, x20, #1
 same_color:
     lsr  w0, w24, #6
-    adrp x1, shade
-    add  x1, x1, :lo12:shade
-    ldrb w0, [x1, w0, uxtw]
+    cbz  w0, .Lc_space
+    mov  w1, #0xE2
+    strb w1, [x20]
+    mov  w1, #0x96
+    strb w1, [x20, #1]
+    adrp x1, shade_third
+    add  x1, x1, :lo12:shade_third
+    sub  w0, w0, #1
+    ldrb w1, [x1, w0, uxtw]
+    strb w1, [x20, #2]
+    add  x20, x20, #3
+    b    .Lc_next
+.Lc_space:
+    mov  w0, #' '
     strb w0, [x20]
     add  x20, x20, #1
+.Lc_next:
     add  w23, w23, #1
     b    col_loop
 col_done:
@@ -636,11 +688,23 @@ col_p:
     ldrb w1, [x0, w23, uxtw]
     ldrb w0, [x19, x1]
     lsr  w0, w0, #6
-    adrp x1, shade
-    add  x1, x1, :lo12:shade
-    ldrb w0, [x1, w0, uxtw]
+    cbz  w0, .Lp_space
+    mov  w1, #0xE2
+    strb w1, [x20]
+    mov  w1, #0x96
+    strb w1, [x20, #1]
+    adrp x1, shade_third
+    add  x1, x1, :lo12:shade_third
+    sub  w0, w0, #1
+    ldrb w1, [x1, w0, uxtw]
+    strb w1, [x20, #2]
+    add  x20, x20, #3
+    b    .Lp_next
+.Lp_space:
+    mov  w0, #' '
     strb w0, [x20]
     add  x20, x20, #1
+.Lp_next:
     add  w23, w23, #1
     b    col_p
 col_p_done:
@@ -650,7 +714,18 @@ col_p_done:
     add  w22, w22, #1
     b    row_loop
 row_done:
-    ldp  x29, x30, [sp], #16
+    adrp x0, g_plain
+    add  x0, x0, :lo12:g_plain
+    ldr  w0, [x0]
+    cbnz w0, 1f
+    mov  w0, #27
+    strb w0, [x20]
+    mov  w0, #'['
+    strb w0, [x20, #1]
+    mov  w0, #'H'
+    strb w0, [x20, #2]
+    add  x20, x20, #3
+1:  ldp  x29, x30, [sp], #16
     ret
 
 // 终端多大就画多大：按列数等比缩放，垂直居中
@@ -681,9 +756,9 @@ setup_viewport:
     cbz  w1, sv_done
     sub  w1, w1, #1
     cbz  w1, sv_done
-    cmp  w1, #80
+    cmp  w1, #79
     b.ls 1f
-    mov  w1, #80
+    mov  w1, #79
 1:  adrp x0, g_ow
     add  x0, x0, :lo12:g_ow
     str  w1, [x0]
@@ -703,11 +778,9 @@ setup_viewport:
 2:  adrp x0, g_oh
     add  x0, x0, :lo12:g_oh
     str  w2, [x0]
-    sub  w5, w4, w2
-    lsr  w5, w5, #1
     adrp x0, g_top
     add  x0, x0, :lo12:g_top
-    str  w5, [x0]
+    str  wzr, [x0]
 
 sv_maps_default:
     adrp x0, g_ow
@@ -723,10 +796,15 @@ sv_maps:
     mov  w7, #0
 3:  cmp  w7, w1
     b.hs 4f
-    mov  w8, #80
-    mul  w9, w7, w8
-    udiv w9, w9, w1
-    strb w9, [x6, w7, uxtw]
+    cmp  w1, #1
+    b.eq 31f
+    sub  w8, w1, #1
+    mov  w9, #79
+    mul  w9, w7, w9
+    udiv w9, w9, w8
+    b    32f
+31: mov  w9, #0
+32: strb w9, [x6, w7, uxtw]
     add  w7, w7, #1
     b    3b
 4:  // 行映射
@@ -735,10 +813,15 @@ sv_maps:
     mov  w7, #0
 5:  cmp  w7, w2
     b.hs sv_done
-    mov  w8, #30
-    mul  w9, w7, w8
-    udiv w9, w9, w2
-    strb w9, [x6, w7, uxtw]
+    cmp  w2, #1
+    b.eq 51f
+    sub  w8, w2, #1
+    mov  w9, #29
+    mul  w9, w7, w9
+    udiv w9, w9, w8
+    b    52f
+51: mov  w9, #0
+52: strb w9, [x6, w7, uxtw]
     add  w7, w7, #1
     b    5b
 sv_done:
@@ -912,6 +995,7 @@ anc_rgb:
     .balign 4
 #ifdef WITH_AUDIO
 audio_init:
+    stp  x29, x30, [sp, #-16]!
     adrp x0, g_fps
     add  x0, x0, :lo12:g_fps
     ldr  w0, [x0]
@@ -1034,11 +1118,25 @@ ai_open:
     cbz  x0, ai_ret
     bl   AAudioStream_requestStart
     cbnz w0, ai_ret
+    // 等音频服务把流真正拉起来，避免第一次 write 撞上 INVALID_STATE
+    adrp x1, req
+    add  x1, x1, :lo12:req
+    str  xzr, [x1]
+    mov  w0, #120
+    lsl  x0, x0, #20
+    str  x0, [x1, #8]
+    mov  x0, #0
+    mov  x8, #SYS_nanosleep
+    svc  #0
+    adrp x0, g_retry
+    add  x0, x0, :lo12:g_retry
+    str  wzr, [x0]
     adrp x0, g_audio
     add  x0, x0, :lo12:g_audio
     mov  w1, #1
     str  w1, [x0]
 ai_ret:
+    ldp  x29, x30, [sp], #16
     ret
 
 audio_start_process:
@@ -1052,6 +1150,10 @@ audio_start_process:
     svc  #0
     cbnz x0, asp_parent
     bl   audio_init
+    adrp x0, g_audio_ready
+    add  x0, x0, :lo12:g_audio_ready
+    mov  w1, #1
+    str  w1, [x0]
 1:  bl   audio_pump
     adrp x0, g_audio
     add  x0, x0, :lo12:g_audio
@@ -1072,6 +1174,7 @@ asp_parent:
     ret
 
 audio_pump:
+    stp  x29, x30, [sp, #-16]!
     adrp x0, g_audio
     add  x0, x0, :lo12:g_audio
     ldr  w0, [x0]
@@ -1127,25 +1230,99 @@ audio_pump:
     adrp x0, g_stream
     add  x0, x0, :lo12:g_stream
     ldr  x0, [x0]
+    mov  x3, #1000
+    lsl  x3, x3, #20             // 1 秒超时，不能把 x3 留成随机值
     bl   AAudioStream_write
     cmp  x0, #0
-    b.le ap_fail
-    ret
+    b.gt ap_ok
 ap_fail:
+    adrp x0, g_retry
+    add  x0, x0, :lo12:g_retry
+    ldr  w1, [x0]
+    add  w1, w1, #1
+    str  w1, [x0]
+    cmp  w1, #40
+    b.hs ap_disable
+    // 30ms 后再试，给音频服务启动/缓冲留时间
+    adrp x1, req
+    add  x1, x1, :lo12:req
+    str  xzr, [x1]
+    mov  w0, #30
+    lsl  x0, x0, #20
+    str  x0, [x1, #8]
+    mov  x0, #0
+    mov  x8, #SYS_nanosleep
+    svc  #0
+    b    ap_out
+ap_ok:
+    adrp x0, g_retry
+    add  x0, x0, :lo12:g_retry
+    str  wzr, [x0]
+    b    ap_out
+ap_disable:
     adrp x0, g_audio
     add  x0, x0, :lo12:g_audio
     str  wzr, [x0]
 ap_ret:
+ap_out:
+    ldp  x29, x30, [sp], #16
     ret
 #else
 audio_init:
     ret
 audio_start_process:
+    adrp x0, g_audio_ready
+    add  x0, x0, :lo12:g_audio_ready
+    mov  w1, #1
+    str  w1, [x0]
     ret
 audio_pump:
     ret
 #endif
 
+
+// Ctrl-C / kill 时恢复光标，避免终端一直“没有光标”
+sig_handler:
+    mov  x0, #1
+    adrp x1, s_show
+    add  x1, x1, :lo12:s_show
+    mov  x2, #s_show_len
+    mov  x8, #SYS_write
+    svc  #0
+    mov  x0, #0
+    mov  x8, #SYS_exit
+    svc  #0
+
+install_signals:
+    stp  x29, x30, [sp, #-16]!
+    adrp x0, sig_handler
+    add  x0, x0, :lo12:sig_handler
+    adrp x1, sigact
+    add  x1, x1, :lo12:sigact
+    str  x0, [x1]
+    str  xzr, [x1, #8]
+    str  xzr, [x1, #16]
+    str  xzr, [x1, #24]
+    mov  x0, #2                  // SIGINT
+    mov  x2, #0
+    mov  x3, #8
+    mov  x8, #134                // rt_sigaction
+    svc  #0
+    adrp x0, sig_handler
+    add  x0, x0, :lo12:sig_handler
+    adrp x1, sigact
+    add  x1, x1, :lo12:sigact
+    str  x0, [x1]
+    str  xzr, [x1, #8]
+    str  xzr, [x1, #16]
+    str  xzr, [x1, #24]
+    mov  x0, #15                 // SIGTERM
+    mov  x2, #0
+    mov  x3, #8
+    mov  x8, #134
+    svc  #0
+    ldp  x29, x30, [sp], #16
+    ret
 
 show_menu:
     stp  x29, x30, [sp, #-16]!
@@ -1244,6 +1421,10 @@ show_menu:
     adrp x1, s_o3
     add  x1, x1, :lo12:s_o3
     mov  x2, #s_o3_len
+    bl   .Lmenu_wr
+    adrp x1, s_footer
+    add  x1, x1, :lo12:s_footer
+    mov  x2, #s_footer_len
     bl   .Lmenu_wr
 
 .Lmenu_read:

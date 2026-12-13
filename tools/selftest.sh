@@ -66,7 +66,7 @@ if [ -n "${ANDROID_NDK:-}" ]; then
       for fps in 30 60; do
         ff=data/frames.bin; [ "$fps" = 60 ] && ff=data/frames60.bin
         python3 tools/verify_frames.py --bin build/badapple_arm64_static --runner "$qemu" \
-          --frames "$ff" --fps "$fps" --start 500 --count 61 >/dev/null \
+          --frames "$ff" --fps "$fps" --start 500 --count 61 --style block >/dev/null \
           && ok "画面 ${fps}fps（qemu 静态版）" || bad "安卓 ${fps}fps 画面"
       done
     else
@@ -105,7 +105,7 @@ d = open("data/frames.bin", "rb").read()
 _, w, h, n = struct.unpack("<HHHI", d[4:14]); off = 14
 def rows(i):
     b = d[off+i*w*h: off+(i+1)*w*h]
-    return [''.join('#' if v < 64 else '*' if v < 128 else '.' if v < 192 else ' '
+    return [''.join(' ' if v < 64 else '.' if v < 128 else '*' if v < 192 else '#'
                     for v in b[y*w:(y+1)*w]).rstrip() for y in range(h)]
 ref = [l for i in range(500, 561) for l in rows(i)]
 got = [l.rstrip() for l in open(os.path.join(t, "out.txt"), errors="replace").read().split("\n")]

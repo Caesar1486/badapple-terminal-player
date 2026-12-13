@@ -51,7 +51,7 @@ s_nopcm_len = . - s_nopcm
 s_alsafail: .ascii "音频设备打不开，本次静音播放\n"
 s_alsafail_len = . - s_alsafail
 
-shade: .byte '#','*','.',' '
+shade: .byte ' ','.','*','#'
 
 anc_x:  .word 0,180,380,580,750,880,1000
 anc_rgb:
@@ -826,7 +826,7 @@ audio_pump:
     test eax, eax
     js   .Lap_err
     mov  ecx, eax
-    shl  ecx, 2
+    shl  ecx, 1
     add  qword ptr [rip + g_pcmpos], rcx
     mov  rcx, qword ptr [rip + g_pcmpos]
     cmp  rcx, qword ptr [rip + g_pcmlen]

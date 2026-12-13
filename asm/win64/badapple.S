@@ -27,7 +27,7 @@ env_pcm:   .asciz "BADAPPLE_PCM"
 def_pcm:   .asciz "assets\\audio.pcm"
 def_frames60: .asciz "data\\frames60.bin"
 
-shade: .byte '#','*','.',' '
+shade: .byte ' ','.','*','#'
 esc_col: .byte 27,'[','3','8',';','2',';',0
 s_clear: .byte 27,'[','2','J',27,'[','H'
 s_clear_len = . - s_clear
