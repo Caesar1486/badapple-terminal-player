@@ -72,7 +72,7 @@ Win    https://github.com/Caesar1486/badapple-terminal-player/releases/download/
 - Windows：`waveOutWrite`，整条音轨一次交给声卡
 - 安卓：`AAudioStream_write`，24k 单声道展开成 48k 立体声，每帧一块
 
-60fps 档把每帧复制一遍：`data/frames60.bin` 帧数翻倍、时长不变，声音不用变速。
+60fps 档把每帧复制一遍：`data/frames60.bin` 帧数翻倍、时长不变，音轨保持原速。
 
 ## 命令行
 
