@@ -1,6 +1,7 @@
 # frames_check — 播放器 --plain 文本与 BADP v2 帧数据逐字符对照，行尾空格忽略（Linux x86_64）
 # 用法: frames_check <输出.txt> <帧文件> <起始帧> <帧数>
 # 输出: 一致打印 OK 并退出 0；不一致打印帧序号、行号、列号和两个字符，退出 1
+# 文本与帧缓冲按文件大小映射，不设固定上限
     .text
     .globl _start
 _start:
@@ -11,93 +12,70 @@ _start:
     movq  24(%rsp), %r9
     movq  32(%rsp), %r10
     movq  40(%rsp), %r11
-    subq  $96, %rsp
+    pushq %rbp
+    movq  %rsp, %rbp
+    subq  $0x80, %rsp
+    movq  %r8, -8(%rbp)
+    movq  %r9, -16(%rbp)
+    movq  %r11, -32(%rbp)
     movq  %r10, %rdi
     call  atoi
     movslq %eax, %rax
-    movq  %rax, 0(%rsp)         # 起始帧
-    movq  %r11, %rdi
+    movq  %rax, -24(%rbp)       # 起始帧
+    movq  -32(%rbp), %rdi
     call  atoi
     movslq %eax, %rax
-    movq  %rax, 8(%rsp)         # 剩余帧数
-    movq  $0, 24(%rsp)          # 当前帧偏移
-
-    movq  %r8, %rdi
-    xorl  %esi, %esi
-    movl  $2, %eax
-    syscall
-    testl %eax, %eax
-    js    fail_txt
-    movl  %eax, %ebx
-    xorq  %r13, %r13
-1:  movl  %ebx, %edi
-    leaq  txtbuf(%rip), %rsi
-    addq  %r13, %rsi
-    movl  $1048576, %edx
-    xorl  %eax, %eax
-    syscall
+    movq  %rax, -32(%rbp)       # 帧数
     testq %rax, %rax
-    jle   2f
-    addq  %rax, %r13
-    jmp   1b
-2:  movl  %ebx, %edi
-    movl  $3, %eax
-    syscall
-    leaq  txtbuf(%rip), %r13
+    jz    fail_args
 
-    movq  %r9, %rdi
-    xorl  %esi, %esi
-    movl  $2, %eax
-    syscall
-    testl %eax, %eax
-    js    fail_fr
-    movl  %eax, %ebx
-    xorq  %r12, %r12
-3:  movl  %ebx, %edi
-    leaq  frbuf(%rip), %rsi
-    addq  %r12, %rsi
-    movl  $1048576, %edx
-    xorl  %eax, %eax
-    syscall
+    movq  -8(%rbp), %rdi
+    call  slurp
     testq %rax, %rax
-    jle   4f
-    addq  %rax, %r12
-    jmp   3b
-4:  movl  %ebx, %edi
-    movl  $3, %eax
-    syscall
-    leaq  frbuf(%rip), %r12
+    jz    fail_txt
+    movq  %rax, %r13            # 文本游标
+    movq  -16(%rbp), %rdi
+    call  slurp
+    testq %rax, %rax
+    jz    fail_fr
+    movq  %rax, %r12            # 帧数据
+
     cmpl  $0x50444142, (%r12)
     jne   fail_magic
-    movzwl 6(%r12), %r14d      # w
-    movzwl 8(%r12), %r15d      # h
+    movzwl 6(%r12), %r14d       # w
+    movzwl 8(%r12), %r15d       # h
     movl  %r14d, %eax
     imull %r15d, %eax
-    movl  %eax, 16(%rsp)       # w*h
-    movq  0(%rsp), %rcx
+    testl %eax, %eax
+    jle   fail_magic
+    movl  %eax, -36(%rbp)       # 每帧字节
+    movq  -24(%rbp), %rax
+    movl  -36(%rbp), %ecx
     imull %eax, %ecx
+    movslq %ecx, %rcx
     leaq  14(%r12,%rcx), %r12
+    movq  $0, -48(%rbp)         # 当前帧偏移
 
 frame_loop:
-    cmpq  $0, 8(%rsp)
+    cmpq  $0, -32(%rbp)
     je    done
-    xorl  %r10d, %r10d         # y
+    xorl  %r10d, %r10d          # 行号
 row_loop:
     cmpl  %r15d, %r10d
     jae   frame_end
     leaq  ebuf(%rip), %rdi
     movl  %r10d, %eax
     imull %r14d, %eax
-    cltq
+    movslq %eax, %rax
     leaq  (%r12,%rax), %rsi
-    leaq  chars(%rip), %rbp
+    leaq  chars(%rip), %rbx
     xorl  %ecx, %ecx
 gen:
     cmpl  %r14d, %ecx
     jae   gen_done
     movzbl (%rsi,%rcx), %eax
     shrl  $6, %eax
-    movzbl (%rbp,%rax), %eax
+    movzbl (%rbx,%rax), %eax
     movb  %al, (%rdi,%rcx)
     incl  %ecx
     jmp   gen
@@ -111,9 +89,9 @@ etrim:
     decl  %eax
     jmp   etrim
 eready:
-    movl  %eax, %r8d           # 期望长度
+    movl  %eax, %r8d            # 期望宽度
 
-    movq  %r13, %rsi           # 实际行
+    movq  %r13, %rsi            # 实际行
     xorl  %edx, %edx
 as_scan:
     movzbl (%rsi,%rdx), %eax
@@ -124,7 +102,7 @@ as_scan:
     incl  %edx
     jmp   as_scan
 as_end:
-    movl  %edx, %r9d           # 整行长度（含尾空格）
+    movl  %edx, %r9d            # 整行长度（含尾空格）
     movl  %edx, %eax
 atrim:
     testl %eax, %eax
@@ -151,11 +129,11 @@ cmok:
     incl  %r10d
     jmp   row_loop
 frame_end:
-    movl  16(%rsp), %eax
-    cltq
+    movl  -36(%rbp), %eax
+    movslq %eax, %rax
     addq  %rax, %r12
-    incq  24(%rsp)
-    decq  8(%rsp)
+    incq  -48(%rbp)
+    decq  -32(%rbp)
     jmp   frame_loop
 
 done:
@@ -166,15 +144,15 @@ done:
     movl  $60, %eax
     syscall
 
-# 行宽不符：40(%rsp) 期望宽度，44(%rsp) 实际宽度，r10d 行号
+# 行宽不符：r8d 期望，eax 实际，r10d 行号
 fail_len:
-    movl  %r8d, 40(%rsp)
-    movl  %eax, 44(%rsp)
+    movl  %r8d, -56(%rbp)
+    movl  %eax, -60(%rbp)
     leaq  s_frame(%rip), %rsi
     movl  $s_frame_len, %edx
     call  wr
-    movq  0(%rsp), %rdi
-    addq  24(%rsp), %rdi
+    movq  -24(%rbp), %rdi
+    addq  -48(%rbp), %rdi
     call  prdec
     leaq  s_row(%rip), %rsi
     movl  $s_row_len, %edx
@@ -184,48 +162,49 @@ fail_len:
     leaq  s_len_exp(%rip), %rsi
     movl  $s_len_exp_len, %edx
     call  wr
-    movl  40(%rsp), %edi
+    movl  -56(%rbp), %edi
     call  prdec
     leaq  s_len_got(%rip), %rsi
     movl  $s_len_got_len, %edx
     call  wr
-    movl  44(%rsp), %edi
+    movl  -60(%rbp), %edi
     call  prdec
     jmp   fail_nl
 
-# 字符不符：rdi 期望行，rsi 实际行，ecx 列，r10d 行
+# 字符不符：rdi 期望行，rsi 实际行，ecx 列，r10d 行号
 fail_char:
-    movl  %ecx, 40(%rsp)
-    movq  %rdi, 48(%rsp)
-    movq  %rsi, 56(%rsp)
+    movl  %ecx, -56(%rbp)
+    movq  %rdi, -64(%rbp)
+    movq  %rsi, -72(%rbp)
+    movl  %r10d, -76(%rbp)
     leaq  s_frame(%rip), %rsi
     movl  $s_frame_len, %edx
     call  wr
-    movq  0(%rsp), %rdi
-    addq  24(%rsp), %rdi
+    movq  -24(%rbp), %rdi
+    addq  -48(%rbp), %rdi
     call  prdec
     leaq  s_row(%rip), %rsi
     movl  $s_row_len, %edx
     call  wr
-    movl  %r10d, %edi
+    movl  -76(%rbp), %edi
     call  prdec
     leaq  s_col(%rip), %rsi
     movl  $s_col_len, %edx
     call  wr
-    movl  40(%rsp), %edi
+    movl  -56(%rbp), %edi
     call  prdec
     leaq  s_exp(%rip), %rsi
     movl  $s_exp_len, %edx
     call  wr
-    movq  48(%rsp), %rax
-    movl  40(%rsp), %ecx
+    movq  -64(%rbp), %rax
+    movl  -56(%rbp), %ecx
     movzbl (%rax,%rcx), %edi
     call  prchr
     leaq  s_got(%rip), %rsi
     movl  $s_got_len, %edx
     call  wr
-    movq  56(%rsp), %rax
-    movl  40(%rsp), %ecx
+    movq  -72(%rbp), %rax
+    movl  -56(%rbp), %ecx
     movzbl (%rax,%rcx), %edi
     call  prchr
 
@@ -241,19 +220,19 @@ fail_exit:
 fail_args:
     leaq  msg_args(%rip), %rsi
     movl  $msg_args_len, %edx
-    jmp   fail_exit_msg
+    jmp   fail_msg
 fail_txt:
     leaq  msg_io(%rip), %rsi
     movl  $msg_io_len, %edx
-    jmp   fail_exit_msg
+    jmp   fail_msg
 fail_fr:
     leaq  msg_fr(%rip), %rsi
     movl  $msg_fr_len, %edx
-    jmp   fail_exit_msg
+    jmp   fail_msg
 fail_magic:
     leaq  msg_head(%rip), %rsi
     movl  $msg_head_len, %edx
-fail_exit_msg:
+fail_msg:
     call  wr
     jmp   fail_exit
 
@@ -264,7 +243,7 @@ wr:
     syscall
     ret
 
-# edi 无符号十进制数
+# edi 无符号十进制
 prdec:
     movq  %rdi, %rax
     leaq  dbuf+31(%rip), %rsi
@@ -297,6 +276,103 @@ prchr:
     movb  $39, 2(%rsi)
     movl  $3, %edx
     jmp   wr
+
+# rdi=路径 -> rax=映射首址（失败 0），rdx=大小
+slurp:
+    pushq %rbx
+    pushq %r12
+    call  open_size
+    testq %rax, %rax
+    js    sl_fail
+    movl  %eax, %ebx
+    testq %rdx, %rdx
+    jz    sl_close_fail
+    movq  %rdx, %r12
+    movq  %rdx, %rdi
+    call  map_anon
+    testq %rax, %rax
+    js    sl_close_fail
+    pushq %rax
+    xorq  %r8, %r8
+sl_loop:
+    cmpq  %r12, %r8
+    jae   sl_done
+    movq  (%rsp), %rsi
+    addq  %r8, %rsi
+    movl  %ebx, %edi
+    movq  %r12, %rdx
+    subq  %r8, %rdx
+    cmpq  $1048576, %rdx
+    jbe   sl_read
+    movq  $1048576, %rdx
+sl_read:
+    xorl  %eax, %eax
+    syscall
+    testq %rax, %rax
+    jle   sl_done
+    addq  %rax, %r8
+    jmp   sl_loop
+sl_done:
+    movl  %ebx, %edi
+    movl  $3, %eax
+    syscall
+    popq  %rax
+    movq  %r12, %rdx
+    popq  %r12
+    popq  %rbx
+    ret
+sl_close_fail:
+    movl  %ebx, %edi
+    movl  $3, %eax
+    syscall
+sl_fail:
+    xorl  %eax, %eax
+    popq  %r12
+    popq  %rbx
+    ret
+
+# rdi=路径 -> rax=fd（失败 -1），rdx=大小
+open_size:
+    pushq %rbx
+    xorl  %esi, %esi
+    movl  $2, %eax
+    syscall
+    testl %eax, %eax
+    js    os_fail
+    movl  %eax, %ebx
+    subq  $160, %rsp
+    movl  %ebx, %edi
+    movq  %rsp, %rsi
+    movl  $5, %eax              # fstat
+    syscall
+    testl %eax, %eax
+    js    os_fstat_fail
+    movq  48(%rsp), %rdx
+    addq  $160, %rsp
+    movl  %ebx, %eax
+    popq  %rbx
+    ret
+os_fstat_fail:
+    addq  $160, %rsp
+    movl  %ebx, %edi
+    movl  $3, %eax
+    syscall
+os_fail:
+    movq  $-1, %rax
+    popq  %rbx
+    ret
+
+# rdi=字节数 -> rax=指针（失败为负数）
+map_anon:
+    movq  %rdi, %rsi
+    xorl  %edi, %edi
+    movl  $3, %edx
+    movl  $0x22, %r10d
+    movq  $-1, %r8
+    xorl  %r9d, %r9d
+    movl  $9, %eax
+    syscall
+    ret
 
 atoi:
     xorl  %eax, %eax
@@ -343,8 +419,6 @@ s_len_got:  .ascii " got="
 .set s_len_got_len, . - s_len_got
     .bss
     .align 64
-txtbuf: .skip 41943040
-frbuf:  .skip 20971520
-ebuf:   .skip 4096
+ebuf:   .skip 65536
 dbuf:   .skip 64
 cbuf:   .skip 8

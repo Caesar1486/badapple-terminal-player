@@ -16,8 +16,6 @@ use_in_default:
     lea  d_in(%rip), %rcx
 have_in:
     mov  %rcx, -40(%rbp)
-    lea  inbuf(%rip), %rcx
-    call set_buf
     mov  -40(%rbp), %rcx
     call read_all
     test %rax, %rax
@@ -36,7 +34,16 @@ have_in:
     test %r10d, %r10d
     jz   bad_head
 
-    lea  outbuf(%rip), %rdi
+    mov  %r10d, %eax
+    imul %r8d, %eax
+    add  %eax, %eax
+    add  $14, %eax
+    movslq %eax, %rcx
+    call alloc
+    test %rax, %rax
+    jz   bad_alloc
+    mov  %rax, %rdi
+    mov  %rax, -56(%rbp)
     mov  (%rsi), %rax
     mov  %rax, (%rdi)
     mov  8(%rsi), %eax
@@ -73,7 +80,7 @@ copy_frame:
 use_out_default:
     lea  d_out(%rip), %rcx
 have_out:
-    lea  outbuf(%rip), %rdx
+    mov  -56(%rbp), %rdx
     mov  -28(%rbp), %r8d
     imul -32(%rbp), %r8d
     add  %r8d, %r8d
@@ -102,6 +109,12 @@ bad_size:
     mov  $6, %eax
     leave
     ret
+bad_alloc:
+    lea  msg_alloc(%rip), %rcx
+    call err_out
+    mov  $7, %eax
+    leave
+    ret
 bad_write:
     lea  msg_write(%rip), %rcx
     call err_out
@@ -118,7 +131,6 @@ msg_read:  .asciz "frames60: 打不开输入\n"
 msg_head:  .asciz "frames60: 头不对或帧数为 0\n"
 msg_write: .asciz "frames60: 写不出去\n"
 msg_size:  .asciz "frames60: 读到的字节与头不一致\n"
+msg_alloc: .asciz "frames60: 分配输出缓冲失败\n"
     .bss
-    .balign 4096
-inbuf:  .skip 41943040
-outbuf: .skip 83886080
+    .balign 8

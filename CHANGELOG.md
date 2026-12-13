@@ -3,6 +3,18 @@
 本项目遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 规范，
 版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [0.3.5] - 2026-12-14
+
+### Changed
+- 三个帧工具的输入输出缓冲改为按实际大小申请：Linux / aarch64 用 `fstat` 取文件大小后 `mmap`，Windows 用 `GetFileSizeEx` + `VirtualAlloc`，输出缓冲按头部算出的总长分配。原先 40MB / 80MB 的固定 `.bss` 上限消失，帧数或分辨率再大也不会被截断。
+- 行缓冲按最大行宽 64KB 预留，Windows 侧同样调整。
+- `tools/selftest.sh`、CI 的负例校验不变；本机自检仍为 PASS 12 / FAIL 0 / SKIP 2。
+
+### Fixed
+- `frames60`（aarch64）写回起点用错寄存器，导致输出 0 字节；改为末尾游标减总长。
+- `frames_pack`（x86_64）输出指针在 `rep movsb` 后未保存，同样是 0 字节输出；改为单独保存起点。
+- `frames_pack`（aarch64）帧数字段改为 32 位写入，超过 65535 帧不再截断。
+
 ## [0.3.4] - 2026-12-13
 
 ### Changed

@@ -18,20 +18,16 @@ _start:
     mov  x22, #0
 
     mov  x1, x28
-    adrp x2, txtbuf
-    add  x2, x2, :lo12:txtbuf
     bl   slurp
     cmp  x0, #0
     b.lt Lfail_text
+    mov  x13, x0
+
     mov  x1, x29
-    adrp x2, frbuf
-    add  x2, x2, :lo12:frbuf
     bl   slurp
     cmp  x0, #0
     b.lt Lfail_frames
-
-    adrp x12, frbuf
-    add  x12, x12, :lo12:frbuf
+    mov  x12, x0
     adrp x0, magic
     add  x0, x0, :lo12:magic
     ldr  w0, [x0]
@@ -44,9 +40,6 @@ _start:
     mul  x0, x19, x16
     add  x12, x12, #14
     add  x12, x12, x0
-
-    adrp x13, txtbuf
-    add  x13, x13, :lo12:txtbuf
 
 Lframe:
     cbz  x20, Ldone
@@ -279,36 +272,65 @@ Prchr:
     mov  x2, #3
     b    Lwr
 
-// x1=路径 x2=目标缓冲，返回 x0 0 成功 -1 失败
+// x1=路径 -> x0 映射首址（-1 失败），按文件大小分配
 slurp:
-    mov  x11, x2
+    sub  sp, sp, #256
+    mov  x10, x1
     mov  x0, #-100
     mov  x2, #0
     mov  x3, #0
-    mov  x8, #56
+    mov  x8, #56               // openat
     svc  #0
     cmp  x0, #0
     b.lt Lslurp_fail
-    mov  x10, x0
-    mov  x9, #0
-Lsloop:
+    mov  x10, x0               // fd
     mov  x0, x10
-    mov  x1, x11
-    add  x1, x1, x9
-    mov  x2, #1048576
-    mov  x8, #63
+    mov  x1, sp
+    mov  x8, #80               // fstat
     svc  #0
     cmp  x0, #0
+    b.lt Lslurp_close_fail
+    ldr  x11, [sp, #48]        // st_size
+    cbz  x11, Lslurp_close_fail
+    mov  x0, #0
+    mov  x1, x11
+    mov  x2, #3
+    mov  x3, #0x22
+    mov  x4, #-1
+    mov  x5, #0
+    mov  x8, #222              // mmap
+    svc  #0
+    cmp  x0, #0
+    b.lt Lslurp_close_fail
+    mov  x9, x0                // 缓冲
+    mov  x2, #0                // 已读
+Lsloop:
+    cmp  x2, x11
+    b.hs Lsdone
+    mov  x3, x2
+    mov  x0, x10
+    add  x1, x9, x2
+    sub  x2, x11, x2
+    mov  x8, #63               // read
+    svc  #0
+    mov  x2, x3
+    cmp  x0, #0
     b.le Lsdone
-    add  x9, x9, x0
+    add  x2, x2, x0
     b    Lsloop
 Lsdone:
     mov  x0, x10
+    mov  x8, #57               // close
+    svc  #0
+    add  sp, sp, #256
+    mov  x0, x9
+    ret
+Lslurp_close_fail:
+    mov  x0, x10
     mov  x8, #57
     svc  #0
-    mov  x0, #0
-    ret
 Lslurp_fail:
+    add  sp, sp, #256
     mov  x0, #-1
     ret
 
@@ -361,8 +383,6 @@ s_len_got:  .ascii " got="
 .set s_len_got_len, . - s_len_got
     .bss
     .balign 4096
-txtbuf: .skip 41943040
-frbuf:  .skip 20971520
-ebuf:   .skip 4096
+ebuf:   .skip 65536
 dbuf:   .skip 64
 cbuf:   .skip 8

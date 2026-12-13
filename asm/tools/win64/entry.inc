@@ -107,15 +107,33 @@ read_all:                       # rcx=路径 -> rax=长度 rdx=缓冲；失败 r
     call *__imp_CreateFileA(%rip)
     cmp  $-1, %rax
     je   ra_fail_create
-    mov  %rax, -16(%rbp)
-    mov  curaddr(%rip), %rax
-    mov  %rax, -24(%rbp)
-    movq $0, -32(%rbp)
+    mov  %rax, -16(%rbp)         # 句柄
+    mov  %rax, %rcx
+    lea  -48(%rbp), %rdx
+    call *__imp_GetFileSizeEx(%rip)
+    test %eax, %eax
+    jz   ra_fail_size
+    mov  -48(%rbp), %r8
+    test %r8, %r8
+    jz   ra_fail_size
+    xor  %ecx, %ecx
+    mov  %r8, %rdx
+    mov  $0x3000, %r8d           # MEM_COMMIT|MEM_RESERVE
+    mov  $4, %r9d                # PAGE_READWRITE
+    call *__imp_VirtualAlloc(%rip)
+    test %rax, %rax
+    jz   ra_fail_alloc
+    mov  %rax, -24(%rbp)         # 缓冲
+    movq $0, -32(%rbp)           # 已读
 ra_loop:
+    mov  -32(%rbp), %rax
+    cmp  -48(%rbp), %rax
+    jae  ra_done
     mov  -16(%rbp), %rcx
     mov  -24(%rbp), %rdx
-    add  -32(%rbp), %rdx
-    mov  $0x800000, %r8d         # 每块 8MB
+    add  %rax, %rdx
+    mov  -48(%rbp), %r8
+    sub  %rax, %r8
     lea  -40(%rbp), %r9
     movq $0, 0x20(%rsp)
     call *__imp_ReadFile(%rip)
@@ -123,23 +141,28 @@ ra_loop:
     jz   ra_fail_read
     mov  -40(%rbp), %eax
     test %eax, %eax
-    jz   ra_done
-    mov  -32(%rbp), %rdx
-    add  %rax, %rdx
-    mov  %rdx, -32(%rbp)
-    cmp  $41943040, %rdx         # 缓冲上限 40MB
-    jbe  ra_loop
-    mov  -16(%rbp), %rcx
-    call *__imp_CloseHandle(%rip)
-    movl $65535, last_err(%rip)
-    xor  %eax, %eax
-    leave
-    ret
+    jz   ra_fail_read
+    add  %rax, -32(%rbp)
+    jmp  ra_loop
 ra_done:
     mov  -16(%rbp), %rcx
     call *__imp_CloseHandle(%rip)
-    mov  -32(%rbp), %rax
+    mov  -48(%rbp), %rax
     mov  -24(%rbp), %rdx
+    leave
+    ret
+ra_fail_size:
+    mov  -16(%rbp), %rcx
+    call *__imp_CloseHandle(%rip)
+    movl $65533, last_err(%rip)
+    xor  %eax, %eax
+    leave
+    ret
+ra_fail_alloc:
+    mov  -16(%rbp), %rcx
+    call *__imp_CloseHandle(%rip)
+    movl $65532, last_err(%rip)
+    xor  %eax, %eax
     leave
     ret
 ra_fail_create:
@@ -151,8 +174,24 @@ ra_fail_create:
 ra_fail_read:
     call *__imp_GetLastError(%rip)
     mov  %eax, last_err(%rip)
+    mov  -16(%rbp), %rcx
+    call *__imp_CloseHandle(%rip)
     xor  %eax, %eax
     leave
+    ret
+
+alloc:                          # rcx=字节数 -> rax=缓冲（失败 0）
+    sub  $0x28, %rsp
+    mov  %rcx, %rdx
+    xor  %ecx, %ecx
+    mov  $0x3000, %r8d
+    mov  $4, %r9d
+    call *__imp_VirtualAlloc(%rip)
+    add  $0x28, %rsp
+    test %rax, %rax
+    jnz  al_ok
+    movl $65531, last_err(%rip)
+al_ok:
     ret
 
 read_exact:                     # rcx=句柄 rdx=缓冲 r8=长度 -> eax=1 全部读到

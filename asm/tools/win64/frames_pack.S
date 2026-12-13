@@ -12,8 +12,6 @@ tool_main:
     jl   bad
     mov  argvtab+8(%rip), %rcx
     mov  %rcx, -40(%rbp)
-    lea  inbuf(%rip), %rcx
-    call set_buf
     mov  -40(%rbp), %rcx
     call read_all
     test %rax, %rax
@@ -40,7 +38,16 @@ tool_main:
     cmp  -24(%rbp), %rcx
     ja   shortmsg
 
-    lea  outbuf(%rip), %rdi
+    mov  -44(%rbp), %eax
+    imul -48(%rbp), %eax
+    imul -52(%rbp), %eax
+    add  $14, %eax
+    movslq %eax, %rcx
+    call alloc
+    test %rax, %rax
+    jz   bad
+    mov  %rax, %rdi
+    mov  %rax, -56(%rbp)
     movl $0x50444142, (%rdi)
     movw $2, 4(%rdi)
     mov  -44(%rbp), %eax
@@ -59,7 +66,7 @@ tool_main:
     rep movsb
 
     mov  argvtab+16(%rip), %rcx
-    lea  outbuf(%rip), %rdx
+    mov  -56(%rbp), %rdx
     mov  -44(%rbp), %r8d
     imul -48(%rbp), %r8d
     imul -52(%rbp), %r8d
@@ -89,6 +96,4 @@ bad:
 msg:       .asciz "frames_pack: 参数或读写失败\n"
 msg_short: .asciz "frames_pack: 输入字节不足，宽高帧数对不上\n"
     .bss
-    .balign 4096
-inbuf:  .skip 41943040
-outbuf: .skip 41943056
+    .balign 8

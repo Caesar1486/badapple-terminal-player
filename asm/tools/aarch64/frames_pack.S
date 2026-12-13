@@ -1,5 +1,6 @@
 // frames_pack — 裸灰度帧序列打包成 BADP v2（Android aarch64）
 // 用法: frames_pack <裸灰度> <输出> <宽> <高> <帧数>
+// 缓冲按输入文件大小与输出总长映射，不设固定上限
 // 退出码: 0 成功；非 0 为参数、IO 或格式错误
     .text
     .globl _start
@@ -11,62 +12,93 @@ _start:
     mov  x0, #-100
     mov  x2, #0
     mov  x3, #0
-    mov  x8, #56
+    mov  x8, #56               // openat
     svc  #0
     cmp  x0, #0
     b.lt bad
     mov  x20, x0
-    mov  x21, #0
-1:  mov  x0, x20
-    adrp x1, inbuf
-    add  x1, x1, :lo12:inbuf
-    add  x1, x1, x21
-    mov  x2, #1048576
-    mov  x8, #63
+    sub  sp, sp, #256
+    mov  x0, x20
+    mov  x1, sp
+    mov  x8, #80               // fstat
+    svc  #0
+    cmp  x0, #0
+    b.lt bad_fstat
+    ldr  x21, [sp, #48]        // st_size
+    add  sp, sp, #256
+    cbz  x21, bad_close
+
+    mov  x0, #0
+    mov  x1, x21
+    mov  x2, #3
+    mov  x3, #0x22
+    mov  x4, #-1
+    mov  x5, #0
+    mov  x8, #222              // mmap
+    svc  #0
+    cmp  x0, #0
+    b.lt bad_close
+    mov  x22, x0               // 输入缓冲
+    mov  x23, #0
+1:  cmp  x23, x21
+    b.hs 2f
+    mov  x0, x20
+    add  x1, x22, x23
+    sub  x2, x21, x23
+    mov  x8, #63               // read
     svc  #0
     cmp  x0, #0
     b.le 2f
-    add  x21, x21, x0
+    add  x23, x23, x0
     b    1b
 2:  mov  x0, x20
-    mov  x8, #57
+    mov  x8, #57               // close
     svc  #0
 
     ldr  x0, [sp, #32]
     bl   atoi
-    mov  x23, x0            // w
+    mov  x24, x0               // w
     ldr  x0, [sp, #40]
     bl   atoi
-    mov  x24, x0            // h
+    mov  x25, x0               // h
     ldr  x0, [sp, #48]
     bl   atoi
-    mov  x25, x0            // n
+    mov  x26, x0               // n
+    mul  x27, x24, x25
+    mul  x27, x27, x26         // 总字节
+    cbz  x27, bad
+    add  x28, x27, #14         // 输出总长
 
-    adrp x19, outbuf
-    add  x19, x19, :lo12:outbuf
+    mov  x0, #0
+    mov  x1, x28
+    mov  x2, #3
+    mov  x3, #0x22
+    mov  x4, #-1
+    mov  x5, #0
+    mov  x8, #222
+    svc  #0
+    cmp  x0, #0
+    b.lt bad
+    mov  x19, x0               // 输出缓冲
+
     adrp x0, magic
     add  x0, x0, :lo12:magic
     ldr  w0, [x0]
     str  w0, [x19]
     mov  w0, #2
     strh w0, [x19, #4]
-    strh w23, [x19, #6]
-    strh w24, [x19, #8]
-    str  w25, [x19, #10]
-
-    mul  x26, x23, x24
-    mul  x26, x26, x25      // 总字节
-    cbz  x26, bad
+    strh w24, [x19, #6]
+    strh w25, [x19, #8]
+    str  w26, [x19, #10]
     mov  x0, x19
     add  x0, x0, #14
-    adrp x1, inbuf
-    add  x1, x1, :lo12:inbuf
-    mov  x2, x26
+    mov  x1, x22
+    mov  x2, x27
     bl   memcpy
 
-    ldr  x1, [sp, #24]
     mov  x0, #-100
-    mov  x2, #577
+    ldr  x1, [sp, #24]
+    mov  x2, #577              // O_WRONLY|O_CREAT|O_TRUNC
     mov  x3, #438
     mov  x8, #56
     svc  #0
@@ -74,16 +106,24 @@ _start:
     b.lt bad
     mov  x20, x0
     mov  x0, x20
-    adrp x1, outbuf
-    add  x1, x1, :lo12:outbuf
-    add  x2, x26, #14
-    mov  x8, #64
+    mov  x1, x19
+    mov  x2, x28
+    mov  x8, #64               // write
     svc  #0
+    cmp  x0, #0
+    b.lt bad
     mov  x0, x20
     mov  x8, #57
     svc  #0
     mov  x0, #0
     mov  x8, #93
+    svc  #0
+
+bad_fstat:
+    add  sp, sp, #256
+bad_close:
+    mov  x0, x20
+    mov  x8, #57
     svc  #0
 bad:
     mov  x0, #1
@@ -118,7 +158,3 @@ memcpy:
 
     .section .rodata
 magic: .word 0x50444142
-    .bss
-    .align 12
-inbuf:  .skip 20971520
-outbuf: .skip 20971536

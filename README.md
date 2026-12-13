@@ -187,6 +187,8 @@ Linux 跑 30/60 两档 61 帧，跟帧文件逐字符对照；Linux 再验两档
 | `frames_pack` | `<裸灰度> <输出> <宽> <高> <帧数>` | 退出 0，无输出 | 退出非 0 |
 | `frames_check` | `<输出.txt> <帧文件> <起始帧> <帧数>` | 打印 `OK`，退出 0 | 打印 `FAIL frame=… row=… col=… expect=… got=…`，退出 1 |
 
+输入输出缓冲按文件实际大小申请，不设固定上限：Linux / aarch64 走 `fstat` + `mmap`，Windows 走 `GetFileSizeEx` + `VirtualAlloc`。
+
 `frames_check` 的行宽不符会打印 `FAIL frame=500 row=20 len exp=80 got=0`；文件打不开、帧头不是 `BADP`、参数不足各有独立提示。
 
 ## 成片

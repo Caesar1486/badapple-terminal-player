@@ -15,8 +15,6 @@ tool_main:
 
     mov  argvtab+8(%rip), %rcx
     mov  %rcx, -48(%rbp)
-    lea  txtbuf(%rip), %rcx
-    call set_buf
     mov  -48(%rbp), %rcx
     call read_all
     test %rax, %rax
@@ -25,8 +23,6 @@ tool_main:
 
     mov  argvtab+16(%rip), %rcx
     mov  %rcx, -48(%rbp)
-    lea  frbuf(%rip), %rcx
-    call set_buf
     mov  -48(%rbp), %rcx
     call read_all
     test %rax, %rax
@@ -331,6 +327,4 @@ s_len_exp:  .asciz " len exp="
 s_len_got:  .asciz " got="
     .bss
     .balign 4096
-txtbuf: .skip 41943040
-frbuf:  .skip 41943040
-ebuf:   .skip 4096
+ebuf:   .skip 65536
