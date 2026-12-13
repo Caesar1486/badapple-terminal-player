@@ -29,6 +29,27 @@ anc_rgb: .byte 59,10,10, 122,31,31, 181,70,46, 217,130,74
          .byte 232,176,106, 242,217,168, 251,243,226
 
 .section .data
+s_err_open: .ascii "打不开帧数据文件\n"
+s_err_open_len = . - s_err_open
+s_err_fmt:  .ascii "帧数据格式不对（需要 BADP v2）\n"
+s_err_fmt_len = . - s_err_fmt
+s_err_size_pre: .ascii "帧文件长度不符：期望 "
+s_err_size_pre_len = . - s_err_size_pre
+s_err_size_mid: .ascii "，实际 "
+s_err_size_mid_len = . - s_err_size_mid
+s_err_nl: .ascii "\n"
+s_err_nl_len = . - s_err_nl
+s_err_fps: .ascii "fps 只能是 30、60 或 0\n"
+s_err_fps_len = . - s_err_fps
+s_err_start_pre: .ascii "起始帧超出总帧数："
+s_err_start_pre_len = . - s_err_start_pre
+s_err_start_mid: .ascii "，共 "
+s_err_start_mid_len = . - s_err_start_mid
+s_err_start_post: .ascii " 帧\n"
+s_err_start_post_len = . - s_err_start_post
+s_err_buf: .ascii "分辨率超出输出缓冲上限（宽×高×20 > 262144）\n"
+s_err_buf_len = . - s_err_buf
+
 s_title: .ascii "Bad Apple!! terminal player\n"
 s_title_len = . - s_title
 s_mark:  .ascii "> "
@@ -68,6 +89,10 @@ g_end:    .skip 4
 g_cur:    .skip 4
 g_plain:  .skip 4
 g_base:   .skip 8
+.balign 8
+g_size:   .skip 8
+g_expect: .skip 8
+numbuf:   .skip 64
 hout:     .skip 8
 hfile:    .skip 8
 hpcm:     .skip 8
@@ -163,7 +188,17 @@ _start:
     cmp  byte ptr [rip + numstr], '1'
     jne  6f
     mov  dword ptr [rip + g_plain], 1
-6:
+6:  cmp  dword ptr [rip + env_fps_set], 0
+    je   65f
+    mov  eax, dword ptr [rip + g_fps]
+    test eax, eax
+    jz   65f
+    cmp  eax, 30
+    je   65f
+    cmp  eax, 60
+    je   65f
+    jmp  err_fps
+65:
 
 7:
     cmp  dword ptr [rip + file_set], 0
@@ -184,13 +219,14 @@ _start:
     mov  qword ptr [rsp + 48], 0
     call qword ptr [rip + __imp_CreateFileA]
     cmp  rax, -1
-    je   done                         # 打不开就安静退出
+    je   err_open
     mov  qword ptr [rip + hfile], rax
 
     mov  rcx, rax
     lea  rdx, [rip + sizebuf]
     call qword ptr [rip + __imp_GetFileSizeEx]
     mov  rsi, qword ptr [rip + sizebuf]   # 文件长度
+    mov  qword ptr [rip + g_size], rsi
 
     # 分配并读入
     xor  ecx, ecx
@@ -213,9 +249,9 @@ _start:
 
     # 校验
     cmp  dword ptr [rbx], 0x50444142
-    jne  done
+    jne  err_fmt
     cmp  word ptr [rbx + 4], 2
-    jne  done
+    jne  err_fmt
     movzx eax, word ptr [rbx + 6]
     mov  dword ptr [rip + g_w], eax
     movzx eax, word ptr [rbx + 8]
@@ -226,6 +262,28 @@ _start:
     imul ecx, dword ptr [rip + g_h]
     mov  dword ptr [rip + g_fsz], ecx
 
+    cmp  dword ptr [rip + g_w], 0
+    je   err_fmt
+    cmp  dword ptr [rip + g_h], 0
+    je   err_fmt
+    cmp  dword ptr [rip + g_count], 0
+    je   err_fmt
+
+    mov  eax, dword ptr [rip + g_fsz]
+    mov  ecx, eax
+    mov  eax, dword ptr [rip + g_count]
+    imul rcx, rax
+    add  rcx, 14
+    mov  qword ptr [rip + g_expect], rcx
+    cmp  rcx, qword ptr [rip + g_size]
+    jne  err_size
+
+    mov  eax, dword ptr [rip + g_fsz]
+    mov  rcx, rax
+    imul rcx, rcx, 20
+    cmp  rcx, 262144
+    ja   err_buf
+
     call build_lut
 
 
@@ -233,7 +291,7 @@ _start:
     mov  eax, dword ptr [rip + g_start]
     cmp  eax, dword ptr [rip + g_count]
     jb   7f
-    xor  eax, eax
+    jmp  err_start
 7:  mov  dword ptr [rip + g_start], eax
     mov  dword ptr [rip + g_cur], eax
     add  eax, dword ptr [rip + g_limit]
@@ -332,6 +390,98 @@ finish:
 done:
     xor  ecx, ecx
     call qword ptr [rip + __imp_ExitProcess]
+
+err_open:
+    lea  rcx, [rip + s_err_open]
+    mov  edx, s_err_open_len
+    call err_str
+    jmp  err_exit1
+err_fmt:
+    lea  rcx, [rip + s_err_fmt]
+    mov  edx, s_err_fmt_len
+    call err_str
+    jmp  err_exit1
+err_size:
+    lea  rcx, [rip + s_err_size_pre]
+    mov  edx, s_err_size_pre_len
+    call err_str
+    mov  rcx, qword ptr [rip + g_expect]
+    call err_num
+    lea  rcx, [rip + s_err_size_mid]
+    mov  edx, s_err_size_mid_len
+    call err_str
+    mov  rcx, qword ptr [rip + g_size]
+    call err_num
+    lea  rcx, [rip + s_err_nl]
+    mov  edx, s_err_nl_len
+    call err_str
+    jmp  err_exit1
+err_fps:
+    lea  rcx, [rip + s_err_fps]
+    mov  edx, s_err_fps_len
+    call err_str
+    jmp  err_exit1
+err_start:
+    lea  rcx, [rip + s_err_start_pre]
+    mov  edx, s_err_start_pre_len
+    call err_str
+    mov  ecx, dword ptr [rip + g_start]
+    call err_num
+    lea  rcx, [rip + s_err_start_mid]
+    mov  edx, s_err_start_mid_len
+    call err_str
+    mov  ecx, dword ptr [rip + g_count]
+    call err_num
+    lea  rcx, [rip + s_err_start_post]
+    mov  edx, s_err_start_post_len
+    call err_str
+    jmp  err_exit1
+err_buf:
+    lea  rcx, [rip + s_err_buf]
+    mov  edx, s_err_buf_len
+    call err_str
+err_exit1:
+    mov  ecx, 1
+    call qword ptr [rip + __imp_ExitProcess]
+
+err_str:                            # rcx=串 rdx=长度 -> stderr
+    push rbp
+    mov  rbp, rsp
+    sub  rsp, 0x60
+    mov  qword ptr [rbp - 8], rcx
+    mov  qword ptr [rbp - 16], rdx
+    mov  ecx, -12
+    call qword ptr [rip + __imp_GetStdHandle]
+    mov  rcx, rax
+    mov  rdx, qword ptr [rbp - 8]
+    mov  r8, qword ptr [rbp - 16]
+    lea  r9, [rbp - 40]
+    mov  qword ptr [rsp + 0x20], 0
+    call qword ptr [rip + __imp_WriteFile]
+    leave
+    ret
+
+err_num:                            # rcx=无符号数 -> stderr
+    push rbp
+    mov  rbp, rsp
+    sub  rsp, 0x40
+    lea  r8, [rip + numbuf + 48]
+    mov  rax, rcx
+    mov  r9, 10
+1:  xor  edx, edx
+    div  r9
+    add  dl, '0'
+    dec  r8
+    mov  byte ptr [r8], dl
+    test rax, rax
+    jnz  1b
+    lea  rax, [rip + numbuf + 48]
+    mov  rdx, rax
+    sub  rdx, r8
+    mov  rcx, r8
+    call err_str
+    leave
+    ret
 
 # ---------------------------------------------------------------- 渲染
 render_frame:

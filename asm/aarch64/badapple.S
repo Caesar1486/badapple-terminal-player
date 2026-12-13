@@ -39,6 +39,20 @@ s_err_open_len = . - s_err_open
 s_err_fmt:
     .ascii "帧数据格式不对（需要 BADP v2）\n"
 s_err_fmt_len = . - s_err_fmt
+s_err_size_pre:  .ascii "帧文件长度不符：期望 "
+s_err_size_pre_len = . - s_err_size_pre
+s_err_size_mid:  .ascii "，实际 "
+s_err_size_mid_len = . - s_err_size_mid
+s_err_nl:  .ascii "\n"
+s_err_nl_len = . - s_err_nl
+s_err_fps: .ascii "fps 只能是 30、60 或 0\n"
+s_err_fps_len = . - s_err_fps
+s_err_start_pre: .ascii "起始帧超出总帧数："
+s_err_start_pre_len = . - s_err_start_pre
+s_err_start_mid: .ascii "，共 "
+s_err_start_mid_len = . - s_err_start_mid
+s_err_start_post: .ascii " 帧\n"
+s_err_start_post_len = . - s_err_start_post
 s_usage:
     .ascii "用法: ./badapple_asm [--fps N] [--start F] [--limit N] [--plain] [--file 路径]\n"
 s_usage_len = . - s_usage
@@ -135,6 +149,9 @@ g_h:      .skip 4
 g_count:  .skip 4
 g_fsz:    .skip 4
 g_base:   .skip 8
+.balign 8
+g_size:   .skip 8
+g_expect: .skip 8
 g_interval: .skip 8
 g_t0:     .skip 8
 g_pcm_base: .skip 8
@@ -282,7 +299,15 @@ parse_done:
     cmp  x9, #1
     b.ne 8f
     bl   show_menu
-8:
+8:  adrp x0, g_fps
+    ldr  w0, [x0, :lo12:g_fps]
+    cbz  w0, 81f
+    cmp  w0, #30
+    b.eq 81f
+    cmp  w0, #60
+    b.eq 81f
+    b    err_fps
+81:
     adrp x3, g_file_set
     add  x3, x3, :lo12:g_file_set
     ldr  w3, [x3]
@@ -320,6 +345,9 @@ parse_done:
     adrp x1, statbuf
     add  x1, x1, :lo12:statbuf
     ldr  x1, [x1, #48]           // st_size
+    adrp x0, g_size
+    add  x0, x0, :lo12:g_size
+    str  x1, [x0]
 
     mov  x0, #0
     mov  x2, #PROT_READ
@@ -367,6 +395,29 @@ parse_done:
     add  x1, x1, :lo12:g_fsz
     str  w2, [x1]
 
+    adrp x0, g_w
+    ldr  w0, [x0, :lo12:g_w]
+    cbz  w0, err_fmt
+    adrp x0, g_h
+    ldr  w0, [x0, :lo12:g_h]
+    cbz  w0, err_fmt
+    adrp x0, g_count
+    ldr  w0, [x0, :lo12:g_count]
+    cbz  w0, err_fmt
+
+    adrp x0, g_fsz
+    ldr  w0, [x0, :lo12:g_fsz]
+    adrp x1, g_count
+    ldr  w1, [x1, :lo12:g_count]
+    mul  x1, x0, x1
+    add  x1, x1, #14
+    adrp x2, g_expect
+    str  x1, [x2, :lo12:g_expect]
+    adrp x2, g_size
+    ldr  x2, [x2, :lo12:g_size]
+    cmp  x1, x2
+    b.ne err_size
+
     bl   build_lut
     bl   setup_viewport
 
@@ -380,7 +431,7 @@ parse_done:
     ldr  w3, [x2]
     cmp  w1, w3
     b.lo 1f
-    mov  w1, #0
+    b    err_start
 1:  str  w1, [x0]
     adrp x2, g_cur
     add  x2, x2, :lo12:g_cur
@@ -1429,6 +1480,81 @@ err_fmt:
     mov  x8, #SYS_write
     svc  #0
     b    exit1
+err_size:
+    adrp x1, s_err_size_pre
+    add  x1, x1, :lo12:s_err_size_pre
+    mov  x2, #s_err_size_pre_len
+    bl   wr_str
+    adrp x0, g_expect
+    ldr  x0, [x0, :lo12:g_expect]
+    bl   pr_u64
+    adrp x1, s_err_size_mid
+    add  x1, x1, :lo12:s_err_size_mid
+    mov  x2, #s_err_size_mid_len
+    bl   wr_str
+    adrp x0, g_size
+    ldr  x0, [x0, :lo12:g_size]
+    bl   pr_u64
+    adrp x1, s_err_nl
+    add  x1, x1, :lo12:s_err_nl
+    mov  x2, #s_err_nl_len
+    bl   wr_str
+    b    exit1
+err_fps:
+    adrp x1, s_err_fps
+    add  x1, x1, :lo12:s_err_fps
+    mov  x2, #s_err_fps_len
+    bl   wr_str
+    b    exit1
+err_start:
+    adrp x1, s_err_start_pre
+    add  x1, x1, :lo12:s_err_start_pre
+    mov  x2, #s_err_start_pre_len
+    bl   wr_str
+    adrp x0, g_start
+    ldr  w0, [x0, :lo12:g_start]
+    bl   pr_u64
+    adrp x1, s_err_start_mid
+    add  x1, x1, :lo12:s_err_start_mid
+    mov  x2, #s_err_start_mid_len
+    bl   wr_str
+    adrp x0, g_count
+    ldr  w0, [x0, :lo12:g_count]
+    bl   pr_u64
+    adrp x1, s_err_start_post
+    add  x1, x1, :lo12:s_err_start_post
+    mov  x2, #s_err_start_post_len
+    bl   wr_str
+    b    exit1
+
+wr_str:
+    mov  x0, #1
+    mov  x8, #SYS_write
+    svc  #0
+    ret
+
+pr_u64:
+    stp  x29, x30, [sp, #-32]!
+    mov  x29, sp
+    adrp x9, scratch
+    add  x9, x9, :lo12:scratch
+    add  x9, x9, #40
+    mov  x10, #10
+1:  udiv x11, x0, x10
+    msub x12, x11, x10, x0
+    add  x12, x12, #'0'
+    sub  x9, x9, #1
+    strb w12, [x9]
+    mov  x0, x11
+    cbnz x0, 1b
+    adrp x1, scratch
+    add  x1, x1, :lo12:scratch
+    add  x1, x1, #40
+    sub  x2, x1, x9
+    mov  x1, x9
+    bl   wr_str
+    ldp  x29, x30, [sp], #32
+    ret
 usage:
     mov  x0, #1
     adrp x1, s_usage
