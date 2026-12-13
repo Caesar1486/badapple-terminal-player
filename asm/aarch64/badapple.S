@@ -67,7 +67,24 @@ def_frames60: .asciz "data/frames60.bin"
 
     .section .rodata
 glyph_lut:
-    .ascii "         .................,,,,,,,,,,,,,,,,,:::::::::::::::::;;;;;;;;;;;;;;;;;-----------------=================+++++++++++++++++*****************oooooooooooooooooxxxxxxxxxxxxxxxxxXXXXXXXXXXXXXXXXX#################%%%%%%%%%%%%%%%%%&&&&&&&&&&&&&&&&&@@@@@@@@@"
+    .byte 32,32,32,46,46,46,46,39,39,39,39,96,96,96,96,96
+    .byte 94,94,94,94,34,34,34,34,44,44,44,44,44,58,58,58
+    .byte 58,59,59,59,59,73,73,73,73,73,108,108,108,108,33,33
+    .byte 33,33,105,105,105,105,105,126,126,126,126,43,43,43,43,95
+    .byte 95,95,95,45,45,45,45,45,63,63,63,63,93,93,93,93
+    .byte 91,91,91,91,91,125,125,125,125,123,123,123,123,49,49,49
+    .byte 49,49,41,41,41,41,40,40,40,40,124,124,124,124,124,92
+    .byte 92,92,92,47,47,47,47,116,116,116,116,116,102,102,102,102
+    .byte 106,106,106,106,114,114,114,114,114,120,120,120,120,110,110,110
+    .byte 110,117,117,117,117,117,118,118,118,118,99,99,99,99,122,122
+    .byte 122,122,122,88,88,88,88,89,89,89,89,85,85,85,85,85
+    .byte 74,74,74,74,67,67,67,67,76,76,76,76,76,81,81,81
+    .byte 81,48,48,48,48,79,79,79,79,90,90,90,90,90,109,109
+    .byte 109,109,119,119,119,119,113,113,113,113,113,112,112,112,112,100
+    .byte 100,100,100,98,98,98,98,98,107,107,107,107,104,104,104,104
+    .byte 97,97,97,97,97,111,111,111,111,42,42,42,42,35,35,35
+color_lut:
+    .byte 59,10,10, 122,31,31, 181,70,46, 217,130,74, 232,176,106, 242,217,168, 251,243,226
 esc_fg:
     .ascii "\033[38;2;251;243;226m"
 s_splash: .ascii "\x1b[2J\x1b[H\x1b[38;2;244;223;182m  BAD APPLE!!\x1b[0m  terminal player\n\n  6572 frames   80x30   3:39\n  ------------------------------------\n  starting\n"
@@ -78,9 +95,9 @@ s_title: .ascii "\x1b[38;2;251;243;226mBAD APPLE!!\x1b[0m\n终端字符播放器
 s_title_len = . - s_title
 s_mark:  .ascii "> "
 s_blank: .ascii "  "
-s_o1: .ascii "1) 30 fps  16 级符文\n"
+s_o1: .ascii "1) 30 fps  60 级符文\n"
 s_o1_len = . - s_o1
-s_o2: .ascii "2) 60 fps  16 级符文\n"
+s_o2: .ascii "2) 60 fps  60 级符文\n"
 s_o2_len = . - s_o2
 s_o3: .ascii "3) 退出\n"
 s_o3_len = . - s_o3
@@ -564,20 +581,8 @@ render_frame:
     ldr  w0, [x0]
     cbnz w0, rf_plain_start
 
-    // 整帧只设一次暖白色，字符本身负责明暗
-    adrp x0, esc_fg
-    add  x0, x0, :lo12:esc_fg
-    ldr  x1, [x0]
-    str  x1, [x20]
-    ldr  x1, [x0, #8]
-    str  x1, [x20, #8]
-    ldrb w1, [x0, #16]
-    strb w1, [x20, #16]
-    ldrb w1, [x0, #17]
-    strb w1, [x20, #17]
-    ldrb w1, [x0, #18]
-    strb w1, [x20, #18]
-    add  x20, x20, #19
+    // 暖色按亮度分 7 档，只有变色时才发一次转义
+    mov  w21, #-1                // 上次颜色档
     mov  w22, #0
     b    rf_row_loop
 
@@ -675,6 +680,44 @@ rf_sample_one:
     ldrb w24, [x19, w1, uxtw]
 
 rf_emit_glyph:
+    adrp x0, g_plain
+    add  x0, x0, :lo12:g_plain
+    ldr  w0, [x0]
+    cbnz w0, rf_write_glyph
+
+    // 亮度分 7 档暖色，换档才发一次颜色
+    mov  w1, #7
+    mul  w1, w24, w1
+    lsr  w1, w1, #8
+    cmp  w1, w21
+    b.eq rf_write_glyph
+    mov  w21, w1
+    adrp x0, esc_col
+    add  x0, x0, :lo12:esc_col
+    ldr  x2, [x0]
+    str  x2, [x20]
+    add  x20, x20, #7
+    adrp x2, color_lut
+    add  x2, x2, :lo12:color_lut
+    add  w3, w1, w1, lsl #1
+    add  x2, x2, w3, uxtw
+    ldrb w0, [x2]
+    bl   emit_u32
+    mov  w0, #';'
+    strb w0, [x20]
+    add  x20, x20, #1
+    ldrb w0, [x2, #1]
+    bl   emit_u32
+    mov  w0, #';'
+    strb w0, [x20]
+    add  x20, x20, #1
+    ldrb w0, [x2, #2]
+    bl   emit_u32
+    mov  w0, #'m'
+    strb w0, [x20]
+    add  x20, x20, #1
+
+rf_write_glyph:
     adrp x0, glyph_lut
     add  x0, x0, :lo12:glyph_lut
     ldrb w0, [x0, w24, uxtw]

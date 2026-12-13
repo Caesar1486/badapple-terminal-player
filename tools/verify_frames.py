@@ -35,7 +35,7 @@ def frame_lines(data, w, h, i, style="ascii"):
     base = HEADER + i * w * h
     out = []
     if style == "rune":
-        ramp = " .,:;-=+*oxX#%&@"
+        ramp = " .'`^\",:;Il!i~+_-?][}{1)(|\\/tfjrxnuvczXYUJCLQ0OZmwqpdbkhao*#"
         for y in range(h):
             row = data[base + y * w: base + (y + 1) * w]
             out.append("".join(ramp[(v * (len(ramp) - 1) + 127) // 255]
