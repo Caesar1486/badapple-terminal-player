@@ -114,6 +114,16 @@ bash tools/build_tools.sh windows    # → build/tools/win64/（需要 x86_64-w6
 
 三个平台的三件套是同名的 `frames60`、`frames_pack`、`frames_check`，参数一致，输出也一致。
 
+`frames_check <输出.txt> <帧文件> <起始帧> <帧数>` 逐字符比对播放器 `--plain` 文本与帧数据（行尾空格忽略），
+一旦不一致就把位置报出来，不用再自己二分：
+
+```
+FAIL frame=503 row=10 col=10 expect=' ' got='#'
+FAIL frame=500 row=20 len exp=80 got=0
+```
+
+文件打不开、头不对、参数不够时也会直说，例如 `FAIL cannot open text file`、`FAIL frames header is not BADP`。
+
 ## 自检
 
 ```bash

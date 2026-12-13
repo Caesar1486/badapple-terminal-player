@@ -80,6 +80,9 @@ jobs:
           build/tools/win64/frames_check.exe out.txt data/frames.bin 500 61
       - name: frames_check 负例
         run: |
-          if build/tools/win64/frames_check.exe out.txt data/frames.bin 0 61; then
-            echo "负例没拦住"; exit 1
-          fi
+          set +e
+          build/tools/win64/frames_check.exe out.txt data/frames.bin 0 61 > nc.txt 2>&1
+          rc=$?
+          cat nc.txt
+          if [ $rc -eq 0 ]; then echo "负例没拦住"; exit 1; fi
+          grep -q "FAIL frame=" nc.txt || { echo "报错没带帧号行号"; exit 1; }

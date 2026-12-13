@@ -38,8 +38,13 @@ if bash tools/build_tools.sh android >/dev/null 2>&1; then
       && cmp -s "$t" data/frames60.bin && ok "aarch64 frames60 逐字节一致" || bad "aarch64 frames60"
     t2=$(mktemp); "$q" "$a/frames_check" build/plain_500.txt data/frames.bin 500 61 >/dev/null 2>&1 \
       && ok "aarch64 frames_check 正例" || bad "aarch64 frames_check 正例"
-    "$q" "$a/frames_check" build/plain_500.txt data/frames.bin 0 61 >/dev/null 2>&1 \
-      && bad "aarch64 frames_check 负例未拦住" || ok "aarch64 frames_check 负例"
+    e=$("$q" "$a/frames_check" build/plain_500.txt data/frames.bin 0 61 2>&1)
+    rc=$?
+    if [ $rc -ne 0 ] && printf '%s' "$e" | grep -q 'FAIL frame='; then
+      ok "aarch64 frames_check 负例（带帧号行号）"
+    else
+      bad "aarch64 frames_check 负例未拦住或没带位置"
+    fi
     rm -f "$t" "$t2"
   else
     skp "没有 qemu-aarch64-static，aarch64 工具未实跑"
@@ -60,6 +65,12 @@ fi
 echo "== Linux x86_64 =="
 if bash tools/build_asm.sh linux >/dev/null 2>&1; then
   ok "构建 build/badapple_asm"
+  e=$(./build/frames_check build/plain_500.txt data/frames.bin 0 61 2>&1); rc=$?
+  if [ $rc -ne 0 ] && printf '%s' "$e" | grep -q 'FAIL frame='; then
+    ok "x86_64 frames_check 负例（带帧号行号）"
+  else
+    bad "x86_64 frames_check 负例未拦住或没带位置"
+  fi
   for fps in 30 60; do
     ff=data/frames.bin; [ "$fps" = 60 ] && ff=data/frames60.bin
     o=$(mktemp); ./build/badapple_asm --file "$ff" --plain --no-audio --fps "$fps" \
@@ -98,7 +109,13 @@ if [ -n "$ndk" ] && ANDROID_NDK="$ndk" bash tools/build_asm.sh android >/dev/nul
     ok "构建 build/badapple_arm64_static"
     qemu=${QEMU_AARCH64:-$(command -v qemu-aarch64-static || true)}
     if [ -n "$qemu" ]; then
-      for fps in 30 60; do
+      e=$(./build/frames_check build/plain_500.txt data/frames.bin 0 61 2>&1); rc=$?
+  if [ $rc -ne 0 ] && printf '%s' "$e" | grep -q 'FAIL frame='; then
+    ok "x86_64 frames_check 负例（带帧号行号）"
+  else
+    bad "x86_64 frames_check 负例未拦住或没带位置"
+  fi
+  for fps in 30 60; do
         ff=data/frames.bin; [ "$fps" = 60 ] && ff=data/frames60.bin
         o=$(mktemp); "$qemu" build/badapple_arm64_static --file "$ff" --plain --no-audio --fps "$fps" \
           --start 500 --limit 61 >"$o" 2>/dev/null

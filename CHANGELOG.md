@@ -3,6 +3,13 @@
 本项目遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 规范，
 版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [0.3.4] - 2026-12-13
+
+### Changed
+- `frames_check` 比对失败时打印位置：`FAIL frame=503 row=10 col=10 expect=' ' got='#'`，行宽不符打印 `FAIL frame=500 row=20 len exp=80 got=0`。三个平台输出一致。
+- `frames_check` 打不开文件、帧头不是 BADP、参数不够时分别给出对应提示，不再统一回一句 FAIL。
+- `tools/selftest.sh` 与 CI 的负例改为校验报错里带 `FAIL frame=`；本机自检 PASS 12 / FAIL 0 / SKIP 2。
+
 ## [0.3.3] - 2026-12-13
 
 ### Changed

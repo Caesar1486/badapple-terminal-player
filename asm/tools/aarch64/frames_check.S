@@ -1,13 +1,15 @@
 // frames_check — 播放器 --plain 文本 与 BADP 帧逐字符对照，行尾空格忽略（aarch64）
 // 用法: frames_check <输出.txt> <帧文件> <起始帧> <帧数>
+//   不一致时打印帧序号、行号、列号和这两个字符
 //   寄存器: x12 帧基址 x13 文本游标 x14 宽 x15 高 x16 每帧字节
-//           x17 y  x18 期望行宽  x19 起始帧 x20 帧数 x21 实际行宽
+//           x17 行号 x18 期望行宽 x19 起始帧 x20 剩余帧数 x21 实际行宽
+//           x22 当前帧偏移
     .text
     .globl _start
 _start:
     ldr  x0, [sp]
     cmp  x0, #5
-    b.lt Lfail
+    b.lt Lfail_args
     ldr  x28, [sp, #16]
     ldr  x29, [sp, #24]
     ldr  x0,  [sp, #32]
@@ -16,15 +18,20 @@ _start:
     ldr  x0,  [sp, #40]
     bl   atoi
     mov  x20, x0
+    mov  x22, #0
 
     mov  x1, x28
     adrp x2, txtbuf
     add  x2, x2, :lo12:txtbuf
     bl   slurp
+    cmp  x0, #0
+    b.lt Lfail_text
     mov  x1, x29
     adrp x2, frbuf
     add  x2, x2, :lo12:frbuf
     bl   slurp
+    cmp  x0, #0
+    b.lt Lfail_frames
 
     adrp x12, frbuf
     add  x12, x12, :lo12:frbuf
@@ -33,7 +40,7 @@ _start:
     ldr  w0, [x0]
     ldr  w1, [x12]
     cmp  w1, w0
-    b.ne Lfail
+    b.ne Lfail_head
     ldrh w14, [x12, #6]
     ldrh w15, [x12, #8]
     mul  w16, w14, w15
@@ -98,7 +105,7 @@ Latrim:
     b    Latrim
 Laready:
     cmp  x7, x18
-    b.ne Lfail
+    b.ne Lfail_len
     mov  x8, #0
 Lcmp:
     cmp  x8, x18
@@ -106,7 +113,7 @@ Lcmp:
     ldrb w9, [x1, x8]
     ldrb w10, [x6, x8]
     cmp  w9, w10
-    b.ne Lfail
+    b.ne Lfail_char
     add  x8, x8, #1
     b    Lcmp
 Lcmp_ok:
@@ -119,31 +126,163 @@ Lno_advance:
     b    Lrow
 Lframe_end:
     add  x12, x12, x16
+    add  x22, x22, #1
     sub  x20, x20, #1
     b    Lframe
 
 Ldone:
     adrp x1, msg_ok
     add  x1, x1, :lo12:msg_ok
-    mov  x2, #3
-    mov  x0, #1
-    mov  x8, #64
-    svc  #0
+    mov  x2, #msg_ok_len
+    bl   Lwr
     mov  x0, #0
     mov  x8, #93
     svc  #0
-Lfail:
-    adrp x1, msg_bad
-    add  x1, x1, :lo12:msg_bad
-    mov  x2, #5
-    mov  x0, #1
-    mov  x8, #64
-    svc  #0
+
+// 行宽不符：x18 期望 x21 实际 x17 行号
+Lfail_len:
+    adrp x1, s_frame
+    add  x1, x1, :lo12:s_frame
+    mov  x2, #s_frame_len
+    bl   Lwr
+    add  x0, x19, x22
+    bl   Prdec
+    adrp x1, s_row
+    add  x1, x1, :lo12:s_row
+    mov  x2, #s_row_len
+    bl   Lwr
+    mov  x0, x17
+    bl   Prdec
+    adrp x1, s_len_exp
+    add  x1, x1, :lo12:s_len_exp
+    mov  x2, #s_len_exp_len
+    bl   Lwr
+    mov  x0, x18
+    bl   Prdec
+    adrp x1, s_len_got
+    add  x1, x1, :lo12:s_len_got
+    mov  x2, #s_len_got_len
+    bl   Lwr
+    mov  x0, x21
+    bl   Prdec
+    b    Lfail_nl
+
+// 字符不符：x1 期望行 x6 实际行 x8 列
+Lfail_char:
+    mov  x23, x1
+    mov  x24, x6
+    mov  x25, x8
+    adrp x1, s_frame
+    add  x1, x1, :lo12:s_frame
+    mov  x2, #s_frame_len
+    bl   Lwr
+    add  x0, x19, x22
+    bl   Prdec
+    adrp x1, s_row
+    add  x1, x1, :lo12:s_row
+    mov  x2, #s_row_len
+    bl   Lwr
+    mov  x0, x17
+    bl   Prdec
+    adrp x1, s_col
+    add  x1, x1, :lo12:s_col
+    mov  x2, #s_col_len
+    bl   Lwr
+    mov  x0, x25
+    bl   Prdec
+    adrp x1, s_exp
+    add  x1, x1, :lo12:s_exp
+    mov  x2, #s_exp_len
+    bl   Lwr
+    ldrb w0, [x23, x25]
+    bl   Prchr
+    adrp x1, s_got
+    add  x1, x1, :lo12:s_got
+    mov  x2, #s_got_len
+    bl   Lwr
+    ldrb w0, [x24, x25]
+    bl   Prchr
+
+Lfail_nl:
+    adrp x1, msg_nl
+    add  x1, x1, :lo12:msg_nl
+    mov  x2, #msg_nl_len
+    bl   Lwr
     mov  x0, #1
     mov  x8, #93
     svc  #0
 
-// x1=路径 x2=目标缓冲
+Lfail_args:
+    adrp x1, msg_args
+    add  x1, x1, :lo12:msg_args
+    mov  x2, #msg_args_len
+    b    Lfail_msg
+Lfail_text:
+    adrp x1, msg_io
+    add  x1, x1, :lo12:msg_io
+    mov  x2, #msg_io_len
+    b    Lfail_msg
+Lfail_frames:
+    adrp x1, msg_fr
+    add  x1, x1, :lo12:msg_fr
+    mov  x2, #msg_fr_len
+    b    Lfail_msg
+Lfail_head:
+    adrp x1, msg_head
+    add  x1, x1, :lo12:msg_head
+    mov  x2, #msg_head_len
+Lfail_msg:
+    bl   Lwr
+    mov  x0, #1
+    mov  x8, #93
+    svc  #0
+
+// x1 缓冲 x2 长度
+Lwr:
+    mov  x0, #1
+    mov  x8, #64
+    svc  #0
+    ret
+
+// x0 无符号十进制
+Prdec:
+    adrp x1, dbuf
+    add  x1, x1, :lo12:dbuf
+    add  x1, x1, #31
+    mov  x9, x0
+    mov  x10, #10
+    cbz  x9, Lpd_zero
+    mov  x11, #0
+Lpd_loop:
+    udiv x12, x9, x10
+    msub x13, x12, x10, x9
+    add  x13, x13, #'0'
+    sub  x1, x1, #1
+    strb w13, [x1]
+    add  x11, x11, #1
+    mov  x9, x12
+    cbnz x9, Lpd_loop
+    mov  x2, x11
+    b    Lwr
+Lpd_zero:
+    sub  x1, x1, #1
+    mov  w13, #'0'
+    strb w13, [x1]
+    mov  x2, #1
+    b    Lwr
+
+// w0 字符，打成 'c'
+Prchr:
+    adrp x1, cbuf
+    add  x1, x1, :lo12:cbuf
+    mov  w9, #39
+    strb w9, [x1]
+    strb w0, [x1, #1]
+    strb w9, [x1, #2]
+    mov  x2, #3
+    b    Lwr
+
+// x1=路径 x2=目标缓冲，返回 x0 0 成功 -1 失败
 slurp:
     mov  x11, x2
     mov  x0, #-100
@@ -152,7 +291,7 @@ slurp:
     mov  x8, #56
     svc  #0
     cmp  x0, #0
-    b.lt Lfail
+    b.lt Lslurp_fail
     mov  x10, x0
     mov  x9, #0
 Lsloop:
@@ -170,6 +309,10 @@ Lsdone:
     mov  x0, x10
     mov  x8, #57
     svc  #0
+    mov  x0, #0
+    ret
+Lslurp_fail:
+    mov  x0, #-1
     ret
 
 atoi:
@@ -191,12 +334,38 @@ Laret:
     ret
 
     .section .rodata
-magic:  .word 0x50444142
-chars:  .ascii " .*#"
-msg_ok: .ascii "OK\n"
-msg_bad:.ascii "FAIL\n"
+magic:      .word 0x50444142
+chars:      .ascii " .*#"
+msg_ok:     .ascii "OK\n"
+.set msg_ok_len, . - msg_ok
+msg_nl:     .ascii "\n"
+.set msg_nl_len, . - msg_nl
+msg_args:   .ascii "FAIL usage: frames_check <out.txt> <frames.bin> <start> <count>\n"
+.set msg_args_len, . - msg_args
+msg_io:     .ascii "FAIL cannot open text file\n"
+.set msg_io_len, . - msg_io
+msg_fr:     .ascii "FAIL cannot open frames file\n"
+.set msg_fr_len, . - msg_fr
+msg_head:   .ascii "FAIL frames header is not BADP\n"
+.set msg_head_len, . - msg_head
+s_frame:    .ascii "FAIL frame="
+.set s_frame_len, . - s_frame
+s_row:      .ascii " row="
+.set s_row_len, . - s_row
+s_col:      .ascii " col="
+.set s_col_len, . - s_col
+s_exp:      .ascii " expect="
+.set s_exp_len, . - s_exp
+s_got:      .ascii " got="
+.set s_got_len, . - s_got
+s_len_exp:  .ascii " len exp="
+.set s_len_exp_len, . - s_len_exp
+s_len_got:  .ascii " got="
+.set s_len_got_len, . - s_len_got
     .bss
     .balign 4096
 txtbuf: .skip 41943040
 frbuf:  .skip 20971520
 ebuf:   .skip 4096
+dbuf:   .skip 64
+cbuf:   .skip 8
