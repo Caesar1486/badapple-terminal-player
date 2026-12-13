@@ -73,6 +73,12 @@ jobs:
           echo "frames_pack 与 data/frames.bin 一致"
       - name: 编译 Windows 播放器
         run: MINGW_LIB=/mingw64/x86_64-w64-mingw32/lib bash tools/build_asm.sh windows
+      - name: 播放器文本体检
+        run: |
+          wc -l out.txt
+          awk '{c[length]++} END{for(k in c) print k, c[k]}' out.txt | sort -n | head -5
+          head -1 out.txt | cat -A | cut -c1-90
+          sed -n '61p' out.txt | cat -A | cut -c1-90
       - name: frames_check 正例
         run: |
           set -e
