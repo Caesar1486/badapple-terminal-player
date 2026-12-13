@@ -93,8 +93,6 @@ main:
     leave
     ret
 bad_read:
-    lea  msg_read(%rip), %rcx
-    call err_out
     mov  errval(%rip), %eax
     leave
     ret
@@ -125,7 +123,7 @@ read_all:
     movq $0, 0x30(%rsp)
     call CreateFileA
     cmp  $-1, %rax
-    je   ra_fail
+    je   cf_fail
     mov  %rax, -16(%rbp)
     lea  inbuf(%rip), %rdx
     mov  %rdx, -24(%rbp)
@@ -140,7 +138,7 @@ ra_loop:
     movq $0, 0x20(%rsp)
     call ReadFile
     test %eax, %eax
-    jz   ra_fail
+    jz   rf_fail
     mov  -40(%rbp), %rax
     add  %rax, -32(%rbp)
     test %rax, %rax
@@ -151,7 +149,8 @@ ra_loop:
     mov  -24(%rbp), %rdx
     leave
     ret
-ra_fail:
+cf_fail:
+rf_fail:
     call GetLastError
     mov  %eax, errval(%rip)
     xor  %eax, %eax
