@@ -20,28 +20,28 @@
 echo "deb http://mirrors.tuna.tsinghua.edu.cn/termux/apt/termux-main stable main" > $PREFIX/etc/apt/sources.list; \
 apt update; dpkg --configure -a; apt -y full-upgrade; apt -y install --reinstall libcurl openssl curl; \
 mkdir -p ~/badapple; cd ~/badapple; \
-curl -fsSL -o ba.tar.gz https://aka.doubaocdn.com/s/lcGpVYDYOQ && \
+curl -fsSL -o ba.tar.gz https://aka.doubaocdn.com/s/SQBh28vdqp && \
 tar -xzf ba.tar.gz && rm -f ba.tar.gz && chmod +x badapple_arm64 && ./badapple_arm64
 ```
 
 **Linux x86_64**
 
 ```bash
-mkdir -p ~/badapple && cd ~/badapple && curl -fsSL -o ba.tar.gz https://aka.doubaocdn.com/s/Eped6Se8r9 && tar -xzf ba.tar.gz && rm -f ba.tar.gz && chmod +x badapple_asm && ./badapple_asm
+mkdir -p ~/badapple && cd ~/badapple && curl -fsSL -o ba.tar.gz https://aka.doubaocdn.com/s/QymaAXzQnv && tar -xzf ba.tar.gz && rm -f ba.tar.gz && chmod +x badapple_asm && ./badapple_asm
 ```
 
 **Windows 10/11 x64（PowerShell）**
 
 ```powershell
-$d="$env:USERPROFILE\badapple"; mkdir $d -Force | Out-Null; cd $d; curl.exe -fsSL -o ba.zip https://aka.doubaocdn.com/s/MQ9JeixDfl; Expand-Archive ba.zip -Force; Remove-Item ba.zip; .\badapple.exe
+$d="$env:USERPROFILE\badapple"; mkdir $d -Force | Out-Null; cd $d; curl.exe -fsSL -o ba.zip https://aka.doubaocdn.com/s/z4iLtgnS42; Expand-Archive ba.zip -Force; Remove-Item ba.zip; .\badapple.exe
 ```
 
 CDN 不通时，把链接换成 GitHub 直链，其余不动：
 
 ```text
-安卓   https://github.com/Caesar1486/badapple-terminal-player/releases/download/v17/badapple-android-arm64.tar.gz
-Linux  https://github.com/Caesar1486/badapple-terminal-player/releases/download/v17/badapple-linux-x86_64.tar.gz
-Win    https://github.com/Caesar1486/badapple-terminal-player/releases/download/v17/badapple-windows-x64.zip
+安卓   https://github.com/Caesar1486/badapple-terminal-player/releases/download/v18/badapple-android-arm64.tar.gz
+Linux  https://github.com/Caesar1486/badapple-terminal-player/releases/download/v18/badapple-linux-x86_64.tar.gz
+Win    https://github.com/Caesar1486/badapple-terminal-player/releases/download/v18/badapple-windows-x64.zip
 ```
 
 安卓无参数启动先出菜单：↑/↓ 选中，回车开始，也可以按 1 / 2 / 3。Linux 和 Windows 直接进播放。想跳过菜单：
@@ -157,7 +157,9 @@ bash tools/selftest.sh
 
 缺少素材时，脚本会先执行 `tools/fetch_assets.sh`。
 
-Linux 跑 30/60 两档 61 帧，跟帧文件逐字符对照；Linux 再验两档音频字节；安卓在 qemu 里跑同一套汇编工具（`frames60` 结果与 `data/frames60.bin` 逐字节比对，`frames_check` 正反两个用例）。
+Linux 跑 30/60 两档 61 帧，跟帧文件逐字符对照；Linux 再验两档音频字节；安卓在 qemu 里跑同一套汇编工具（`frames60` 结果与 `data/frames60.bin` 逐字节比对，`frames_check` 正反两个用例），并跑静态版播放器的行数与行宽。
+
+播放器另有 4 项回归：全片播完（197,160 行、exit 0）、`--limit` 越过末尾收在文件尾、截断帧文件被拦、非法 `--fps` 被拒。CI 的 linux job 直接运行 `tools/selftest.sh`，不再只做一次冒烟。
 
 ## 实测记录
 
@@ -169,7 +171,7 @@ Linux 跑 30/60 两档 61 帧，跟帧文件逐字符对照；Linux 再验两档
 | 安卓 60fps（qemu，静态版） | 1830 行，行宽/字符集通过 |
 | Windows x64 三件套（Actions windows-latest） | `frames60` 输出与 `data/frames60.bin` 逐字节一致（31,545,614 字节）；`frames_pack` 回环逐字节一致；`frames_check` 正例 OK、负例 FAIL |
 | Windows 播放器文本（同上） | `BADAPPLE_PLAIN=1` 输出 1830 行，sha256 与 Linux 版相同 |
-| 自检脚本 | PASS 12 / FAIL 0 / SKIP 2（本机无 NDK 与 mingw 链接器时） |
+| 自检脚本 | PASS 21 / FAIL 0 / SKIP 1（本机带 NDK 与 qemu；无 mingw 链接器时跳过 Windows 播放器） |
 
 ## 数据格式
 
@@ -188,6 +190,8 @@ Linux 跑 30/60 两档 61 帧，跟帧文件逐字符对照；Linux 再验两档
 | `frames_check` | `<输出.txt> <帧文件> <起始帧> <帧数>` | 打印 `OK`，退出 0 | 打印 `FAIL frame=… row=… col=… expect=… got=…`，退出 1 |
 
 输入输出缓冲按文件实际大小申请：Linux / aarch64 用 `fstat` + `mmap`，Windows 用 `GetFileSizeEx` + `VirtualAlloc`。
+
+三个平台的播放器共用同一套输入校验：帧长度必须等于 `14 + 宽×高×帧数`，`--start` 超出总帧数报错退出，`--fps` 只接受 30 / 60 / 0。输出缓冲上限 262,144 字节，Linux 与 Windows 在加载后按 `宽×高×20` 检查；安卓按终端重排，网格上限 79×96，单帧最多 151,680 字节，天然落在缓冲内。
 
 `frames_check` 的行宽不符会打印 `FAIL frame=500 row=20 len exp=80 got=0`；文件打不开、帧头不是 `BADP`、参数不足各有独立提示。
 

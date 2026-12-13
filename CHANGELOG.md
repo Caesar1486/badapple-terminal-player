@@ -3,6 +3,18 @@
 本项目遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 规范，
 版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [0.3.7] - 2026-12-14
+
+### Fixed
+- 安卓与 Windows 播放器补齐输入校验，与 x86 对齐：帧长度必须等于 `14 + 宽×高×帧数`，宽、高、帧数非 0；`--start` 超出总帧数报错退出，不再静默回绕；`--fps` 只接受 30 / 60 / 0。Windows 侧同时按 `宽×高×20` 检查 262,144 字节的输出缓冲。
+- Windows 播放器打不开文件、帧头不符时改为输出提示并以非 0 退出，不再静默退出 0。
+- `tools/selftest.sh` 去掉安卓段重复的 x86 负例，安卓静态版播放器改为断言行数与行宽（其渲染按终端重排，不做逐字符对照）。
+
+### Added
+- CI 的 linux job 直接运行 `tools/selftest.sh`，包含全片播完、`--limit` 越界、截断文件、非法 `--fps` 四项回归；linux / windows / android 三个 job 各上传对应二进制为构建产物。
+- 发行版 `v18`：三个平台二进制由同一 commit 构建，Linux 包内 `--fps 0` 全片 197,160 行、exit 0，截断文件报 `帧文件长度不符` 并退出 1。
+- README 的下载链接、一条命令与 GitHub 直链统一指向 `v18`。
+
 ## [0.3.6] - 2026-12-14
 
 ### Fixed
