@@ -5,10 +5,22 @@
 _start:
     sub  $0x28, %rsp
     call *__imp_GetCommandLineA(%rip)
-    lea  argc(%rip), %r10
-    movq $0, (%r10)
     lea  argvtab(%rip), %r11
-    mov  %rax, %rdx            # 命令行起点
+    mov  %rax, (%r11)          # argv[0] = 命令行起点（程序路径）
+    add  $8, %r11
+    movq $1, argc(%rip)        # argc 含程序名，与常规 argv 一致
+    mov  %rax, %rdx
+    cmpb $'"', (%rdx)
+    jne  skip_prog
+    inc  %rdx
+skip_qprog:
+    movzbl (%rdx), %eax
+    test %al, %al
+    jz   parse_done
+    cmp  $'"', %al
+    je   skip_sp
+    inc  %rdx
+    jmp  skip_qprog
 skip_prog:
     movzbl (%rdx), %eax
     test %al, %al
@@ -18,7 +30,6 @@ skip_prog:
     inc  %rdx
     jmp  skip_prog
 after_prog:
-    lea  argvtab(%rip), %r11
 loop_arg:
     movzbl (%rdx), %eax
     test %al, %al
@@ -198,5 +209,5 @@ eo_go:
     .bss
     .balign 8
 argc:    .skip 8
-argvtab: .skip 64
+argvtab: .skip 128
 curaddr: .skip 8

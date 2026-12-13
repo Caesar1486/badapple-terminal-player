@@ -39,7 +39,7 @@ jobs:
         with:
           msystem: MINGW64
           update: true
-          install: mingw-w64-x86_64-gcc mingw-w64-x86_64-binutils
+          install: mingw-w64-x86_64-gcc mingw-w64-x86_64-binutils diffutils
       - name: 拉素材
         run: bash tools/fetch_assets.sh
       - name: 工具链
