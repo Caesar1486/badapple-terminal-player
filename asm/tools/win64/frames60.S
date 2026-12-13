@@ -53,9 +53,12 @@ have_in:
     cmp  -24(%rbp), %rax
     jne  bad_size
     mov  %r10d, %r11d
+    cld
 copy_frame:
     mov  -28(%rbp), %ecx
+    mov  %rsi, -48(%rbp)
     rep movsb
+    mov  -48(%rbp), %rsi
     mov  -28(%rbp), %ecx
     rep movsb
     dec  %r11d
