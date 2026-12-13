@@ -73,17 +73,18 @@ jobs:
           echo "frames_pack 与 data/frames.bin 一致"
       - name: 编译 Windows 播放器
         run: MINGW_LIB=/mingw64/x86_64-w64-mingw32/lib bash tools/build_asm.sh windows
-      - name: 播放器文本体检
-        run: |
-          wc -l out.txt
-          awk '{c[length]++} END{for(k in c) print k, c[k]}' out.txt | sort -n | head -5
-          head -1 out.txt | cat -A | cut -c1-90
-          sed -n '61p' out.txt | cat -A | cut -c1-90
       - name: frames_check 正例
         run: |
           set -e
           build/badapple.exe --file data/frames.bin --plain --no-audio --fps 30 --start 500 --limit 61 > out.txt
           build/tools/win64/frames_check.exe out.txt data/frames.bin 500 61
+      - name: 播放器文本体检
+        if: always()
+        run: |
+          wc -l out.txt
+          awk '{c[length]++} END{for(k in c) print k, c[k]}' out.txt | sort -n | head -5
+          head -1 out.txt | cat -A | cut -c1-90
+          sed -n '61p' out.txt | cat -A | cut -c1-90
       - name: frames_check 负例
         run: |
           if build/tools/win64/frames_check.exe out.txt data/frames.bin 0 61; then
