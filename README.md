@@ -17,7 +17,11 @@
 换源、对齐 bootstrap、下载、解压、启动一条走完；清华不通就把开头那条 `echo` 换成北外镜像 `http://mirrors.bfsu.edu.cn/termux/apt/termux-main`。
 
 ```bash
-echo "deb http://mirrors.tuna.tsinghua.edu.cn/termux/apt/termux-main stable main" > $PREFIX/etc/apt/sources.list; apt update; apt -y full-upgrade; apt -y install --reinstall libcurl openssl curl; mkdir -p ~/badapple; cd ~/badapple; curl -fsSL -o ba.tar.gz https://aka.doubaocdn.com/s/lcGpVYDYOQ && tar -xzf ba.tar.gz && rm -f ba.tar.gz && chmod +x badapple_arm64 && ./badapple_arm64
+echo "deb http://mirrors.tuna.tsinghua.edu.cn/termux/apt/termux-main stable main" > $PREFIX/etc/apt/sources.list; \
+apt update; apt -y full-upgrade; apt -y install --reinstall libcurl openssl curl; \
+mkdir -p ~/badapple; cd ~/badapple; \
+curl -fsSL -o ba.tar.gz https://aka.doubaocdn.com/s/lcGpVYDYOQ && \
+tar -xzf ba.tar.gz && rm -f ba.tar.gz && chmod +x badapple_arm64 && ./badapple_arm64
 ```
 
 **Linux x86_64**
