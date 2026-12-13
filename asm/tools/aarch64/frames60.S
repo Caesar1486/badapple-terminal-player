@@ -1,5 +1,6 @@
-// frames60 — BADP 帧文件每帧复制一份，生成 60fps 副本（aarch64，直连 syscall）
-// 用法: frames60 [输入] [输出]
+// frames60 — 把 BADP v2 帧文件每帧复制一份，生成 60fps 副本（Android aarch64）
+// 用法: frames60 [输入] [输出]，默认 data/frames.bin -> data/frames60.bin
+// 退出码: 0 成功；非 0 为参数、IO 或格式错误
     .text
     .globl _start
 _start:

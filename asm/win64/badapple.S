@@ -1,17 +1,7 @@
-# badapple.S —— Bad Apple!! 终端播放器（Windows x64）
-#
-# 只有汇编，没有 C 运行时；所有系统能力都通过 kernel32 的导入表调用。
-# 画面：读 data\frames.bin（BADP v2），真彩色 ANSI 输出；控制台需 Windows 10+。
-# 音频：这一版先静音（Windows 侧要接 winmm/waveOut，后续补）。
-#
-# 汇编: as --64 -o badapple.o badapple.S
-# 链接: x86_64-w64-mingw32-ld -o badapple.exe badapple.o \
-#           -e _start --subsystem console \
-#           -L<mingw>/x86_64-w64-mingw32/lib -lkernel32
-#
-# 参数用环境变量（避免手写命令行分词）：
-#   BADAPPLE_FILE / BADAPPLE_FPS / BADAPPLE_START / BADAPPLE_LIMIT / BADAPPLE_PLAIN
-
+# badapple.S —— Bad Apple!! 终端字符播放器（Windows x64）
+# 构建: bash tools/build_asm.sh windows（as + x86_64-w64-mingw32-ld）
+# 参数: 环境变量 BADAPPLE_FPS / BADAPPLE_START / BADAPPLE_LIMIT / BADAPPLE_PLAIN / BADAPPLE_FILE / BADAPPLE_PCM
+# 依赖: kernel32、winmm
 .intel_syntax noprefix
 .globl _start
 

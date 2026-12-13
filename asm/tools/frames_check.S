@@ -1,6 +1,6 @@
-# frames_check — 播放器 --plain 文本 与 BADP 帧数据逐字符对照，行尾空格忽略。
+# frames_check — 播放器 --plain 文本与 BADP v2 帧数据逐字符对照，行尾空格忽略（Linux x86_64）
 # 用法: frames_check <输出.txt> <帧文件> <起始帧> <帧数>
-# 不一致时打印帧序号、行号、列号和这两个字符。
+# 输出: 一致打印 OK 并退出 0；不一致打印帧序号、行号、列号和两个字符，退出 1
     .text
     .globl _start
 _start:

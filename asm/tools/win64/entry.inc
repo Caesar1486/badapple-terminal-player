@@ -1,5 +1,5 @@
-# Windows x64 入口与公共 IO（不经 CRT，_start 直连 kernel32）
-# 提供 argc、argvtab 与公共读写例程；子工具只需实现 tool_main
+# Windows x64 入口与公共 IO：_start 解析命令行后调用 tool_main
+# 提供 argc、argvtab、read_all / read_exact / write_all / write_exact / atoi / err_out / set_buf
     .text
     .globl _start
 _start:

@@ -1,6 +1,6 @@
-# frames_check — 播放器 plain 文本与 BADP 帧逐字符对照，行尾空格忽略（Windows x64）
+# frames_check — 播放器 plain 文本与 BADP v2 帧数据逐字符对照，行尾空格忽略（Windows x64）
 # 用法: frames_check.exe <输出.txt> <帧文件> <起始帧> <帧数>
-#   不一致时打印帧序号、行号、列号和这两个字符
+# 输出: 一致打印 OK 并退出 0；不一致打印帧序号、行号、列号和两个字符，退出 1
     .text
     .globl tool_main
 tool_main:

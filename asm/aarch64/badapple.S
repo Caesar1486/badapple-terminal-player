@@ -1,15 +1,7 @@
-// badapple.S —— Bad Apple!! 终端播放器（aarch64 / Android / Termux）
-//
-// 直接走 Linux 系统调用，不链接 bionic、不用 libc，静态 PIE。
-// 画面：读 data/frames.bin（BADP v2），按 80x30 从视频逐帧采样。
-// 音频：AAudio 48k 立体声，子进程推 24k 单声道 PCM，阻塞不拖画面。
-//
-// 汇编+链接（NDK）:
-//   $NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android24-clang \
-//       -nostdlib -static-pie -O2 -o badapple_asm badapple.S
-// 运行:
-//   ./badapple_asm [--fps N] [--start F] [--limit N] [--plain] [--file 路径]
-
+// badapple.S —— Bad Apple!! 终端字符播放器（Android aarch64 / Termux）
+// 构建: ANDROID_NDK=<ndk> bash tools/build_asm.sh android（AAudio 有声）/ android-static（无声）
+// 参数: --fps 30|60  --start N  --limit N  --plain  --file BIN
+// 依赖: AAudio（Android 8.0 起）；static 版仅画面
     .set SYS_openat,        56
     .set SYS_close,         57
     .set SYS_ioctl,         29

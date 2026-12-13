@@ -3,8 +3,10 @@
 一条命令，在终端里放完 3 分 39 秒的《Bad Apple!!》。
 6572 帧按 80×30 逐帧采样，30 / 60 两档同长，带原曲音轨。画面用边缘星点勾轮廓、内部细纹抖动填充；安卓版按终端行列排版，软键盘弹出或收起会自动重排，Linux / Windows 固定 80×30。
 
+[![Build Check](https://github.com/Caesar1486/badapple-terminal-player/actions/workflows/build.yml/badge.svg)](https://github.com/Caesar1486/badapple-terminal-player/actions/workflows/build.yml)
+[![Release](https://img.shields.io/github/v/release/Caesar1486/badapple-terminal-player)](https://github.com/Caesar1486/badapple-terminal-player/releases)
 ![License](https://img.shields.io/badge/license-MIT-blue.svg)
-![Language](https://img.shields.io/badge/asm-x86__64%20%7C%20aarch64-lightgrey.svg)
+![Platform](https://img.shields.io/badge/platform-linux%20%7C%20windows%20%7C%20android-lightgrey.svg)
 
 ## 一条命令
 
@@ -56,7 +58,7 @@ Win    https://github.com/Caesar1486/badapple-terminal-player/releases/download/
 
 安卓包里有 `badapple_arm64_static`，没有 AAudio 的系统用它，只有画面。
 
-## 声音怎么走
+## 音频输出
 
 音轨提前用 ffmpeg 转成裸 PCM（s16le / 单声道 / 24000），整首 219 秒，两档共用：
 
@@ -124,6 +126,23 @@ FAIL frame=500 row=20 len exp=80 got=0
 
 文件打不开、头不对、参数不够时也会直说，例如 `FAIL cannot open text file`、`FAIL frames header is not BADP`。
 
+## 项目结构
+
+```
+asm/
+  x86_64/badapple.S        Linux 播放器
+  aarch64/badapple.S       安卓播放器
+  win64/badapple.S         Windows 播放器
+  tools/                   帧工具（Linux x86_64）
+  tools/aarch64/           帧工具（安卓 aarch64）
+  tools/win64/             帧工具（Windows x64，含公共入口 entry.inc）
+tools/                     构建、素材、打包、自检脚本
+data/                      帧数据（不入库，fetch_assets.sh 拉取）
+assets/                    音轨与素材（同上）
+docs/                      数据格式与剪辑说明
+.github/workflows/         三平台 CI
+```
+
 ## 自检
 
 ```bash
@@ -144,12 +163,25 @@ Linux 跑 30/60 两档 61 帧，跟帧文件逐字符对照；Linux 再验两档
 | 安卓 60fps（qemu，静态版） | 1830 行，行宽/字符集通过 |
 | Windows x64 三件套（Actions windows-latest） | `frames60` 输出与 `data/frames60.bin` 逐字节一致（31,545,614 字节）；`frames_pack` 回环逐字节一致；`frames_check` 正例 OK、负例 FAIL |
 | Windows 播放器文本（同上） | `BADAPPLE_PLAIN=1` 输出 1830 行，sha256 与 Linux 版相同 |
-| 自检脚本 | PASS 11 / FAIL 0 / SKIP 2（本机无 NDK 与 mingw 链接器时） |
+| 自检脚本 | PASS 12 / FAIL 0 / SKIP 2（本机无 NDK 与 mingw 链接器时） |
 
 ## 数据格式
 
-`data/frames.bin` 是 `BADP` v2：4 字节魔数、u16 版本、u16 宽、u16 高、u32 帧数，
-之后每帧 2400 字节亮度索引。颜色不存：Linux/Windows 用 7 个锚点插值出暖色表；安卓对亮度梯度用星点勾边、平坦处用细纹抖动填充，窄终端先做 2×2 平均，避免锯齿。`data/frames60.bin` 是每帧复制一份的 60fps 版本，由 `asm/tools/frames60.S` 生成（`bash tools/build_tools.sh`）。
+`data/frames.bin` 是自定义容器 `BADP` v2：14 字节头（magic、版本、宽、高、帧数），之后每帧 `宽×高` 字节亮度索引；颜色不存，Linux / Windows 用 7 个锚点插值，安卓按终端尺寸用星点与细纹填充。`data/frames60.bin` 是每帧复制一份的 60fps 版本。
+
+完整字段表、不变量、参考文件哈希和校验命令见 [docs/BADP.md](docs/BADP.md)。
+
+## 工具约定
+
+`frames60`、`frames_pack`、`frames_check` 三平台同名同参，便于脚本直接复用：
+
+| 工具 | 参数 | 成功 | 失败 |
+| --- | --- | --- | --- |
+| `frames60` | `[输入] [输出]`，缺省 `data/frames.bin` → `data/frames60.bin` | 退出 0，无输出 | 退出非 0 |
+| `frames_pack` | `<裸灰度> <输出> <宽> <高> <帧数>` | 退出 0，无输出 | 退出非 0 |
+| `frames_check` | `<输出.txt> <帧文件> <起始帧> <帧数>` | 打印 `OK`，退出 0 | 打印 `FAIL frame=… row=… col=… expect=… got=…`，退出 1 |
+
+`frames_check` 的行宽不符会打印 `FAIL frame=500 row=20 len exp=80 got=0`；文件打不开、帧头不是 `BADP`、参数不足各有独立提示。
 
 ## 成片
 

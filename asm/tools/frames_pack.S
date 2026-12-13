@@ -1,6 +1,7 @@
-# frames_pack — 把裸灰度帧数据（ffmpeg 输出）装成 BADP v2。
-# 用法: frames_pack <裸灰度文件> <输出> <宽> <高> <帧数>
-# 例: ffmpeg ... | frames_pack /dev/stdin data/frames.bin 80 30 6572
+# frames_pack — 裸灰度帧序列打包成 BADP v2（Linux x86_64）
+# 用法: frames_pack <裸灰度> <输出> <宽> <高> <帧数>
+# 例: ffmpeg ... -f rawvideo -pix_fmt gray - | frames_pack /dev/stdin data/frames.bin 80 30 6572
+# 退出码: 0 成功；非 0 为参数、IO 或格式错误
     .text
     .globl _start
 _start:

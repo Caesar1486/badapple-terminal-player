@@ -1,5 +1,6 @@
-// frames_pack — 裸灰度 -> BADP v2（aarch64）
+// frames_pack — 裸灰度帧序列打包成 BADP v2（Android aarch64）
 // 用法: frames_pack <裸灰度> <输出> <宽> <高> <帧数>
+// 退出码: 0 成功；非 0 为参数、IO 或格式错误
     .text
     .globl _start
 _start:

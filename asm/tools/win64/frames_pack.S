@@ -1,5 +1,6 @@
-# frames_pack — 裸灰度 -> BADP v2（Windows x64，_start + kernel32）
+# frames_pack — 裸灰度帧序列打包成 BADP v2（Windows x64）
 # 用法: frames_pack.exe <裸灰度> <输出> <宽> <高> <帧数>
+# 退出码: 0 成功；非 0 为参数、IO 或格式错误
     .text
     .globl tool_main
 tool_main:

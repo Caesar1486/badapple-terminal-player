@@ -1,14 +1,7 @@
-# badapple.S —— Bad Apple!! 终端播放器（x86_64 Linux）
-#
-# 不链接 C 运行时、不调用任何 C 函数。画面走系统调用写终端，声音直接调 ALSA
-# 的 snd_pcm_* 接口推 PCM，整份播放器只有这一个 .S 文件。
-#
-# 汇编: as --64 -o badapple.o badapple.S
-# 链接: ld -o badapple_asm badapple.o -dynamic-linker /lib64/ld-linux-x86-64.so.2 \
-#           -L/usr/lib/x86_64-linux-gnu -lasound
-# 运行: ./badapple_asm [--fps N] [--start F] [--limit N] [--plain]
-#                      [--file 路径] [--pcm 路径] [--device 名字] [--no-audio]
-
+# badapple.S —— Bad Apple!! 终端字符播放器（Linux x86_64）
+# 构建: bash tools/build_asm.sh linux
+# 参数: --fps 30|60  --start N  --limit N  --plain  --no-audio  --pcm FILE  --device NAME  --file BIN
+# 依赖: libasound2
 .intel_syntax noprefix
 .globl _start
 
