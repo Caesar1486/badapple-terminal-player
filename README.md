@@ -20,9 +20,9 @@
 
 ## 预览
 
-| 第 150 帧 | 第 500 帧 | 第 900 帧 | 第 2700 帧 |
+| 第 150 帧 | 第 1500 帧 | 第 3500 帧 | 第 6000 帧 |
 | --- | --- | --- | --- |
-| ![frame150](preview/frame150.png) | ![frame500](preview/frame500.png) | ![frame900](preview/frame900.png) | ![frame2700](preview/frame2700.png) |
+| ![frame150](preview/frame150.png) | ![frame1500](preview/frame1500.png) | ![frame3500](preview/frame3500.png) | ![frame6000](preview/frame6000.png) |
 
 ## ✨ 特性
 
@@ -48,9 +48,9 @@
 | 系统 | Linux、macOS、Android（Termux）；Windows 走 WSL |
 | 编译器 | 支持 C++17 的 g++ 或 clang++（脚本自动安装） |
 | 终端 | 支持 ANSI 真彩色；手机建议横屏 |
-| 磁盘 | 约 11MB（程序 + 帧数据 + 两条音轨） |
+| 磁盘 | 约 22MB（程序 + 帧数据 + 两条音轨） |
 | 手机 | Android 7 及以上，免 Root |
-| 素材 | 不用自己准备，脚本自动下载约 6MB |
+| 素材 | 不用自己准备，脚本自动下载约 21MB |
 
 **可选**
 

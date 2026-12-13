@@ -6,7 +6,7 @@ import json, os, pty, select, subprocess, time, signal
 
 ROOT = "/home/user/Doubao/chats/38459872431569922/badapple-cpp"
 COLS, ROWS = 80, 30
-OUT = "build/cut/real_rec"
+OUT = "build/cut/real_rec3"
 
 events = []
 t0 = time.time()
@@ -41,10 +41,12 @@ def type_text(s, cps=30.0):
 
 
 pump(0.7)
-type_text("./build/badapple --data data/frames.bin --fps 30 --no-audio", cps=22.0)
+os.write(fd, b"clear\r")          # 清掉设置命令的回显；提示符由 bash 自己打，照原样录
+pump(0.9)
+type_text("./build/badapple --data data/frames.bin --fps 30 --color true --no-audio", cps=32.0)
 pump(0.25)
 os.write(fd, b"\r")
-pump(5.6)
+pump(5.0)
 
 os.write(fd, b"\x03")
 pump(0.4)

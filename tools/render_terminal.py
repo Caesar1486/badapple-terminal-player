@@ -24,7 +24,7 @@ font = ImageFont.truetype(FONT, FSIZE)
 cw = font.getlength("M")
 lh = 36.0
 ox = (W - cw * cols) / 2
-oy = (H - lh * rows) / 2
+oy = H * 0.40   # 单行提示符落在画面偏中处，别挤在最上沿
 
 NAMED = {"black": (0, 0, 0), "red": (205, 49, 49), "green": (13, 188, 121),
          "brown": (229, 229, 16), "blue": (36, 114, 200), "magenta": (188, 63, 188),

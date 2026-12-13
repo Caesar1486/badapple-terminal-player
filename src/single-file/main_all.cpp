@@ -26,6 +26,7 @@
 #include <utility>
 #include <sys/ioctl.h>
 #include <termios.h>
+#include <filesystem>
 
 // ===== config.hpp =====
 // config.hpp — 集中默认值、常量与退出码
@@ -48,7 +49,9 @@ inline constexpr const char* kDefaultOutro =
     "配乐  忧渊\n"
     "后期  忧渊\n"
     "\n"
-    "GitHub  github.com/Caesar1486/badapple-terminal-player";
+    "GitHub  github.com/Caesar1486/badapple-terminal-player\n"
+    "\n"
+    "看到这了，一键三连走一个";
 
 // 致谢画面停留秒数
 inline constexpr int kOutroSeconds = 5;
@@ -480,6 +483,7 @@ public:
             raw.reserve(argv.size() + 1);
             for (const std::string& s : argv) raw.push_back(const_cast<char*>(s.c_str()));
             raw.push_back(nullptr);
+            if (::access("/dev/snd", F_OK) != 0) setenv("SDL_AUDIODRIVER", "dummy", 1);
             execvp(raw[0], raw.data());
             _exit(127);
         }
@@ -591,6 +595,7 @@ private:
         std::vector<std::string> a{"mpv", "--no-config", "--really-quiet", "--no-video"};
         a.emplace_back("--input-ipc-server=" + socket_path(static_cast<long>(::getpid())));
         if (opensles) a.emplace_back("--ao=opensles");
+        else if (::access("/dev/snd", F_OK) != 0) a.emplace_back("--ao=null");   // 无声卡环境别让 ALSA 刷屏
         if (loop) a.emplace_back("--loop-file=inf");
         a.push_back(wav);
         return a;
@@ -898,13 +903,21 @@ inline std::string center_in(const std::string& text, int cols) {
 
 // 菜单：30 / 60 两档，方向键或数字选择，回车开始。
 // 返回值 <= 0 表示用户取消；非 TTY（管道、脚本）直接返回 fallback。
-inline double choose_fps(double fallback) {
+inline double choose_fps(double fallback, std::uint32_t total_frames = 0) {
     if (!isatty(STDIN_FILENO) || !isatty(STDOUT_FILENO)) return fallback;
 
-    struct Item { double fps; const char* speed; const char* len; };
-    static const Item kItems[] = {
-        {30.0,  "原速",   "1:39"},
-        {60.0,  "2 倍速", "0:49"},
+    struct Item { double fps; const char* speed; std::string len; };
+    // 时长按实际帧数算，换数据不用再改这里
+    auto mmss = [&](double sec) {
+        int t = static_cast<int>(sec + 0.5);
+        char buf[16];
+        std::snprintf(buf, sizeof(buf), "%d:%02d", t / 60, t % 60);
+        return std::string(buf);
+    };
+    const double n = static_cast<double>(total_frames);
+    const Item kItems[] = {
+        {30.0, "原速",   mmss(n / 30.0)},
+        {60.0, "2 倍速", mmss(n / 60.0)},
     };
     constexpr int kN = static_cast<int>(sizeof(kItems) / sizeof(kItems[0]));
 
@@ -1117,11 +1130,29 @@ int main(int argc, char** argv) {
             return ba::EXIT_OK;
         }
 
+        // 启动信息（真实数据，来自加载结果与文件本身）
+        {
+            std::string path = args.data;
+            std::uintmax_t size = 0;
+            try { size = std::filesystem::file_size(path); } catch (...) {}
+            std::cout << "Bad Apple!!  终端播放器  C++17\n";
+            std::cout << "  作者  忧渊   github.com/Caesar1486/badapple-terminal-player\n";
+            std::cout << "  数据  " << path;
+            if (size) std::cout << "   " << size << " B";
+            std::cout << "\n";
+            std::cout << "  帧数  " << movie.frames
+                      << "   网格  " << movie.width << "x" << movie.height << "\n";
+            std::cout << "  渲染  " << (args.opt.truecolor ? "真彩色" : "256 色")
+                      << "   目标  " << args.opt.fps << " fps\n";
+            std::cout << std::flush;
+            std::this_thread::sleep_for(std::chrono::milliseconds(1700));
+        }
+
         ba::install_signal_handlers();
 
         // 没有在命令行指定帧率时，先让用户选一档，选了就直接用对应的音轨
         if (!args.fps_set) {
-            const double picked = ba::detail::choose_fps(args.opt.fps);
+            const double picked = ba::detail::choose_fps(args.opt.fps, movie.frames);
             if (picked <= 0) return ba::EXIT_OK;
             args.opt.fps = picked;
         }

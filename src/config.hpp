@@ -21,7 +21,9 @@ inline constexpr const char* kDefaultOutro =
     "配乐  忧渊\n"
     "后期  忧渊\n"
     "\n"
-    "GitHub  github.com/Caesar1486/badapple-terminal-player";
+    "GitHub  github.com/Caesar1486/badapple-terminal-player\n"
+    "\n"
+    "看到这了，一键三连走一个";
 
 // 致谢画面停留秒数
 inline constexpr int kOutroSeconds = 5;

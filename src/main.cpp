@@ -1,5 +1,9 @@
 // Bad Apple!! 终端字符动画播放器（C++17，零第三方依赖）
 #include <iostream>
+#include <filesystem>
+#include <chrono>
+#include <thread>
+#include <string>
 #include "args.hpp"
 #include "config.hpp"
 #include "movie.hpp"
@@ -54,11 +58,29 @@ int main(int argc, char** argv) {
             return ba::EXIT_OK;
         }
 
+        // 启动信息（真实数据，来自加载结果与文件本身）
+        {
+            std::string path = args.data;
+            std::uintmax_t size = 0;
+            try { size = std::filesystem::file_size(path); } catch (...) {}
+            std::cout << "Bad Apple!!  终端播放器  C++17\n";
+            std::cout << "  作者  忧渊   github.com/Caesar1486/badapple-terminal-player\n";
+            std::cout << "  数据  " << path;
+            if (size) std::cout << "   " << size << " B";
+            std::cout << "\n";
+            std::cout << "  帧数  " << movie.frames
+                      << "   网格  " << movie.width << "x" << movie.height << "\n";
+            std::cout << "  渲染  " << (args.opt.truecolor ? "真彩色" : "256 色")
+                      << "   目标  " << args.opt.fps << " fps\n";
+            std::cout << std::flush;
+            std::this_thread::sleep_for(std::chrono::milliseconds(1700));
+        }
+
         ba::install_signal_handlers();
 
         // 没有在命令行指定帧率时，先让用户选一档，选了就直接用对应的音轨
         if (!args.fps_set) {
-            const double picked = ba::detail::choose_fps(args.opt.fps);
+            const double picked = ba::detail::choose_fps(args.opt.fps, movie.frames);
             if (picked <= 0) return ba::EXIT_OK;
             args.opt.fps = picked;
         }

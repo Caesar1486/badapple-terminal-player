@@ -53,6 +53,7 @@ public:
             raw.reserve(argv.size() + 1);
             for (const std::string& s : argv) raw.push_back(const_cast<char*>(s.c_str()));
             raw.push_back(nullptr);
+            if (::access("/dev/snd", F_OK) != 0) setenv("SDL_AUDIODRIVER", "dummy", 1);
             execvp(raw[0], raw.data());
             _exit(127);
         }
@@ -164,6 +165,7 @@ private:
         std::vector<std::string> a{"mpv", "--no-config", "--really-quiet", "--no-video"};
         a.emplace_back("--input-ipc-server=" + socket_path(static_cast<long>(::getpid())));
         if (opensles) a.emplace_back("--ao=opensles");
+        else if (::access("/dev/snd", F_OK) != 0) a.emplace_back("--ao=null");   // 无声卡环境别让 ALSA 刷屏
         if (loop) a.emplace_back("--loop-file=inf");
         a.push_back(wav);
         return a;

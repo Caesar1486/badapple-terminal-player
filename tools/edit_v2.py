@@ -162,7 +162,7 @@ def outro_frame(f):
     center(d, 470, "忧渊", f_out2, WHITE)
     center(d, 560, "github.com/Caesar1486/badapple-terminal-player", f_foot, GRAY)
     if (f // 20) % 2 == 0:
-        center(d, 660, "代码在 GitHub，Star 随手点一下", f_foot, GRAY)
+        center(d, 660, "看到这了，一键三连走一个", f_foot, GRAY)
     return np.array(img)
 
 

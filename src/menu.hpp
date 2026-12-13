@@ -3,6 +3,8 @@
 #include <sys/ioctl.h>
 #include <termios.h>
 #include <unistd.h>
+#include <cstdio>
+#include <cstdint>
 #include <iostream>
 #include <string>
 #include <vector>
@@ -53,13 +55,21 @@ inline std::string center_in(const std::string& text, int cols) {
 
 // 菜单：30 / 60 两档，方向键或数字选择，回车开始。
 // 返回值 <= 0 表示用户取消；非 TTY（管道、脚本）直接返回 fallback。
-inline double choose_fps(double fallback) {
+inline double choose_fps(double fallback, std::uint32_t total_frames = 0) {
     if (!isatty(STDIN_FILENO) || !isatty(STDOUT_FILENO)) return fallback;
 
-    struct Item { double fps; const char* speed; const char* len; };
-    static const Item kItems[] = {
-        {30.0,  "原速",   "1:39"},
-        {60.0,  "2 倍速", "0:49"},
+    struct Item { double fps; const char* speed; std::string len; };
+    // 时长按实际帧数算，换数据不用再改这里
+    auto mmss = [&](double sec) {
+        int t = static_cast<int>(sec + 0.5);
+        char buf[16];
+        std::snprintf(buf, sizeof(buf), "%d:%02d", t / 60, t % 60);
+        return std::string(buf);
+    };
+    const double n = static_cast<double>(total_frames);
+    const Item kItems[] = {
+        {30.0, "原速",   mmss(n / 30.0)},
+        {60.0, "2 倍速", mmss(n / 60.0)},
     };
     constexpr int kN = static_cast<int>(sizeof(kItems) / sizeof(kItems[0]));
 

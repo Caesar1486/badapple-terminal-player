@@ -1,45 +1,49 @@
-# B 站发布文案
+# B 站投稿材料
 
-## 标题（三选一）
+## 成片
+- 文件：badapple-完整版-正式版.mp4
+- 时长 235.5s（3:55），1920×1080，30fps，h264 + aac，约 67MB
+- 结构：彩虹猫开场 → 片名卡 → 终端实跑 → 完整正片 → 致谢页
 
-1. 手机终端里，把 Bad Apple!! 整整放完（C++ 写的）
-2. 一个图像库都没用，全靠字符
-3. Termux 里敲一条命令，安卓上直接播
+## 标题
+我居然用 C++ 在终端里把《Bad Apple!!》放完了😱
 
 ## 简介
 
-整支《Bad Apple!!》被拆成字符帧，在终端里一帧帧画出来。30 帧、60 帧两档，原曲音轨带着，安卓手机不用 root。
+这次用 C++17 在终端里把《Bad Apple!!》放完了，6572 帧全是字符画，没装第三方图像库，终端 ANSI 真彩色，音轨内置在程序里。
 
-片子里出现的都是真的：开头那段是在终端里实跑，命令敲下去，字符画当场刷出来；后面是完整一遍，一帧没剪。
+开头是终端实跑：命令敲下去，启动信息、选 30 帧档、加载音轨都在画面里；后面完整放一遍，一帧没剪。
 
-**运行环境**
-- 手机：Android 13，Termux，免 Root；桌面端 Linux x86_64 可构建，macOS / WSL 同理
-- 终端：支持 ANSI 真彩色，建议横屏
+手机 Android 13 Termux 免 Root 能跑，Linux x86_64 能直接编译，macOS / WSL 也一样。终端要支持 ANSI 真彩色，建议横屏。
 
-**技术栈**
-- 主程序：C++17，g++ 11.4 / clang 编译；安卓用 NDK r26d clang 交叉编译 aarch64 / armv7a / i686 / x86_64
-- 素材工具链：Python 3.12（Pillow、numpy）+ ffmpeg
-- 实验性底层原型：x86_64 NASM 汇编、aarch64 GAS 汇编
-- 音轨：MP3，44.1kHz 立体声；成片 h264 + aac，1920×1080，30fps
-- 不依赖第三方图像库；音频后端按平台探测 mpv / ffplay / aplay，没有后端时画面照常、静音播放
+用到 C++17；帧数据用 Python 3.12 + ffmpeg 处理；音频 MP3 44.1kHz 立体声；成片 h264 + aac，1920×1080，30fps。
 
-**源码仓库**
-github.com/Caesar1486/badapple-terminal-player
+仓库：https://github.com/Caesar1486/badapple-terminal-player
+
+想自己跑一遍：
+
+Termux 一条命令（装依赖、下素材、编译、安装，中途不用输东西）：
+```
+d="${TMPDIR:-$PREFIX/tmp}/ba-src"; rm -rf "$d"; mkdir -p "$d" && curl -fsSL https://codeload.github.com/Caesar1486/badapple-terminal-player/tar.gz/refs/heads/master | tar -xz -C "$d" --strip-components=1 && cd "$d" && bash install.sh; cd ~; rm -rf "$d"
+```
+
+已经装过，直接播：
+```
+cd ~/badapple && ./badapple
+```
+
+参数：`--fps 30/60` 选帧率，`--loop` 循环，`--help` 看全部参数。
+
+## 分区
+科技 → 计算机技术（次选：动画 → 综合）
 
 ## 标签
+BadApple、BadApple终端版、字符动画、C++、终端、Termux、安卓、开源项目、编程、Linux、自制程序
 
-BadApple、终端、字符动画、C++、Termux、安卓、开源项目、编程、自制程序、Linux
+## 置顶评论
+程序和素材都在仓库里，按 README 装完就能自己跑一遍。跑不通、画面叠字或者没声音，先看 README 常见问题，还不行评论区说。觉得还行，三连走一个。
 
-## 口播稿（本人录制，不用合成音）
-
-| 时间码 | 口播 |
-| --- | --- |
-| 0:02–0:05 | 终端里放完整支 Bad Apple，C++ 写的，没用一个图像库。 |
-| 0:05–0:13 | 手机不用 root，一条命令下载解压，选好帧率就能播。 |
-| 1:52–1:55 | 代码在仓库，想自己跑一遍就去拿。 |
-
-中间正片段留白交给原曲，不旁白。节奏和素材授权见 `docs/剪辑指南.md`。
-
-## 置顶评论（可选）
-
-程序和素材都在仓库里，Termux 一条命令装完就能播。画面叠在一起、或者没声音，README 里写了怎么排查。跑不通直接在评论区说。
+## 投稿步骤
+1. B站 App 底部「+」→ 上传视频，选成片 mp4
+2. 标题、简介、标签、分区、封面依次填好；发布前预览一遍
+3. 发布后发出置顶评论并置顶
