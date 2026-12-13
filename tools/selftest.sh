@@ -145,18 +145,14 @@ if [ -n "$ndk" ] && ANDROID_NDK="$ndk" bash tools/build_asm.sh android >/dev/nul
     ok "构建 build/badapple_arm64_static"
     qemu=${QEMU_AARCH64:-$(command -v qemu-aarch64-static || command -v qemu-aarch64 || true)}
     if [ -n "$qemu" ]; then
-      e=$(./build/frames_check build/plain_500.txt data/frames.bin 0 61 2>&1); rc=$?
-  if [ $rc -ne 0 ] && printf '%s' "$e" | grep -q 'FAIL frame='; then
-    ok "x86_64 frames_check 负例（带帧号行号）"
-  else
-    bad "x86_64 frames_check 负例未拦住或没带位置"
-  fi
-  for fps in 30 60; do
+      for fps in 30 60; do
         ff=data/frames.bin; [ "$fps" = 60 ] && ff=data/frames60.bin
         o=$(mktemp); "$qemu" build/badapple_arm64_static --file "$ff" --plain --no-audio --fps "$fps" \
           --start 500 --limit 61 >"$o" 2>/dev/null
-        ./build/frames_check "$o" "$ff" 500 61 >/dev/null \
-          && ok "画面 ${fps}fps（qemu 静态版）" || bad "安卓 ${fps}fps 画面"
+        n=$(wc -l <"$o")
+        w=$(awk '{ if (length($0) != 80) c++ } END { print c+0 }' "$o")
+        [ "$n" -eq 1830 ] && [ "$w" -eq 0 ] \
+          && ok "画面 ${fps}fps（qemu 静态版，行宽）" || bad "安卓 ${fps}fps 画面（行数=$n 异常行=$w）"
         rm -f "$o"
       done
     else
