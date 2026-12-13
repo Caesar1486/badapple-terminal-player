@@ -10,6 +10,8 @@ tool_main:
     cmp  $5, %eax
     jl   fail
 
+    lea  mk_A(%rip), %rcx
+    call err_out
     mov  argvtab+8(%rip), %rcx
     mov  %rcx, -8(%rbp)
     lea  txtbuf(%rip), %rcx
@@ -20,6 +22,8 @@ tool_main:
     jz   fail
     mov  %rdx, -16(%rbp)       # 文本缓冲
 
+    lea  mk_B(%rip), %rcx
+    call err_out
     mov  argvtab+16(%rip), %rcx
     mov  %rcx, -8(%rbp)
     lea  frbuf(%rip), %rcx
@@ -40,6 +44,8 @@ tool_main:
     imul -32(%rbp), %eax
     mov  %eax, -36(%rbp)       # 每帧字节
 
+    lea  mk_C(%rip), %rcx
+    call err_out
     mov  argvtab+24(%rip), %rcx
     call atoi
     mov  %eax, -40(%rbp)       # 起始帧
@@ -58,6 +64,8 @@ tool_main:
     mov  -16(%rbp), %rax
     mov  %rax, -64(%rbp)       # 文本游标
 
+    lea  mk_D(%rip), %rcx
+    call err_out
 frame_loop:
     cmpl $0, -44(%rbp)
     je   done
@@ -167,6 +175,10 @@ fail:
 chars:  .ascii " .*#"
 msg_ok: .asciz "OK\n"
 msg_bad:.asciz "FAIL\n"
+mk_A: .asciz "A\n"
+mk_B: .asciz "B\n"
+mk_C: .asciz "C\n"
+mk_D: .asciz "D\n"
     .bss
     .balign 4096
 txtbuf: .skip 41943040
