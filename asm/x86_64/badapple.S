@@ -20,7 +20,7 @@
 .equ SND_ACCESS_RW_INTERLEAVED, 3
 .equ SND_FORMAT_S16_LE,        2
 
-.section .rodata
+.section .text
 .L0: .asciz "data/frames.bin"
 .L1:  .asciz "assets/audio.pcm"
 .L2: .asciz "data/frames60.bin"

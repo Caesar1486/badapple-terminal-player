@@ -15,7 +15,7 @@
     .set MAP_PRIVATE,       2
     .set CLOCK_MONOTONIC,   1
 
-    .section .rodata
+    .section .text
 .L0:
     .asciz "data/frames.bin"
 .L1:
@@ -66,7 +66,7 @@ s_usage_len = . - .L14
 .L22:   .asciz "assets/audio.pcm"
 .L23: .asciz "data/frames60.bin"
 
-    .section .rodata
+    .section .text
 .L24:
     .ascii "xXnx"
 .L25:
@@ -159,6 +159,7 @@ s_footer_len = . - .L41
 
     .text
     .global _start
+    .balign 16
 _start:
     ldr x0, [sp]
     add x1, sp, 8
@@ -1511,7 +1512,7 @@ _start:
     mov  x8, SYS_exit
     svc  0
 
-    .section .rodata
+    .section .text
     .align 1
 .L150:
     .hword 0,180,380,580,750,880,1000

@@ -1,7 +1,7 @@
 .intel_syntax noprefix
 .globl _start
 
-.section .data
+.section .text
 .L0: .asciz "data\\frames.bin"
 .L1:  .asciz "BADAPPLE_FILE"
 .L2:   .asciz "BADAPPLE_FPS"
@@ -23,7 +23,7 @@ s_restore_len = . - .L12
 .L14: .byte 59,10,10, 122,31,31, 181,70,46, 217,130,74
          .byte 232,176,106, 242,217,168, 251,243,226
 
-.section .data
+.section .text
 .L15: .ascii "打不开帧数据文件\n"
 s_err_open_len = . - .L15
 .L16:  .ascii "帧数据格式不对（需要 BADP v2）\n"
