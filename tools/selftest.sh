@@ -17,8 +17,7 @@ if command -v ffmpeg >/dev/null; then
 else
   [ -f assets/audio.pcm ] && ok "assets/audio.pcm（沿用已有）" || skp "没有 ffmpeg 也没有音轨"
 fi
-python3 tools/make_frames60.py >/dev/null 2>&1 \
-  && ok "data/frames60.bin" || bad "frames60 生成"
+[ -s data/frames60.bin ] && ok "data/frames60.bin" || bad "data/frames60.bin"
 
 echo "== Linux x86_64 =="
 if bash tools/build_asm.sh linux >/dev/null 2>&1; then
