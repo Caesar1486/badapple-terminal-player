@@ -97,22 +97,14 @@ read_all:                       # rcx=路径 -> rax=长度 rdx=缓冲
     mov  %rsp, %rbp
     sub  $0x80, %rsp
     mov  %rcx, -8(%rbp)
+    mov  -8(%rbp), %rcx
     mov  $0x80000000, %edx
     mov  $1, %r8d
     xor  %r9d, %r9d
     movq $3, 0x20(%rsp)
     movq $0x80, 0x28(%rsp)
     movq $0, 0x30(%rsp)
-    lea  m_r1(%rip), %rcx
-    call err_out
-    mov  -8(%rbp), %rcx
-    call err_out
-    mov  -8(%rbp), %rcx
     call *__imp_CreateFileA(%rip)
-    mov  %rax, -48(%rbp)
-    lea  m_r2(%rip), %rcx
-    call err_out
-    mov  -48(%rbp), %rax
     cmp  $-1, %rax
     je   ra_fail_create
     mov  %rax, -16(%rbp)
@@ -126,13 +118,7 @@ ra_loop:
     mov  $0x40000000, %r8d
     lea  -40(%rbp), %r9
     movq $0, 0x20(%rsp)
-    lea  m_r3(%rip), %rcx
-    call err_out
     call *__imp_ReadFile(%rip)
-    mov  %eax, -52(%rbp)
-    lea  m_r4(%rip), %rcx
-    call err_out
-    mov  -52(%rbp), %eax
     test %eax, %eax
     jz   ra_fail_read
     mov  -40(%rbp), %rax
@@ -230,11 +216,6 @@ eo_go:
     leave
     ret
 
-    .section .rodata
-m_r1: .asciz "R1\n"
-m_r2: .asciz "R2\n"
-m_r3: .asciz "R3\n"
-m_r4: .asciz "R4\n"
     .bss
     .balign 8
 argc:    .skip 8
