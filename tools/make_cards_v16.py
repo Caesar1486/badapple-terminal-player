@@ -79,7 +79,8 @@ def card(title, sub, foot, path, secs=4.0, title_size=132):
             return tuple(int(v * a) for v in c)
         dr.text((W / 2, H / 2 - 90), title, font=f1, fill=mix(WARM), anchor="mm")
         dr.text((W / 2, H / 2 + 30), sub, font=f2, fill=mix(AMBER), anchor="mm")
-        dr.text((W / 2, H / 2 + 110), foot, font=f3, fill=mix(DIM), anchor="mm")
+        if foot:
+            dr.text((W / 2, H / 2 + 110), foot, font=f3, fill=mix(DIM), anchor="mm")
         return img
     write(path, fn, int(secs * 30))
 
@@ -145,10 +146,28 @@ def terminal(path, secs=10.0):
     write(path, fn, n)
 
 
+def outro_card(path, secs=6.0):
+    f1 = ImageFont.truetype(CJKB, 96)
+    f2 = ImageFont.truetype(CJKB, 46)
+    f3 = ImageFont.truetype(MONO, 24)
+
+    def fn(i):
+        img = Image.new("RGB", (W, H), (0, 0, 0))
+        dr = ImageDraw.Draw(img)
+        a = min(1.0, i / 14.0)
+        def mix(c):
+            return tuple(int(v * a) for v in c)
+        dr.text((W / 2, H / 2 - 60), "感谢观看", font=f1, fill=mix(WARM), anchor="mm")
+        dr.text((W / 2, H / 2 + 60), "忧渊", font=f2, fill=mix(AMBER), anchor="mm")
+        dr.text((W / 2, H / 2 + 150), "github.com/Caesar1486/badapple-terminal-player",
+                font=f3, fill=mix(DIM), anchor="mm")
+        return img
+    write(path, fn, int(secs * 30))
+
+
 if __name__ == "__main__":
-    card("BAD APPLE!!", "3:39    6572 帧    80×30", "aarch64 assembly  /  Termux",
+    card("BAD APPLE!!", "3:39    6572 帧    80×30", "",
          "build/v16_card.mp4", 4.0)
     terminal("build/v16_term.mp4", 10.0)
-    card("3:39", "6572 帧    80×30", "Caesar1486 / badapple-terminal-player",
-         "build/v16_outro.mp4", 6.0, title_size=96)
+    outro_card("build/v16_outro.mp4", 6.0)
     print("cards ok")

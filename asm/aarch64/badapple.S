@@ -158,12 +158,14 @@ g_oh:       .skip 4
 g_top:      .skip 4
 g_smooth:   .skip 4
 winsize:    .skip 8
-g_lum:      .skip 2400
+g_last_rows: .skip 4
+g_last_cols: .skip 4
+g_lum:      .skip 8192
 g_colmap:   .skip 80
 g_src_chunk: .skip 4
 .align 6
 audiobuf:   .skip 8192
-g_rowmap:   .skip 32
+g_rowmap:   .skip 96
 g_retry:    .skip 4
 g_audio_ready: .skip 4
 sigact:     .skip 32
@@ -477,6 +479,7 @@ parse_done:
 no_timer:
 
 play_loop:
+    bl   check_resize
     adrp x0, g_cur
     add  x0, x0, :lo12:g_cur
     ldr  w1, [x0]
@@ -993,7 +996,7 @@ render_hud:
     add  x0, x0, :lo12:g_oh
     ldr  w3, [x0]
     add  w2, w2, w3
-    add  w2, w2, #2              // 画面下两行
+    add  w2, w2, #1              // 画面下一行
     cmp  w2, w1
     b.hi rh_ret
     cbz  w2, rh_ret
@@ -1096,8 +1099,10 @@ copy19:
     add  x20, x20, #19
     ret
 
-// 终端多大就画多大：按列数等比缩放，垂直居中
+// ---------------------------------------------------------------- 视口
+// 默认 80x30，再按真实终端尺寸重排
 setup_viewport:
+    stp  x29, x30, [sp, #-16]!
     adrp x0, g_ow
     add  x0, x0, :lo12:g_ow
     mov  w1, #80
@@ -1109,6 +1114,25 @@ setup_viewport:
     adrp x0, g_top
     add  x0, x0, :lo12:g_top
     str  wzr, [x0]
+    adrp x0, g_last_rows
+    add  x0, x0, :lo12:g_last_rows
+    str  wzr, [x0]
+    adrp x0, g_last_cols
+    add  x0, x0, :lo12:g_last_cols
+    str  wzr, [x0]
+    bl   sv_maps_default
+    bl   check_resize
+    ldp  x29, x30, [sp], #16
+    ret
+
+// 每帧查一次终端尺寸；变了就重排网格并清屏
+// 键盘弹起、收起时行数会变，不重排就会越界滚屏、画面错位
+check_resize:
+    stp  x29, x30, [sp, #-16]!
+    adrp x0, g_plain
+    add  x0, x0, :lo12:g_plain
+    ldr  w0, [x0]
+    cbnz w0, cr_ret
 
     mov  x0, #0
     mov  x1, #0x5413
@@ -1116,50 +1140,103 @@ setup_viewport:
     add  x2, x2, :lo12:winsize
     mov  x8, #SYS_ioctl
     svc  #0
-    cbnz x0, sv_maps_default
+    cbnz x0, cr_ret
 
     adrp x0, winsize
     add  x0, x0, :lo12:winsize
-    ldrh w1, [x0, #2]            // 列
-    cbz  w1, sv_done
-    sub  w1, w1, #1
-    cbz  w1, sv_done
-    cmp  w1, #79
-    b.ls 1f
-    mov  w1, #79
-1:  adrp x0, g_ow
-    add  x0, x0, :lo12:g_ow
-    str  w1, [x0]
-
-    mov  w2, #30
-    mul  w2, w1, w2
-    mov  w3, #80
-    udiv w2, w2, w3
-    cbz  w2, sv_done
-    adrp x0, winsize
-    add  x0, x0, :lo12:winsize
-    ldrh w4, [x0]                // 行
-    cbz  w4, 2f
+    ldrh w1, [x0]                // 行
+    ldrh w2, [x0, #2]            // 列
+    cbz  w1, cr_ret
+    cbz  w2, cr_ret
+    adrp x0, g_last_rows
+    add  x0, x0, :lo12:g_last_rows
+    ldr  w3, [x0]
+    adrp x0, g_last_cols
+    add  x0, x0, :lo12:g_last_cols
+    ldr  w4, [x0]
+    cmp  w1, w3
+    b.ne cr_new
     cmp  w2, w4
-    b.ls 2f
-    mov  w2, w4
-2:  adrp x0, g_oh
-    add  x0, x0, :lo12:g_oh
+    b.eq cr_ret
+cr_new:
+    adrp x0, g_last_rows
+    add  x0, x0, :lo12:g_last_rows
+    str  w1, [x0]
+    adrp x0, g_last_cols
+    add  x0, x0, :lo12:g_last_cols
     str  w2, [x0]
+    bl   layout
+    mov  x0, #1
+    adrp x1, s_clear
+    add  x1, x1, :lo12:s_clear
+    mov  x2, #s_clear_len
+    mov  x8, #SYS_write
+    svc  #0
+cr_ret:
+    ldp  x29, x30, [sp], #16
+    ret
+
+// w1 = 行数，w2 = 列数
+// 宽取满列，高按 80x30 的视觉比例算；屏幕够高就填满，纵向最多拉 1.6 倍
+layout:
+    stp  x29, x30, [sp, #-16]!
+    sub  w9, w2, #1
+    cmp  w9, #79
+    b.ls 1f
+    mov  w9, #79
+1:  cmp  w9, #2
+    b.ge 2f
+    mov  w9, #2
+2:  sub  w10, w1, #2             // 留一行放进度线
+    cmp  w10, #96
+    b.ls 3f
+    mov  w10, #96
+3:  cmp  w10, #6
+    b.ge 4f
+    mov  w10, w1
+    cmp  w10, #1
+    b.ge 4f
+    mov  w10, #1
+4:  add  w11, w9, w9, lsl #1     // 3*宽
+    lsr  w11, w11, #3            // 自然高
+    cbnz w11, 5f
+    mov  w11, #1
+5:  lsl  w12, w11, #3            // 1.6 倍上限
+    mov  w13, #5
+    udiv w12, w12, w13
+    mov  w14, w10
+    cmp  w14, w12
+    b.ls 6f
+    mov  w14, w12
+6:  cmp  w14, w11                // 不低于自然高
+    b.hs 7f
+    mov  w14, w11
+    cmp  w14, w10
+    b.ls 7f
+    mov  w14, w10
+7:  cmp  w2, #110                // 宽终端不硬拉，保持比例
+    b.lo 8f
+    mov  w14, w11
+8:  cmp  w14, w10
+    b.ls 9f
+    mov  w14, w10
+9:  adrp x0, g_ow
+    add  x0, x0, :lo12:g_ow
+    str  w9, [x0]
+    adrp x0, g_oh
+    add  x0, x0, :lo12:g_oh
+    str  w14, [x0]
     adrp x0, g_top
     add  x0, x0, :lo12:g_top
-    adrp x1, winsize
-    add  x1, x1, :lo12:winsize
-    ldrh w4, [x1]                // 终端行数
-    cmp  w4, w2
-    b.ls 3f
-    sub  w4, w4, w2
-    lsr  w4, w4, #1
-    str  w4, [x0]
-    b    4f
-3:  str  wzr, [x0]
-4:
+    sub  w15, w1, #1
+    sub  w15, w15, w14
+    lsr  w15, w15, #1
+    str  w15, [x0]
+    bl   sv_maps_default
+    ldp  x29, x30, [sp], #16
+    ret
 
+// 按 g_ow / g_oh 重建列映射与行映射（映射回 80x30 源格）
 sv_maps_default:
     adrp x0, g_ow
     add  x0, x0, :lo12:g_ow
@@ -1167,41 +1244,38 @@ sv_maps_default:
     adrp x0, g_oh
     add  x0, x0, :lo12:g_oh
     ldr  w2, [x0]
-sv_maps:
-    // 列映射
     adrp x6, g_colmap
     add  x6, x6, :lo12:g_colmap
     mov  w7, #0
-3:  cmp  w7, w1
-    b.hs 4f
+11: cmp  w7, w1
+    b.hs 13f
     cmp  w1, #1
-    b.eq 31f
+    b.eq 12f
     sub  w8, w1, #1
     mov  w9, #79
     mul  w9, w7, w9
     udiv w9, w9, w8
-    b    32f
-31: mov  w9, #0
-32: strb w9, [x6, w7, uxtw]
+    b    14f
+12: mov  w9, #0
+14: strb w9, [x6, w7, uxtw]
     add  w7, w7, #1
-    b    3b
-4:  // 行映射
-    adrp x6, g_rowmap
+    b    11b
+13: adrp x6, g_rowmap
     add  x6, x6, :lo12:g_rowmap
     mov  w7, #0
-5:  cmp  w7, w2
+15: cmp  w7, w2
     b.hs sv_done
     cmp  w2, #1
-    b.eq 51f
+    b.eq 16f
     sub  w8, w2, #1
     mov  w9, #29
     mul  w9, w7, w9
     udiv w9, w9, w8
-    b    52f
-51: mov  w9, #0
-52: strb w9, [x6, w7, uxtw]
+    b    17f
+16: mov  w9, #0
+17: strb w9, [x6, w7, uxtw]
     add  w7, w7, #1
-    b    5b
+    b    15b
 sv_done:
     adrp x0, g_smooth
     add  x0, x0, :lo12:g_smooth
@@ -1210,14 +1284,14 @@ sv_done:
     add  x1, x1, :lo12:g_ow
     ldr  w1, [x1]
     cmp  w1, #80
-    b.lo 6f
+    b.lo 18f
     adrp x1, g_oh
     add  x1, x1, :lo12:g_oh
     ldr  w1, [x1]
     cmp  w1, #30
-    b.hs 7f
-6:  mov  w3, #1
-7:  str  w3, [x0]
+    b.hs 19f
+18: mov  w3, #1
+19: str  w3, [x0]
     ret
 
 // ---------------------------------------------------------------- 色表

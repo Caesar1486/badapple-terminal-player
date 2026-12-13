@@ -1,7 +1,7 @@
 # Bad Apple!! 终端字符播放器
 
 一条命令，在终端里放完 3 分 39 秒的《Bad Apple!!》。
-6572 帧、80×30 采样，原曲同步。安卓用边缘星点勾轮廓、内部细纹抖动填充，窄终端自动 2×2 采样并垂直居中；Linux、Windows 保持 80×30。30/60 帧两档，解压即放。
+6572 帧、80×30 采样，原曲同步。安卓用边缘星点勾轮廓、内部细纹抖动填充，窄终端自动 2×2 采样。按终端尺寸排版：宽取满列，高按 4:3 比例算，屏幕够高就铺满，软键盘弹出或收起会重排，不串行。Linux、Windows 保持 80×30。30/60 帧两档，解压即放。
 
 ![License](https://img.shields.io/badge/license-MIT-blue.svg)
 ![Language](https://img.shields.io/badge/asm-x86__64%20%7C%20aarch64-lightgrey.svg)
@@ -52,7 +52,7 @@ Win    https://github.com/Caesar1486/badapple-terminal-player/releases/download/
 | 安卓 arm64 | Android 8.0+ 有声；更老的系统用 static 版看画面 | 无 | AAudio | 边缘星点 + 细纹填充，按宽度缩放，垂直居中，不折行 |
 | Windows x64 | Windows 10 1809+ / 11 | 无 | waveOut（winmm） | ≥ 80 列，支持 VT |
 
-安卓会自动读终端宽度并垂直居中；Linux/Windows 固定 80×30，终端至少 80 列。
+安卓每帧读终端行列：宽 79 列封顶，高按 4:3 视觉比例算，屏幕高度够就铺满（纵向最多拉 1.6 倍），列多时保持比例不硬拉；Linux/Windows 固定 80×30，终端至少 80 列。
 
 安卓包里有 `badapple_arm64_static`，老系统没有 AAudio 时用它，只有画面没有声音。
 
