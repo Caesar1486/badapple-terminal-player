@@ -92,7 +92,7 @@ have_out:
 bad_read:
     lea  msg_read(%rip), %rcx
     call err_out
-    mov  $3, %eax
+    mov  last_err(%rip), %eax
     leave
     ret
 bad_head:

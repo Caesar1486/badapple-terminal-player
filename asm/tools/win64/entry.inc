@@ -131,6 +131,8 @@ ra_loop:
     leave
     ret
 ra_fail:
+    call *__imp_GetLastError(%rip)
+    mov  %eax, last_err(%rip)
     xor  %eax, %eax
     leave
     ret
@@ -211,3 +213,4 @@ eo_go:
 argc:    .skip 8
 argvtab: .skip 128
 curaddr: .skip 8
+last_err: .skip 8
