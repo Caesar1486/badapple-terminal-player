@@ -50,6 +50,12 @@ jobs:
         run: MINGW_LIB=/mingw64/x86_64-w64-mingw32/lib bash tools/build_tools.sh windows
       - name: 产物
         run: ls -l build/tools/win64
+      - name: 探针
+        run: |
+          set +e
+          build/tools/win64/probe.exe data/frames.bin; echo "探针相对退出码 $?"
+          build/tools/win64/probe.exe "$(cygpath -w "$PWD/data/frames.bin")"; echo "探针绝对退出码 $?"
+          set -e
       - name: frames60 逐字节
         run: |
           set -e
