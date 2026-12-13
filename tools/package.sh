@@ -12,7 +12,8 @@ need build/badapple_arm64
 need build/badapple.exe
 need data/frames.bin
 need assets/audio.pcm
-python3 tools/make_frames60.py >/dev/null
+bash tools/build_tools.sh >/dev/null
+build/frames60 >/dev/null
 
 work=build/dist_tmp
 rm -rf "$work"; rm -f build/dist/*
