@@ -1,7 +1,7 @@
 # Bad Apple!! 终端字符播放器
 
-6572 帧、80×30 的字符画，按 30 或 60 帧每秒打进终端，带真彩色和原曲。
-三个平台各一个 `.S` 文件，直接调系统接口。
+不靠浏览器，也不装框架：一条命令，在终端里放完 3 分 39 秒的《Bad Apple!!》。
+6572 帧、80×30 字符画，原曲同步。Linux、Windows、安卓各一个汇编文件，30/60 帧两档，解压即放。
 
 ![License](https://img.shields.io/badge/license-MIT-blue.svg)
 ![Language](https://img.shields.io/badge/asm-x86__64%20%7C%20aarch64-lightgrey.svg)
