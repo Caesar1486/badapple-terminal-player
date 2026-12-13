@@ -7,7 +7,6 @@
 
 .section .data
 def_path: .asciz "data\\frames.bin"
-def_fps:  .asciz "30"
 env_file:  .asciz "BADAPPLE_FILE"
 env_fps:   .asciz "BADAPPLE_FPS"
 env_start: .asciz "BADAPPLE_START"
@@ -60,7 +59,6 @@ s_o2: .ascii "2) 60 fps\n"
 s_o2_len = . - s_o2
 s_o3: .ascii "3) quit\n"
 s_o3_len = . - s_o3
-cmod:   .long 0
 
 .section .bss
 .align 64
@@ -76,7 +74,6 @@ freq:       .skip 8
 cnt:        .skip 8
 t0:         .skip 8
 interval:   .skip 8
-req_ms:     .skip 8
 
 g_w:      .skip 4
 g_h:      .skip 4

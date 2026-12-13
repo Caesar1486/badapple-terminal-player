@@ -1,40 +1,20 @@
-# ---- 构建产物 ----
-/badapple
-/tests/test_core
+# 构建产物
+build/
 *.o
 *.obj
-build/
-cmake-build-*/
-CMakeCache.txt
-CMakeFiles/
 
-# ---- 本地生成的帧数据与音轨 ----
+# 本地生成的帧数据与音轨
 data/
 assets/
 
-# ---- 第三方安装包（从官方 Release 获取，不入库）----
+# 第三方安装包
 apk/
 
-# ---- 交付压缩包 ----
+# 交付压缩包与成片
 *.zip
+*.mp4
 
-# ---- Python 缓存 / 日志 / 本地配置 ----
-__pycache__/
-*.pyc
-*.log
-.env
-.env.local
-*.local
-
-# ---- 编辑器 / 系统 ----
+# 编辑器 / 系统
 .DS_Store
 *.swp
 *~
-
-# 汇编产物
-asm/**/*.o
-asm/**/badapple_dump_*
-
-# 成片视频
-*.mp4
-data/frames60.bin

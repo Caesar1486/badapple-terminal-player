@@ -3,6 +3,13 @@
 本项目遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 规范，
 版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [0.3.8] - 2026-12-14
+
+### Removed
+- 删除未被任何文档或脚本引用的 `preview/` 九张 PNG（约 696 KB），以及已完成投稿的视频材料 `docs/bilibili-文案.md`、`docs/剪辑指南.md`；仓库只保留播放器、帧工具与格式文档。
+- 删除已无调用的代码与数据：x86 播放器遗留的交互菜单实现及其缓冲区、aarch64 旧字形表 `glyph_lut` 与 `shade_third` / `esc_fg`、win64 的 `def_fps` / `cmod` / `req_ms`、`entry.inc` 的 `set_buf` / `curaddr`、aarch64 帧工具的 `outbase`。
+- `.gitignore` 去掉 CMake、Python 缓存与旧测试目标等历史规则，仅保留当前构建产物、素材与压缩包。
+
 ## [0.3.7] - 2026-12-14
 
 ### Fixed

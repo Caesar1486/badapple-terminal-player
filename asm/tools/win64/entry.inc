@@ -1,5 +1,5 @@
 # Windows x64 入口与公共 IO：_start 解析命令行后调用 tool_main
-# 提供 argc、argvtab、read_all / read_exact / write_all / write_exact / atoi / err_out / set_buf
+# 提供 argc、argvtab、read_all / read_exact / write_all / write_exact / atoi / err_out / err_num / alloc
     .text
     .globl _start
 _start:
@@ -87,10 +87,6 @@ parse_done:
     mov  %eax, %ecx
     call *__imp_ExitProcess(%rip)
     hlt
-
-set_buf:                        # rcx=缓冲
-    mov  %rcx, curaddr(%rip)
-    ret
 
 read_all:                       # rcx=路径 -> rax=长度 rdx=缓冲；失败 rax=0
     push %rbp
@@ -372,5 +368,4 @@ eo_go:
     .balign 8
 argc:    .skip 8
 argvtab: .skip 128
-curaddr: .skip 8
 last_err: .skip 8

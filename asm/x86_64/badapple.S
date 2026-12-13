@@ -88,8 +88,6 @@ s_restore_len = . - s_restore
 s_splash: .ascii "\x1b[2J\x1b[H\x1b[38;2;244;223;182m  BAD APPLE!!\x1b[0m  terminal player\n\n  6572 frames   80x30   3:39\n  ------------------------------------\n  starting\n"
 s_splash_len = . - s_splash
 
-s_menu: .ascii "\x1b[2J\x1b[HBad Apple!! terminal player\n\nEnter      = play 30 fps\n2 + Enter  = 60 fps\n3 + Enter  = quit\n\n> "
-s_menu_len = . - s_menu
 
 # ---------------------------------------------------------------- 可写
 .section .bss
@@ -100,11 +98,6 @@ scratch: .skip 64
 statbuf: .skip 160
 ts:      .skip 16
 req:     .skip 16
-params:  .skip 8
-menu_key: .skip 8
-menu_sel: .skip 4
-menu_term: .skip 64
-menu_raw: .skip 64
 
 g_path:  .skip 8
 g_pcm:   .skip 8
@@ -972,35 +965,3 @@ audio_close:
 .Lac_ret:
     add  rsp, 8
     ret
-
-# ------------------------------------------------------------ 交互菜单
-show_menu:
-    mov  eax, SYS_write
-    mov  edi, 1
-    lea  rsi, [rip + s_menu]
-    mov  edx, s_menu_len
-    syscall
-    xor  eax, eax
-    xor  edi, edi
-    lea  rsi, [rip + menu_key]
-    mov  edx, 16
-    syscall
-    test rax, rax
-    jle  .Lmenu_30
-    mov  al, byte ptr [rip + menu_key]
-    cmp  al, '2'
-    je   .Lmenu_60
-    cmp  al, '3'
-    je   .Lmenu_exit
-    cmp  al, 'q'
-    je   .Lmenu_exit
-.Lmenu_30:
-    mov  dword ptr [rip + g_fps], 30
-    ret
-.Lmenu_60:
-    mov  dword ptr [rip + g_fps], 60
-    ret
-.Lmenu_exit:
-    mov  eax, SYS_exit
-    xor  edi, edi
-    syscall

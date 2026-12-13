@@ -145,7 +145,7 @@ asm/
 tools/                     构建、素材、打包、自检脚本
 data/                      帧数据（不入库，fetch_assets.sh 拉取）
 assets/                    音轨与素材（同上）
-docs/                      数据格式与剪辑说明
+docs/                      数据格式说明（BADP v2）
 .github/workflows/         三平台 CI
 ```
 

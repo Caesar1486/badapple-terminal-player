@@ -165,6 +165,3 @@ memcpy:                        // x0 目标 x1 源 w2 长度
 magic: .word 0x50444142
 d_in:  .asciz "data/frames.bin"
 d_out: .asciz "data/frames60.bin"
-    .bss
-    .align 3
-outbase: .skip 8
