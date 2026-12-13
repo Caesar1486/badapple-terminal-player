@@ -1,100 +1,102 @@
-# frames_check — 播放器 --plain 文本 与 BADP 帧逐字符对照，行尾空格忽略（Windows x64）
+# frames_check — 播放器 plain 文本与 BADP 帧逐字符对照，行尾空格忽略（Windows x64）
 # 用法: frames_check.exe <输出.txt> <帧文件> <起始帧> <帧数>
     .text
     .globl tool_main
 tool_main:
     push %rbp
     mov  %rsp, %rbp
-    sub  $0x90, %rsp
+    sub  $0xa0, %rsp
+    cld
     mov  argc(%rip), %eax
     cmp  $5, %eax
     jl   fail
 
-    lea  mk_A(%rip), %rcx
-    call err_out
     mov  argvtab+8(%rip), %rcx
-    mov  %rcx, -8(%rbp)
+    mov  %rcx, -48(%rbp)
     lea  txtbuf(%rip), %rcx
     call set_buf
-    mov  -8(%rbp), %rcx
+    mov  -48(%rbp), %rcx
     call read_all
     test %rax, %rax
     jz   fail
-    mov  %rdx, -16(%rbp)       # 文本缓冲
+    mov  %rdx, -16(%rbp)          # 文本缓冲
 
-    lea  mk_B(%rip), %rcx
-    call err_out
     mov  argvtab+16(%rip), %rcx
-    mov  %rcx, -8(%rbp)
+    mov  %rcx, -48(%rbp)
     lea  frbuf(%rip), %rcx
     call set_buf
-    mov  -8(%rbp), %rcx
+    mov  -48(%rbp), %rcx
     call read_all
     test %rax, %rax
     jz   fail
-    mov  %rdx, -24(%rbp)
+    mov  %rdx, -24(%rbp)          # 帧文件
 
     mov  (%rdx), %eax
     cmp  $0x50444142, %eax
     jne  fail
     movzwl 6(%rdx), %eax
-    mov  %eax, -28(%rbp)       # 宽
+    mov  %eax, -28(%rbp)          # 宽
     movzwl 8(%rdx), %eax
-    mov  %eax, -32(%rbp)       # 高
+    mov  %eax, -32(%rbp)          # 高
+    mov  -28(%rbp), %eax
     imul -32(%rbp), %eax
-    mov  %eax, -36(%rbp)       # 每帧字节
+    mov  %eax, -36(%rbp)          # 每帧字节
 
-    lea  mk_C(%rip), %rcx
-    call err_out
     mov  argvtab+24(%rip), %rcx
     call atoi
-    mov  %eax, -40(%rbp)       # 起始帧
+    mov  %eax, -40(%rbp)          # 起始帧
     mov  argvtab+32(%rip), %rcx
     call atoi
-    mov  %eax, -44(%rbp)       # 帧数
+    mov  %eax, -44(%rbp)          # 帧数
     test %eax, %eax
     jz   fail
 
-    mov  -24(%rbp), %rax
-    add  $14, %rax
-    mov  -40(%rbp), %ecx
-    imul -36(%rbp), %ecx
-    add  %rcx, %rax
-    mov  %rax, -56(%rbp)       # 当前帧
+    # 当前帧指针 = 帧文件 + 14 + 起始帧 * 每帧字节
+    mov  -24(%rbp), %r8
+    add  $14, %r8
+    mov  -40(%rbp), %eax
+    mov  -36(%rbp), %ecx
+    imul %ecx, %eax
+    movslq %eax, %rax
+    add  %rax, %r8
+    mov  %r8, -56(%rbp)
     mov  -16(%rbp), %rax
-    mov  %rax, -64(%rbp)       # 文本游标
+    mov  %rax, -64(%rbp)          # 文本游标
 
-    lea  mk_D(%rip), %rcx
-    call err_out
 frame_loop:
     cmpl $0, -44(%rbp)
     je   done
-    movl $0, -72(%rbp)         # y
+    movl $0, -72(%rbp)            # y
 row_loop:
     mov  -72(%rbp), %eax
     cmp  -32(%rbp), %eax
     jge  frame_end
 
-    mov  -56(%rbp), %rsi
+    # 行首指针 = 当前帧 + y * 宽
+    mov  -56(%rbp), %r8
     mov  -72(%rbp), %eax
-    imul -28(%rbp), %eax
-    add  %rax, %rsi
-    lea  mk_E(%rip), %rcx
-    call err_out
+    mov  -28(%rbp), %ecx
+    imul %ecx, %eax
+    movslq %eax, %rax
+    add  %r8, %rax
+    mov  %rax, -88(%rbp)
+
+    mov  -88(%rbp), %rsi
     lea  ebuf(%rip), %rdi
-    lea  chars(%rip), %r9
+    lea  chars(%rip), %r10
     xor  %ecx, %ecx
 gen:
-    cmp  -28(%rbp), %ecx
+    mov  -28(%rbp), %eax
+    cmp  %eax, %ecx
     jge  gen_done
     movzbl (%rsi,%rcx), %eax
     shr  $6, %eax
-    movzbl (%r9,%rax), %eax
+    movzbl (%r10,%rax), %eax
     mov  %al, (%rdi,%rcx)
-    inc  %rcx
+    inc  %ecx
     jmp  gen
 gen_done:
-    mov  -28(%rbp), %rax
+    mov  -28(%rbp), %eax
 etrim:
     test %eax, %eax
     jz   eready
@@ -103,10 +105,8 @@ etrim:
     dec  %eax
     jmp  etrim
 eready:
-    mov  %eax, -76(%rbp)       # 期望宽
+    mov  %eax, -76(%rbp)          # 期望宽
 
-    lea  mk_F(%rip), %rcx
-    call err_out
     mov  -64(%rbp), %rsi
     xor  %edx, %edx
 as_scan:
@@ -129,27 +129,29 @@ atrim:
     dec  %eax
     jmp  atrim
 aready:
-    mov  %eax, -80(%rbp)       # 实际宽
-    cmp  %eax, -76(%rbp)
+    mov  %eax, -80(%rbp)          # 实际宽
+    mov  -76(%rbp), %r10d
+    cmp  %eax, %r10d
     jne  fail
-    mov  -76(%rbp), %ecx
+
+    mov  -76(%rbp), %r11d
     xor  %r8d, %r8d
 cmp_loop:
-    cmp  %ecx, %r8d
+    cmp  %r11d, %r8d
     jge  cmp_ok
     movzbl (%rdi,%r8), %eax
+    mov  -64(%rbp), %rsi
     movzbl (%rsi,%r8), %r9d
     cmp  %r9d, %eax
     jne  fail
     inc  %r8
     jmp  cmp_loop
-    lea  mk_G(%rip), %rcx
-    call err_out
 cmp_ok:
-    mov  -80(%rbp), %rax
-    add  %rsi, %rax
-    movzbl (%rax), %r9d
-    test %r9d, %r9d
+    mov  -64(%rbp), %rax
+    mov  -80(%rbp), %ecx
+    add  %rcx, %rax
+    movzbl (%rax), %edx
+    test %dl, %dl
     jz   no_adv
     inc  %rax
 no_adv:
@@ -157,8 +159,8 @@ no_adv:
     incl -72(%rbp)
     jmp  row_loop
 frame_end:
-    mov  -36(%rbp), %eax
-    add  %rax, -56(%rbp)
+    mov  -36(%rbp), %ecx
+    add  %rcx, -56(%rbp)
     decl -44(%rbp)
     jmp  frame_loop
 
@@ -181,13 +183,6 @@ fail:
 chars:  .ascii " .*#"
 msg_ok: .asciz "OK\n"
 msg_bad:.asciz "FAIL\n"
-mk_A: .asciz "A\n"
-mk_B: .asciz "B\n"
-mk_C: .asciz "C\n"
-mk_D: .asciz "D\n"
-mk_E: .asciz "E\n"
-mk_F: .asciz "F\n"
-mk_G: .asciz "G\n"
     .bss
     .balign 4096
 txtbuf: .skip 41943040
