@@ -3,6 +3,18 @@
 本项目遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 规范，
 版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [0.3.1] - 2026-12-13
+
+### Changed
+- 帧复制、帧打包、画面比对三个工具改成 x86_64 汇编（`asm/tools/*.S`，`tools/build_tools.sh` 编译），仓库不再有 Python。
+- 视频 / PNG 序列的帧生成改为 `tools/make_frames.sh`、`tools/extract_frames.sh`：ffmpeg 解码，汇编装包。
+
+### Verified
+- `frames60` 生成的文件与旧版逐字节一致（31,545,614 字节）。
+- `frames_pack` 用裸灰度重组 `frames.bin`，与仓库文件逐字节一致。
+- `frames_check` 对 Linux 30/60 两档 61 帧判定通过，错帧能报 FAIL。
+- `selftest.sh` PASS 7 / FAIL 0 / SKIP 2，脚本内无 python3。
+
 ## [0.3.0] - 2026-12-13
 
 ### Added

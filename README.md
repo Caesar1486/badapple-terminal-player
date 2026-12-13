@@ -92,6 +92,17 @@ ANDROID_NDK=/path/to/ndk bash tools/build_asm.sh android-static  # 静态，无�
 bash tools/package.sh                    # 打三个发行包
 ```
 
+## 重新生成帧数据
+
+解码交给 ffmpeg，装成 `BADP` 由汇编工具完成，不经过 Python：
+
+```bash
+bash tools/make_frames.sh badapple.mp4            # 视频 → data/frames.bin（80×30，6572 帧）
+bash tools/extract_frames.sh "frames/%04d.png"    # PNG 序列 → data/frames.bin
+```
+
+两条命令都会顺带生成 `data/frames60.bin`。
+
 ## 自检
 
 ```bash
