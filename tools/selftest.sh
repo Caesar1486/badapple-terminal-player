@@ -86,7 +86,8 @@ fi
 
 echo "== Android aarch64 =="
 if [ -n "${ANDROID_NDK:-}" ]; then
-  if bash tools/build_asm.sh android >/dev/null 2>&1; then
+  ndk=${ANDROID_NDK:-${ANDROID_NDK_HOME:-$(ls -d /home/user/ndk/android-ndk-* 2>/dev/null | tail -1)}}
+if [ -n "$ndk" ] && ANDROID_NDK="$ndk" bash tools/build_asm.sh android >/dev/null 2>&1; then
     ok "构建 build/badapple_arm64（动态，带 AAudio）"
     readelf -d build/badapple_arm64 | grep -q libaaudio.so \
       && ok "NEEDED libaaudio.so" || bad "没链上 libaaudio"
@@ -112,7 +113,7 @@ if [ -n "${ANDROID_NDK:-}" ]; then
     bad "安卓静态版构建"
   fi
 else
-  skp "未设置 ANDROID_NDK"
+  skp "没有 NDK，安卓播放器未构建"
 fi
 
 echo "== Windows x64 =="

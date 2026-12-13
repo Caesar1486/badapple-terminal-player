@@ -36,7 +36,7 @@ build_android() {
 
 build_windows() {
   mkdir -p build/tools/win64
-  cc=$(command -v x86_64-w64-mingw32-gcc || true)
+  cc=${MINGW_CC:-$(command -v x86_64-w64-mingw32-gcc || command -v gcc || true)}
   for s in asm/tools/win64/*.S; do
     n=$(basename "$s" .S)
     if [ -n "$cc" ]; then

@@ -29,3 +29,45 @@ jobs:
       - run: bash tools/build_asm.sh android
         env:
           ANDROID_NDK: ${{ env.ANDROID_NDK_LATEST_HOME }}
+
+  win64-tools:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW64
+          update: true
+          install: mingw-w64-x86_64-gcc mingw-w64-x86_64-binutils
+      - name: 拉素材
+        run: bash tools/fetch_assets.sh
+      - name: 编译三个工具
+        run: bash tools/build_tools.sh windows
+      - name: frames60 逐字节
+        run: |
+          set -e
+          build/tools/win64/frames60.exe data/frames.bin out60.bin
+          cmp out60.bin data/frames60.bin
+          echo "frames60 与 data/frames60.bin 一致"
+      - name: frames_pack 回环
+        run: |
+          set -e
+          tail -c +15 data/frames.bin > raw.bin
+          build/tools/win64/frames_pack.exe raw.bin p2.bin 80 30 6572
+          cmp p2.bin data/frames.bin
+          echo "frames_pack 与 data/frames.bin 一致"
+      - name: 编译 Windows 播放器
+        run: MINGW_LIB=/mingw64/x86_64-w64-mingw32/lib bash tools/build_asm.sh windows
+      - name: frames_check 正例
+        run: |
+          set -e
+          build/badapple.exe --file data/frames.bin --plain --no-audio --fps 30 --start 500 --limit 61 > out.txt
+          build/tools/win64/frames_check.exe out.txt data/frames.bin 500 61
+      - name: frames_check 负例
+        run: |
+          if build/tools/win64/frames_check.exe out.txt data/frames.bin 0 61; then
+            echo "负例没拦住"; exit 1
+          fi
