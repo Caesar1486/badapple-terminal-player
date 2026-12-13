@@ -66,17 +66,21 @@ def_pcm:   .asciz "assets/audio.pcm"
 def_frames60: .asciz "data/frames60.bin"
 
     .section .rodata
+glyph_lut:
+    .ascii "         .................,,,,,,,,,,,,,,,,,:::::::::::::::::;;;;;;;;;;;;;;;;;-----------------=================+++++++++++++++++*****************oooooooooooooooooxxxxxxxxxxxxxxxxxXXXXXXXXXXXXXXXXX#################%%%%%%%%%%%%%%%%%&&&&&&&&&&&&&&&&&@@@@@@@@@"
+esc_fg:
+    .ascii "\033[38;2;251;243;226m"
 s_splash: .ascii "\x1b[2J\x1b[H\x1b[38;2;244;223;182m  BAD APPLE!!\x1b[0m  terminal player\n\n  6572 frames   80x30   3:39\n  ------------------------------------\n  starting\n"
 s_splash_len = . - s_splash
 
 
-s_title: .ascii "\x1b[38;2;251;243;226mBAD APPLE!!\x1b[0m\n终端字符播放器  ·  3:39\n\x1b[38;2;181;70;46m--------------------------------\x1b[0m\n\n"
+s_title: .ascii "\x1b[38;2;251;243;226mBAD APPLE!!\x1b[0m\n终端字符播放器  ·  符文版  ·  3:39\n\x1b[38;2;181;70;46m--------------------------------\x1b[0m\n\n"
 s_title_len = . - s_title
 s_mark:  .ascii "> "
 s_blank: .ascii "  "
-s_o1: .ascii "1) 30 fps  完整版\n"
+s_o1: .ascii "1) 30 fps  16 级符文\n"
 s_o1_len = . - s_o1
-s_o2: .ascii "2) 60 fps  完整版\n"
+s_o2: .ascii "2) 60 fps  16 级符文\n"
 s_o2_len = . - s_o2
 s_o3: .ascii "3) 退出\n"
 s_o3_len = . - s_o3
@@ -117,6 +121,7 @@ menu_key:   .skip 8
 g_ow:       .skip 4
 g_oh:       .skip 4
 g_top:      .skip 4
+g_smooth:   .skip 4
 winsize:    .skip 8
 g_colmap:   .skip 80
 g_src_chunk: .skip 4
@@ -548,21 +553,50 @@ render_frame:
     stp  x29, x30, [sp, #-16]!
     adrp x20, outbuf
     add  x20, x20, :lo12:outbuf
-    mov  w21, #-1                // 上次颜色
-    mov  w22, #0                 // 输出行
-row_loop:
+
+    // 窄终端做 2x2 平均，宽终端逐像素采样
+    adrp x0, g_smooth
+    add  x0, x0, :lo12:g_smooth
+    ldr  w27, [x0]
+
+    adrp x0, g_plain
+    add  x0, x0, :lo12:g_plain
+    ldr  w0, [x0]
+    cbnz w0, rf_plain_start
+
+    // 整帧只设一次暖白色，字符本身负责明暗
+    adrp x0, esc_fg
+    add  x0, x0, :lo12:esc_fg
+    ldr  x1, [x0]
+    str  x1, [x20]
+    ldr  x1, [x0, #8]
+    str  x1, [x20, #8]
+    ldrb w1, [x0, #16]
+    strb w1, [x20, #16]
+    ldrb w1, [x0, #17]
+    strb w1, [x20, #17]
+    ldrb w1, [x0, #18]
+    strb w1, [x20, #18]
+    add  x20, x20, #19
+    mov  w22, #0
+    b    rf_row_loop
+
+rf_plain_start:
+    mov  w22, #0
+
+rf_row_loop:
     adrp x0, g_oh
     add  x0, x0, :lo12:g_oh
     ldr  w0, [x0]
     cmp  w22, w0
-    b.hs row_done
+    b.hs rf_rows_done
 
     // 源行 = base + 14 + rowmap[y] * 80
     adrp x0, g_rowmap
     add  x0, x0, :lo12:g_rowmap
-    ldrb w1, [x0, w22, uxtw]
-    mov  w2, #80
-    mul  w1, w1, w2
+    ldrb w26, [x0, w22, uxtw]
+    mov  w1, #80
+    mul  w1, w26, w1
     adrp x0, g_cur
     add  x0, x0, :lo12:g_cur
     ldr  w2, [x0]
@@ -577,10 +611,16 @@ row_loop:
     add  x0, x0, #14
     add  x19, x0, x1
 
+    // 下一源行（最后一行时复用本行）
+    add  x25, x19, #80
+    cmp  w26, #29
+    b.lo 1f
+    mov  x25, x19
+1:
     adrp x0, g_plain
     add  x0, x0, :lo12:g_plain
     ldr  w0, [x0]
-    cbnz w0, row_plain
+    cbnz w0, rf_plain_row
 
     mov  w0, #27
     strb w0, [x20]
@@ -601,123 +641,66 @@ row_loop:
     strb w0, [x20, #2]
     add  x20, x20, #3
 
-    mov  w23, #0                 // 输出列
-col_loop:
-    adrp x0, g_ow
-    add  x0, x0, :lo12:g_ow
-    ldr  w0, [x0]
-    cmp  w23, w0
-    b.hs col_done
-    adrp x0, g_colmap
-    add  x0, x0, :lo12:g_colmap
-    ldrb w1, [x0, w23, uxtw]
-    ldrb w24, [x19, x1]
-    cmp  w24, w21
-    b.eq same_color
-    mov  w21, w24
-    adrp x0, esc_col
-    add  x0, x0, :lo12:esc_col
-    ldr  x0, [x0]
-    str  x0, [x20]
-    add  x20, x20, #7
-    adrp x0, lut
-    add  x0, x0, :lo12:lut
-    add  x0, x0, w24, uxtw
-    add  x0, x0, w24, uxtw
-    add  x0, x0, w24, uxtw
-    ldrb w0, [x0]
-    bl   emit_u32
-    mov  w0, #';'
-    strb w0, [x20]
-    add  x20, x20, #1
-    adrp x0, lut
-    add  x0, x0, :lo12:lut
-    add  x0, x0, w24, uxtw
-    add  x0, x0, w24, uxtw
-    add  x0, x0, w24, uxtw
-    ldrb w0, [x0, #1]
-    bl   emit_u32
-    mov  w0, #';'
-    strb w0, [x20]
-    add  x20, x20, #1
-    adrp x0, lut
-    add  x0, x0, :lo12:lut
-    add  x0, x0, w24, uxtw
-    add  x0, x0, w24, uxtw
-    add  x0, x0, w24, uxtw
-    ldrb w0, [x0, #2]
-    bl   emit_u32
-    mov  w0, #'m'
-    strb w0, [x20]
-    add  x20, x20, #1
-same_color:
-    lsr  w0, w24, #6
-    cbz  w0, .Lc_space
-    mov  w1, #0xE2
-    strb w1, [x20]
-    mov  w1, #0x96
-    strb w1, [x20, #1]
-    adrp x1, shade_third
-    add  x1, x1, :lo12:shade_third
-    sub  w0, w0, #1
-    ldrb w1, [x1, w0, uxtw]
-    strb w1, [x20, #2]
-    add  x20, x20, #3
-    b    .Lc_next
-.Lc_space:
-    mov  w0, #' '
-    strb w0, [x20]
-    add  x20, x20, #1
-.Lc_next:
-    add  w23, w23, #1
-    b    col_loop
-col_done:
-    add  w22, w22, #1
-    b    row_loop
-
-row_plain:
+rf_plain_row:
     mov  w23, #0
-col_p:
+
+rf_col_loop:
     adrp x0, g_ow
     add  x0, x0, :lo12:g_ow
     ldr  w0, [x0]
     cmp  w23, w0
-    b.hs col_p_done
+    b.hs rf_col_done
+
     adrp x0, g_colmap
     add  x0, x0, :lo12:g_colmap
     ldrb w1, [x0, w23, uxtw]
-    ldrb w0, [x19, x1]
-    lsr  w0, w0, #6
-    cbz  w0, .Lp_space
-    mov  w1, #0xE2
-    strb w1, [x20]
-    mov  w1, #0x96
-    strb w1, [x20, #1]
-    adrp x1, shade_third
-    add  x1, x1, :lo12:shade_third
-    sub  w0, w0, #1
-    ldrb w1, [x1, w0, uxtw]
-    strb w1, [x20, #2]
-    add  x20, x20, #3
-    b    .Lp_next
-.Lp_space:
-    mov  w0, #' '
+    cbz  w27, rf_sample_one
+
+    // 2x2 平均，右/下越界时贴边
+    add  w2, w1, #1
+    cmp  w2, #79
+    b.ls 2f
+    mov  w2, #79
+2:  ldrb w3, [x19, w1, uxtw]
+    ldrb w4, [x19, w2, uxtw]
+    ldrb w5, [x25, w1, uxtw]
+    ldrb w6, [x25, w2, uxtw]
+    add  w3, w3, w4
+    add  w5, w5, w6
+    add  w3, w3, w5
+    lsr  w24, w3, #2
+    b    rf_emit_glyph
+
+rf_sample_one:
+    ldrb w24, [x19, w1, uxtw]
+
+rf_emit_glyph:
+    adrp x0, glyph_lut
+    add  x0, x0, :lo12:glyph_lut
+    ldrb w0, [x0, w24, uxtw]
     strb w0, [x20]
     add  x20, x20, #1
-.Lp_next:
     add  w23, w23, #1
-    b    col_p
-col_p_done:
-    mov  w0, #10
-    strb w0, [x20]
-    add  x20, x20, #1
-    add  w22, w22, #1
-    b    row_loop
-row_done:
+    b    rf_col_loop
+
+rf_col_done:
     adrp x0, g_plain
     add  x0, x0, :lo12:g_plain
     ldr  w0, [x0]
-    cbnz w0, 1f
+    cbz  w0, rf_next_row
+    mov  w0, #10
+    strb w0, [x20]
+    add  x20, x20, #1
+
+rf_next_row:
+    add  w22, w22, #1
+    b    rf_row_loop
+
+rf_rows_done:
+    adrp x0, g_plain
+    add  x0, x0, :lo12:g_plain
+    ldr  w0, [x0]
+    cbnz w0, rf_ret
     mov  w0, #27
     strb w0, [x20]
     mov  w0, #'['
@@ -735,7 +718,9 @@ row_done:
     mov  w0, #'H'
     strb w0, [x20, #7]
     add  x20, x20, #8
-1:  ldp  x29, x30, [sp], #16
+
+rf_ret:
+    ldp  x29, x30, [sp], #16
     ret
 
 // 终端多大就画多大：按列数等比缩放，垂直居中
@@ -790,7 +775,17 @@ setup_viewport:
     str  w2, [x0]
     adrp x0, g_top
     add  x0, x0, :lo12:g_top
-    str  wzr, [x0]
+    adrp x1, winsize
+    add  x1, x1, :lo12:winsize
+    ldrh w4, [x1]                // 终端行数
+    cmp  w4, w2
+    b.ls 3f
+    sub  w4, w4, w2
+    lsr  w4, w4, #1
+    str  w4, [x0]
+    b    4f
+3:  str  wzr, [x0]
+4:
 
 sv_maps_default:
     adrp x0, g_ow
@@ -835,6 +830,21 @@ sv_maps:
     add  w7, w7, #1
     b    5b
 sv_done:
+    adrp x0, g_smooth
+    add  x0, x0, :lo12:g_smooth
+    mov  w3, #0
+    adrp x1, g_ow
+    add  x1, x1, :lo12:g_ow
+    ldr  w1, [x1]
+    cmp  w1, #80
+    b.lo 6f
+    adrp x1, g_oh
+    add  x1, x1, :lo12:g_oh
+    ldr  w1, [x1]
+    cmp  w1, #30
+    b.hs 7f
+6:  mov  w3, #1
+7:  str  w3, [x0]
     ret
 
 // ---------------------------------------------------------------- 色表

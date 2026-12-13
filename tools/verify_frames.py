@@ -32,9 +32,16 @@ def load_frames(path):
 
 
 def frame_lines(data, w, h, i, style="ascii"):
-    chars = " ░▒█" if style == "block" else " .*#"
     base = HEADER + i * w * h
     out = []
+    if style == "rune":
+        ramp = " .,:;-=+*oxX#%&@"
+        for y in range(h):
+            row = data[base + y * w: base + (y + 1) * w]
+            out.append("".join(ramp[(v * (len(ramp) - 1) + 127) // 255]
+                               for v in row).rstrip())
+        return out
+    chars = " ░▒█" if style == "block" else " .*#"
     for y in range(h):
         row = data[base + y * w: base + (y + 1) * w]
         out.append("".join(chars[v >> 6] for v in row).rstrip())
@@ -50,7 +57,7 @@ def main():
     ap.add_argument("--fps", type=int, default=0, help="大于 0 时传给播放器")
     ap.add_argument("--runner", default="", help="例如 qemu-aarch64-static")
     ap.add_argument("--no-audio", action="store_true", default=True)
-    ap.add_argument("--style", choices=("ascii","block"), default="ascii")
+    ap.add_argument("--style", choices=("ascii","block","rune"), default="ascii")
     args = ap.parse_args()
 
     data, w, h, n = load_frames(args.frames)
