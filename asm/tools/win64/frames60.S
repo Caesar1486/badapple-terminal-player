@@ -18,20 +18,20 @@ main:
 2:  xor  %edx, %edx
     call read_all               # rax=长度, rdx=缓冲
     test %rax, %rax
-    jz   bad
+    jz   bad_read
     mov  %rax, -24(%rbp)
 
     mov  %rdx, %rsi
     mov  (%rsi), %eax
     cmp  $0x50444142, %eax
-    jne  bad
+    jne  bad_head
     movzwl 6(%rsi), %r8d        # 宽
     movzwl 8(%rsi), %r9d        # 高
     imul %r9d, %r8d
     mov  %r8d, -28(%rbp)        # 帧字节
     mov  10(%rsi), %r10d        # 帧数
     test %r10d, %r10d
-    jz   bad
+    jz   bad_head
 
     lea  outbuf(%rip), %rdi
     mov  (%rsi), %rax
@@ -82,14 +82,26 @@ main:
     add  $14, %r9
     call write_all
     test %eax, %eax
-    jz   bad
+    jz   bad_write
     xor  %eax, %eax
     leave
     ret
-bad:
-    lea  msg(%rip), %rcx
+bad_read:
+    lea  msg_read(%rip), %rcx
     call err_out
-    mov  $1, %eax
+    mov  $3, %eax
+    leave
+    ret
+bad_head:
+    lea  msg_head(%rip), %rcx
+    call err_out
+    mov  $4, %eax
+    leave
+    ret
+bad_write:
+    lea  msg_write(%rip), %rcx
+    call err_out
+    mov  $5, %eax
     leave
     ret
 
@@ -199,7 +211,9 @@ eo_go:
     .section .rodata
 d_in:  .asciz "data\\frames.bin"
 d_out: .asciz "data\\frames60.bin"
-msg:   .asciz "frames60: 读取或写入失败\n"
+msg_read:  .asciz "frames60: 打不开输入\n"
+msg_head:  .asciz "frames60: 头不对或帧数为 0\n"
+msg_write: .asciz "frames60: 写不出去\n"
     .bss
     .balign 4096
 inbuf:  .skip 41943040
