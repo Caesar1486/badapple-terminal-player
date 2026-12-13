@@ -2,109 +2,109 @@
 .globl _start
 
 .section .data
-def_path: .asciz "data\\frames.bin"
-env_file:  .asciz "BADAPPLE_FILE"
-env_fps:   .asciz "BADAPPLE_FPS"
-env_start: .asciz "BADAPPLE_START"
-env_limit: .asciz "BADAPPLE_LIMIT"
-env_plain: .asciz "BADAPPLE_PLAIN"
-env_pcm:   .asciz "BADAPPLE_PCM"
-def_pcm:   .asciz "assets\\audio.pcm"
-def_frames60: .asciz "data\\frames60.bin"
+.L0: .asciz "data\\frames.bin"
+.L1:  .asciz "BADAPPLE_FILE"
+.L2:   .asciz "BADAPPLE_FPS"
+.L3: .asciz "BADAPPLE_START"
+.L4: .asciz "BADAPPLE_LIMIT"
+.L5: .asciz "BADAPPLE_PLAIN"
+.L6:   .asciz "BADAPPLE_PCM"
+.L7:   .asciz "assets\\audio.pcm"
+.L8: .asciz "data\\frames60.bin"
 
-shade: .byte ' ','.','*',35
-esc_col: .byte 27,'[','3','8',';','2',';',0
-s_clear: .byte 27,'[','2','J',27,'[','H'
-s_clear_len = . - s_clear
-s_restore: .byte 27,'[','0','m',10
-s_restore_len = . - s_restore
+.L9: .byte ' ','.','*',35
+.L10: .byte 27,'[','3','8',';','2',';',0
+.L11: .byte 27,'[','2','J',27,'[','H'
+s_clear_len = . - .L11
+.L12: .byte 27,'[','0','m',10
+s_restore_len = . - .L12
 
-anc_x:   .word 0,180,380,580,750,880,1000
-anc_rgb: .byte 59,10,10, 122,31,31, 181,70,46, 217,130,74
+.L13:   .word 0,180,380,580,750,880,1000
+.L14: .byte 59,10,10, 122,31,31, 181,70,46, 217,130,74
          .byte 232,176,106, 242,217,168, 251,243,226
 
 .section .data
-s_err_open: .ascii "打不开帧数据文件\n"
-s_err_open_len = . - s_err_open
-s_err_fmt:  .ascii "帧数据格式不对（需要 BADP v2）\n"
-s_err_fmt_len = . - s_err_fmt
-s_err_size_pre: .ascii "帧文件长度不符：期望 "
-s_err_size_pre_len = . - s_err_size_pre
-s_err_size_mid: .ascii "，实际 "
-s_err_size_mid_len = . - s_err_size_mid
-s_err_nl: .ascii "\n"
-s_err_nl_len = . - s_err_nl
-s_err_fps: .ascii "fps 只能是 30、60 或 0\n"
-s_err_fps_len = . - s_err_fps
-s_err_start_pre: .ascii "起始帧超出总帧数："
-s_err_start_pre_len = . - s_err_start_pre
-s_err_start_mid: .ascii "，共 "
-s_err_start_mid_len = . - s_err_start_mid
-s_err_start_post: .ascii " 帧\n"
-s_err_start_post_len = . - s_err_start_post
-s_err_buf: .ascii "分辨率超出输出缓冲上限（宽×高×20 > 262144）\n"
-s_err_buf_len = . - s_err_buf
+.L15: .ascii "打不开帧数据文件\n"
+s_err_open_len = . - .L15
+.L16:  .ascii "帧数据格式不对（需要 BADP v2）\n"
+s_err_fmt_len = . - .L16
+.L17: .ascii "帧文件长度不符：期望 "
+s_err_size_pre_len = . - .L17
+.L18: .ascii "，实际 "
+s_err_size_mid_len = . - .L18
+.L19: .ascii "\n"
+s_err_nl_len = . - .L19
+.L20: .ascii "fps 只能是 30、60 或 0\n"
+s_err_fps_len = . - .L20
+.L21: .ascii "起始帧超出总帧数："
+s_err_start_pre_len = . - .L21
+.L22: .ascii "，共 "
+s_err_start_mid_len = . - .L22
+.L23: .ascii " 帧\n"
+s_err_start_post_len = . - .L23
+.L24: .ascii "分辨率超出输出缓冲上限（宽×高×20 > 262144）\n"
+s_err_buf_len = . - .L24
 
-s_title: .ascii "Bad Apple!! terminal player\n"
-s_title_len = . - s_title
-s_mark:  .ascii "> "
-s_blank: .ascii "  "
-s_o1: .ascii "1) 30 fps\n"
-s_o1_len = . - s_o1
-s_o2: .ascii "2) 60 fps\n"
-s_o2_len = . - s_o2
-s_o3: .ascii "3) quit\n"
-s_o3_len = . - s_o3
+.L25: .ascii "Bad Apple!! terminal player\n"
+s_title_len = . - .L25
+.L26:  .ascii "> "
+.L27: .ascii "  "
+.L28: .ascii "1) 30 fps\n"
+s_o1_len = . - .L28
+.L29: .ascii "2) 60 fps\n"
+s_o2_len = . - .L29
+.L30: .ascii "3) quit\n"
+s_o3_len = . - .L30
 
 .section .bss
 .align 64
-outbuf:     .skip 262144
-pathbuf:    .skip 512
-numstr:     .skip 64
-lut:        .skip 768
-scratch:    .skip 64
-mode:       .skip 4
-written:    .skip 8
-sizebuf:    .skip 16
-freq:       .skip 8
-cnt:        .skip 8
-t0:         .skip 8
-interval:   .skip 8
+.L31:     .skip 262144
+.L32:    .skip 512
+.L33:     .skip 64
+.L34:        .skip 768
+.L35:    .skip 64
+.L36:       .skip 4
+.L37:    .skip 8
+.L38:    .skip 16
+.L39:       .skip 8
+.L40:        .skip 8
+.L41:         .skip 8
+.L42:   .skip 8
 
-g_w:      .skip 4
-g_h:      .skip 4
-g_count:  .skip 4
-g_fsz:    .skip 4
-g_fps:    .skip 4
-g_start:  .skip 4
-g_limit:  .skip 4
-g_end:    .skip 4
-g_cur:    .skip 4
-g_plain:  .skip 4
-g_base:   .skip 8
+.L43:      .skip 4
+.L44:      .skip 4
+.L45:  .skip 4
+.L46:    .skip 4
+.L47:    .skip 4
+.L48:  .skip 4
+.L49:  .skip 4
+.L50:    .skip 4
+.L51:    .skip 4
+.L52:  .skip 4
+.L53:   .skip 8
 .balign 8
-g_size:   .skip 8
-g_expect: .skip 8
-numbuf:   .skip 64
-hout:     .skip 8
-hfile:    .skip 8
-hpcm:     .skip 8
-pcm_base: .skip 8
-pcm_len:  .skip 8
-hwo:      .skip 8
-audio_ok: .skip 4
-wfx:      .skip 24
-whdr:     .skip 64
+.L54:   .skip 8
+.L55: .skip 8
+.L56:   .skip 64
+.L57:     .skip 8
+.L58:    .skip 8
+.L59:     .skip 8
+.L60: .skip 8
+.L61:  .skip 8
+.L62:      .skip 8
+.L63: .skip 4
+.L64:      .skip 24
+.L65:     .skip 64
 
-hin: .skip 8
-menu_key: .skip 8
-menu_n: .skip 4
-menu_sel: .skip 4
-inmode: .skip 4
-old_inmode: .skip 4
-raw_on: .skip 4
-env_fps_set: .skip 4
-file_set: .skip 4
+.L66: .skip 8
+.L67: .skip 8
+.L68: .skip 4
+.L69: .skip 4
+.L70: .skip 4
+.L71: .skip 4
+.L72: .skip 4
+.L73: .skip 4
+.L74: .skip 4
 
 .section .text
 _start:
@@ -113,93 +113,93 @@ _start:
 
     mov  ecx, -11
     call qword ptr [rip + __imp_GetStdHandle]
-    mov  qword ptr [rip + hout], rax
+    mov  qword ptr [rip + .L57], rax
 
     mov  rcx, rax
-    lea  rdx, [rip + mode]
+    lea  rdx, [rip + .L36]
     call qword ptr [rip + __imp_GetConsoleMode]
     test eax, eax
     jz   1f
-    mov  edx, dword ptr [rip + mode]
+    mov  edx, dword ptr [rip + .L36]
     or   edx, 4
-    mov  rcx, qword ptr [rip + hout]
+    mov  rcx, qword ptr [rip + .L57]
     call qword ptr [rip + __imp_SetConsoleMode]
 1:
 
-    lea  rax, [rip + def_path]
-    mov  qword ptr [rip + pathbuf], rax
-    mov  dword ptr [rip + g_fps], 30
-    mov  dword ptr [rip + g_start], 0
-    mov  dword ptr [rip + g_limit], 0x7fffffff
+    lea  rax, [rip + .L0]
+    mov  qword ptr [rip + .L32], rax
+    mov  dword ptr [rip + .L47], 30
+    mov  dword ptr [rip + .L48], 0
+    mov  dword ptr [rip + .L49], 0x7fffffff
 
-    lea  rcx, [rip + env_file]
-    lea  rdx, [rip + pathbuf + 8]
+    lea  rcx, [rip + .L1]
+    lea  rdx, [rip + .L32 + 8]
     mov  r8d, 500
     call qword ptr [rip + __imp_GetEnvironmentVariableA]
     test eax, eax
     jz   2f
-    lea  rax, [rip + pathbuf + 8]
-    mov  qword ptr [rip + pathbuf], rax
-    mov  dword ptr [rip + file_set], 1
-2:  lea  rcx, [rip + env_fps]
-    lea  rdx, [rip + numstr]
+    lea  rax, [rip + .L32 + 8]
+    mov  qword ptr [rip + .L32], rax
+    mov  dword ptr [rip + .L74], 1
+2:  lea  rcx, [rip + .L2]
+    lea  rdx, [rip + .L33]
     mov  r8d, 60
     call qword ptr [rip + __imp_GetEnvironmentVariableA]
     test eax, eax
     jz   3f
-    lea  rdi, [rip + numstr]
-    call atoi
-    mov  dword ptr [rip + g_fps], eax
-    mov  dword ptr [rip + env_fps_set], 1
-3:  lea  rcx, [rip + env_start]
-    lea  rdx, [rip + numstr]
+    lea  rdi, [rip + .L33]
+    call .L113
+    mov  dword ptr [rip + .L47], eax
+    mov  dword ptr [rip + .L73], 1
+3:  lea  rcx, [rip + .L3]
+    lea  rdx, [rip + .L33]
     mov  r8d, 60
     call qword ptr [rip + __imp_GetEnvironmentVariableA]
     test eax, eax
     jz   4f
-    lea  rdi, [rip + numstr]
-    call atoi
-    mov  dword ptr [rip + g_start], eax
-4:  lea  rcx, [rip + env_limit]
-    lea  rdx, [rip + numstr]
+    lea  rdi, [rip + .L33]
+    call .L113
+    mov  dword ptr [rip + .L48], eax
+4:  lea  rcx, [rip + .L4]
+    lea  rdx, [rip + .L33]
     mov  r8d, 60
     call qword ptr [rip + __imp_GetEnvironmentVariableA]
     test eax, eax
     jz   5f
-    lea  rdi, [rip + numstr]
-    call atoi
-    mov  dword ptr [rip + g_limit], eax
-5:  lea  rcx, [rip + env_plain]
-    lea  rdx, [rip + numstr]
+    lea  rdi, [rip + .L33]
+    call .L113
+    mov  dword ptr [rip + .L49], eax
+5:  lea  rcx, [rip + .L5]
+    lea  rdx, [rip + .L33]
     mov  r8d, 60
     call qword ptr [rip + __imp_GetEnvironmentVariableA]
     test eax, eax
     jz   6f
-    cmp  byte ptr [rip + numstr], '1'
+    cmp  byte ptr [rip + .L33], '1'
     jne  6f
-    mov  dword ptr [rip + g_plain], 1
-6:  cmp  dword ptr [rip + env_fps_set], 0
+    mov  dword ptr [rip + .L52], 1
+6:  cmp  dword ptr [rip + .L73], 0
     je   65f
-    mov  eax, dword ptr [rip + g_fps]
+    mov  eax, dword ptr [rip + .L47]
     test eax, eax
     jz   65f
     cmp  eax, 30
     je   65f
     cmp  eax, 60
     je   65f
-    jmp  err_fps
+    jmp  .L82
 65:
 
 7:
-    cmp  dword ptr [rip + file_set], 0
+    cmp  dword ptr [rip + .L74], 0
     jne  8f
-    cmp  dword ptr [rip + g_fps], 60
+    cmp  dword ptr [rip + .L47], 60
     jb   8f
-    lea  rax, [rip + def_frames60]
-    mov  qword ptr [rip + pathbuf], rax
+    lea  rax, [rip + .L8]
+    mov  qword ptr [rip + .L32], rax
 8:
 
-    mov  rcx, qword ptr [rip + pathbuf]
+    mov  rcx, qword ptr [rip + .L32]
     mov  edx, 0x80000000
     mov  r8d, 1
     xor  r9d, r9d
@@ -208,14 +208,14 @@ _start:
     mov  qword ptr [rsp + 48], 0
     call qword ptr [rip + __imp_CreateFileA]
     cmp  rax, -1
-    je   err_open
-    mov  qword ptr [rip + hfile], rax
+    je   .L79
+    mov  qword ptr [rip + .L58], rax
 
     mov  rcx, rax
-    lea  rdx, [rip + sizebuf]
+    lea  rdx, [rip + .L38]
     call qword ptr [rip + __imp_GetFileSizeEx]
-    mov  rsi, qword ptr [rip + sizebuf]
-    mov  qword ptr [rip + g_size], rsi
+    mov  rsi, qword ptr [rip + .L38]
+    mov  qword ptr [rip + .L54], rsi
 
     xor  ecx, ecx
     mov  rdx, rsi
@@ -223,211 +223,211 @@ _start:
     mov  r9d, 4
     call qword ptr [rip + __imp_VirtualAlloc]
     test rax, rax
-    jz   done
-    mov  qword ptr [rip + g_base], rax
+    jz   .L78
+    mov  qword ptr [rip + .L53], rax
 
-    mov  rcx, qword ptr [rip + hfile]
+    mov  rcx, qword ptr [rip + .L58]
     mov  rdx, rax
     mov  r8d, esi
-    lea  r9, [rip + written]
+    lea  r9, [rip + .L37]
     mov  qword ptr [rsp + 32], 0
     call qword ptr [rip + __imp_ReadFile]
 
-    mov  rbx, qword ptr [rip + g_base]
+    mov  rbx, qword ptr [rip + .L53]
 
     cmp  dword ptr [rbx], 0x50444142
-    jne  err_fmt
+    jne  .L80
     cmp  word ptr [rbx + 4], 2
-    jne  err_fmt
+    jne  .L80
     movzx eax, word ptr [rbx + 6]
-    mov  dword ptr [rip + g_w], eax
+    mov  dword ptr [rip + .L43], eax
     movzx eax, word ptr [rbx + 8]
-    mov  dword ptr [rip + g_h], eax
+    mov  dword ptr [rip + .L44], eax
     mov  eax, dword ptr [rbx + 10]
-    mov  dword ptr [rip + g_count], eax
-    mov  ecx, dword ptr [rip + g_w]
-    imul ecx, dword ptr [rip + g_h]
-    mov  dword ptr [rip + g_fsz], ecx
+    mov  dword ptr [rip + .L45], eax
+    mov  ecx, dword ptr [rip + .L43]
+    imul ecx, dword ptr [rip + .L44]
+    mov  dword ptr [rip + .L46], ecx
 
-    cmp  dword ptr [rip + g_w], 0
-    je   err_fmt
-    cmp  dword ptr [rip + g_h], 0
-    je   err_fmt
-    cmp  dword ptr [rip + g_count], 0
-    je   err_fmt
+    cmp  dword ptr [rip + .L43], 0
+    je   .L80
+    cmp  dword ptr [rip + .L44], 0
+    je   .L80
+    cmp  dword ptr [rip + .L45], 0
+    je   .L80
 
-    mov  eax, dword ptr [rip + g_fsz]
+    mov  eax, dword ptr [rip + .L46]
     mov  ecx, eax
-    mov  eax, dword ptr [rip + g_count]
+    mov  eax, dword ptr [rip + .L45]
     imul rcx, rax
     add  rcx, 14
-    mov  qword ptr [rip + g_expect], rcx
-    cmp  rcx, qword ptr [rip + g_size]
-    jne  err_size
+    mov  qword ptr [rip + .L55], rcx
+    cmp  rcx, qword ptr [rip + .L54]
+    jne  .L81
 
-    mov  eax, dword ptr [rip + g_fsz]
+    mov  eax, dword ptr [rip + .L46]
     mov  rcx, rax
     imul rcx, rcx, 20
     cmp  rcx, 262144
-    ja   err_buf
+    ja   .L84
 
-    call build_lut
+    call .L97
 
-    mov  eax, dword ptr [rip + g_start]
-    cmp  eax, dword ptr [rip + g_count]
+    mov  eax, dword ptr [rip + .L48]
+    cmp  eax, dword ptr [rip + .L45]
     jb   7f
-    jmp  err_start
-7:  mov  dword ptr [rip + g_start], eax
-    mov  dword ptr [rip + g_cur], eax
-    add  eax, dword ptr [rip + g_limit]
-    mov  ecx, dword ptr [rip + g_count]
+    jmp  .L83
+7:  mov  dword ptr [rip + .L48], eax
+    mov  dword ptr [rip + .L51], eax
+    add  eax, dword ptr [rip + .L49]
+    mov  ecx, dword ptr [rip + .L45]
     cmp  eax, ecx
     jb   8f
     mov  eax, ecx
-8:  mov  dword ptr [rip + g_end], eax
+8:  mov  dword ptr [rip + .L50], eax
 
-    call audio_init
+    call .L116
 
-    lea  rcx, [rip + freq]
+    lea  rcx, [rip + .L39]
     call qword ptr [rip + __imp_QueryPerformanceFrequency]
 
-    mov  eax, dword ptr [rip + g_fps]
+    mov  eax, dword ptr [rip + .L47]
     test eax, eax
     jz   9f
-    mov  rax, qword ptr [rip + freq]
+    mov  rax, qword ptr [rip + .L39]
     xor  edx, edx
-    mov  ecx, dword ptr [rip + g_fps]
+    mov  ecx, dword ptr [rip + .L47]
     div  rcx
-    mov  qword ptr [rip + interval], rax
-    lea  rcx, [rip + cnt]
+    mov  qword ptr [rip + .L42], rax
+    lea  rcx, [rip + .L40]
     call qword ptr [rip + __imp_QueryPerformanceCounter]
-    mov  rax, qword ptr [rip + cnt]
-    mov  qword ptr [rip + t0], rax
+    mov  rax, qword ptr [rip + .L40]
+    mov  qword ptr [rip + .L41], rax
 9:
 
-    cmp  dword ptr [rip + g_plain], 0
+    cmp  dword ptr [rip + .L52], 0
     jne  10f
-    mov  rcx, qword ptr [rip + hout]
-    lea  rdx, [rip + s_clear]
+    mov  rcx, qword ptr [rip + .L57]
+    lea  rdx, [rip + .L11]
     mov  r8d, s_clear_len
-    lea  r9, [rip + written]
+    lea  r9, [rip + .L37]
     mov  qword ptr [rsp + 32], 0
     call qword ptr [rip + __imp_WriteFile]
 10:
-play_loop:
-    mov  eax, dword ptr [rip + g_cur]
-    cmp  eax, dword ptr [rip + g_end]
-    jae  finish
+.L75:
+    mov  eax, dword ptr [rip + .L51]
+    cmp  eax, dword ptr [rip + .L50]
+    jae  .L77
 
-    mov  ecx, dword ptr [rip + g_fsz]
+    mov  ecx, dword ptr [rip + .L46]
     imul rax, rcx
-    mov  rbx, qword ptr [rip + g_base]
+    mov  rbx, qword ptr [rip + .L53]
     lea  rbx, [rbx + rax + 14]
 
-    call render_frame
+    call .L88
 
-    mov  rcx, qword ptr [rip + hout]
-    lea  rdx, [rip + outbuf]
+    mov  rcx, qword ptr [rip + .L57]
+    lea  rdx, [rip + .L31]
     mov  r8, r12
     sub  r8, rdx
-    lea  r9, [rip + written]
+    lea  r9, [rip + .L37]
     mov  qword ptr [rsp + 32], 0
     call qword ptr [rip + __imp_WriteFile]
 
-    cmp  dword ptr [rip + g_fps], 0
-    je   advance
-    lea  rcx, [rip + cnt]
+    cmp  dword ptr [rip + .L47], 0
+    je   .L76
+    lea  rcx, [rip + .L40]
     call qword ptr [rip + __imp_QueryPerformanceCounter]
-    mov  rax, qword ptr [rip + cnt]
-    sub  rax, qword ptr [rip + t0]
+    mov  rax, qword ptr [rip + .L40]
+    sub  rax, qword ptr [rip + .L41]
 
-    mov  ecx, dword ptr [rip + g_cur]
-    sub  ecx, dword ptr [rip + g_start]
+    mov  ecx, dword ptr [rip + .L51]
+    sub  ecx, dword ptr [rip + .L48]
     inc  ecx
-    mov  rdx, qword ptr [rip + interval]
+    mov  rdx, qword ptr [rip + .L42]
     imul rdx, rcx
     sub  rdx, rax
-    jle  advance
+    jle  .L76
 
     imul rdx, rdx, 1000
     mov  rax, rdx
     xor  edx, edx
-    div  qword ptr [rip + freq]
+    div  qword ptr [rip + .L39]
     test eax, eax
-    jz   advance
+    jz   .L76
     mov  ecx, eax
     call qword ptr [rip + __imp_Sleep]
-advance:
-    inc  dword ptr [rip + g_cur]
-    jmp  play_loop
+.L76:
+    inc  dword ptr [rip + .L51]
+    jmp  .L75
 
-finish:
-    cmp  dword ptr [rip + g_plain], 0
-    jne  done
-    mov  rcx, qword ptr [rip + hout]
-    lea  rdx, [rip + s_restore]
+.L77:
+    cmp  dword ptr [rip + .L52], 0
+    jne  .L78
+    mov  rcx, qword ptr [rip + .L57]
+    lea  rdx, [rip + .L12]
     mov  r8d, s_restore_len
-    lea  r9, [rip + written]
+    lea  r9, [rip + .L37]
     mov  qword ptr [rsp + 32], 0
     call qword ptr [rip + __imp_WriteFile]
-done:
+.L78:
     xor  ecx, ecx
     call qword ptr [rip + __imp_ExitProcess]
 
-err_open:
-    lea  rcx, [rip + s_err_open]
+.L79:
+    lea  rcx, [rip + .L15]
     mov  edx, s_err_open_len
-    call err_str
-    jmp  err_exit1
-err_fmt:
-    lea  rcx, [rip + s_err_fmt]
+    call .L86
+    jmp  .L85
+.L80:
+    lea  rcx, [rip + .L16]
     mov  edx, s_err_fmt_len
-    call err_str
-    jmp  err_exit1
-err_size:
-    lea  rcx, [rip + s_err_size_pre]
+    call .L86
+    jmp  .L85
+.L81:
+    lea  rcx, [rip + .L17]
     mov  edx, s_err_size_pre_len
-    call err_str
-    mov  rcx, qword ptr [rip + g_expect]
-    call err_num
-    lea  rcx, [rip + s_err_size_mid]
+    call .L86
+    mov  rcx, qword ptr [rip + .L55]
+    call .L87
+    lea  rcx, [rip + .L18]
     mov  edx, s_err_size_mid_len
-    call err_str
-    mov  rcx, qword ptr [rip + g_size]
-    call err_num
-    lea  rcx, [rip + s_err_nl]
+    call .L86
+    mov  rcx, qword ptr [rip + .L54]
+    call .L87
+    lea  rcx, [rip + .L19]
     mov  edx, s_err_nl_len
-    call err_str
-    jmp  err_exit1
-err_fps:
-    lea  rcx, [rip + s_err_fps]
+    call .L86
+    jmp  .L85
+.L82:
+    lea  rcx, [rip + .L20]
     mov  edx, s_err_fps_len
-    call err_str
-    jmp  err_exit1
-err_start:
-    lea  rcx, [rip + s_err_start_pre]
+    call .L86
+    jmp  .L85
+.L83:
+    lea  rcx, [rip + .L21]
     mov  edx, s_err_start_pre_len
-    call err_str
-    mov  ecx, dword ptr [rip + g_start]
-    call err_num
-    lea  rcx, [rip + s_err_start_mid]
+    call .L86
+    mov  ecx, dword ptr [rip + .L48]
+    call .L87
+    lea  rcx, [rip + .L22]
     mov  edx, s_err_start_mid_len
-    call err_str
-    mov  ecx, dword ptr [rip + g_count]
-    call err_num
-    lea  rcx, [rip + s_err_start_post]
+    call .L86
+    mov  ecx, dword ptr [rip + .L45]
+    call .L87
+    lea  rcx, [rip + .L23]
     mov  edx, s_err_start_post_len
-    call err_str
-    jmp  err_exit1
-err_buf:
-    lea  rcx, [rip + s_err_buf]
+    call .L86
+    jmp  .L85
+.L84:
+    lea  rcx, [rip + .L24]
     mov  edx, s_err_buf_len
-    call err_str
-err_exit1:
+    call .L86
+.L85:
     mov  ecx, 1
     call qword ptr [rip + __imp_ExitProcess]
 
-err_str:
+.L86:
     push rbp
     mov  rbp, rsp
     sub  rsp, 0x60
@@ -444,11 +444,11 @@ err_str:
     leave
     ret
 
-err_num:
+.L87:
     push rbp
     mov  rbp, rsp
     sub  rsp, 0x40
-    lea  r8, [rip + numbuf + 48]
+    lea  r8, [rip + .L56 + 48]
     mov  rax, rcx
     mov  r9, 10
 1:  xor  edx, edx
@@ -458,109 +458,109 @@ err_num:
     mov  byte ptr [r8], dl
     test rax, rax
     jnz  1b
-    lea  rax, [rip + numbuf + 48]
+    lea  rax, [rip + .L56 + 48]
     mov  rdx, rax
     sub  rdx, r8
     mov  rcx, r8
-    call err_str
+    call .L86
     leave
     ret
 
-render_frame:
-    lea  r12, [rip + outbuf]
+.L88:
+    lea  r12, [rip + .L31]
     mov  r13d, -1
     xor  r14d, r14d
-row_loop:
-    cmp  r14d, dword ptr [rip + g_h]
-    jae  row_done
-    cmp  dword ptr [rip + g_plain], 0
-    jne  row_plain
+.L89:
+    cmp  r14d, dword ptr [rip + .L44]
+    jae  .L96
+    cmp  dword ptr [rip + .L52], 0
+    jne  .L93
 
     mov  byte ptr [r12], 27
     mov  byte ptr [r12 + 1], '['
     add  r12, 2
     lea  eax, [r14 + 1]
-    call emit_u32
+    call .L108
     mov  byte ptr [r12], ';'
     mov  byte ptr [r12 + 1], '1'
     mov  byte ptr [r12 + 2], 'H'
     add  r12, 3
 
     xor  r15d, r15d
-col_loop:
-    cmp  r15d, dword ptr [rip + g_w]
-    jae  col_done
+.L90:
+    cmp  r15d, dword ptr [rip + .L43]
+    jae  .L92
     movzx eax, byte ptr [rbx]
     inc  rbx
     cmp  eax, r13d
-    je   same_color
+    je   .L91
     mov  r13d, eax
-    mov  rcx, qword ptr [rip + esc_col]
+    mov  rcx, qword ptr [rip + .L10]
     mov  qword ptr [r12], rcx
     add  r12, 7
-    lea  rcx, [rip + lut]
+    lea  rcx, [rip + .L34]
     lea  rdx, [rax + rax*2]
     add  rcx, rdx
     movzx eax, byte ptr [rcx]
-    call emit_u32
+    call .L108
     mov  byte ptr [r12], ';'
     inc  r12
-    lea  rcx, [rip + lut]
+    lea  rcx, [rip + .L34]
     mov  eax, r13d
     lea  rdx, [rax + rax*2]
     add  rcx, rdx
     movzx eax, byte ptr [rcx + 1]
-    call emit_u32
+    call .L108
     mov  byte ptr [r12], ';'
     inc  r12
-    lea  rcx, [rip + lut]
+    lea  rcx, [rip + .L34]
     mov  eax, r13d
     lea  rdx, [rax + rax*2]
     add  rcx, rdx
     movzx eax, byte ptr [rcx + 2]
-    call emit_u32
+    call .L108
     mov  byte ptr [r12], 'm'
     inc  r12
     mov  eax, r13d
-same_color:
+.L91:
     shr  eax, 6
-    lea  rcx, [rip + shade]
+    lea  rcx, [rip + .L9]
     mov  al, byte ptr [rcx + rax]
     mov  byte ptr [r12], al
     inc  r12
     inc  r15d
-    jmp  col_loop
-col_done:
+    jmp  .L90
+.L92:
     inc  r14d
-    jmp  row_loop
+    jmp  .L89
 
-row_plain:
+.L93:
     xor  r15d, r15d
-colp:
-    cmp  r15d, dword ptr [rip + g_w]
-    jae  colp_done
+.L94:
+    cmp  r15d, dword ptr [rip + .L43]
+    jae  .L95
     movzx eax, byte ptr [rbx]
     inc  rbx
     shr  eax, 6
-    lea  rcx, [rip + shade]
+    lea  rcx, [rip + .L9]
     mov  al, byte ptr [rcx + rax]
     mov  byte ptr [r12], al
     inc  r12
     inc  r15d
-    jmp  colp
-colp_done:
+    jmp  .L94
+.L95:
     mov  byte ptr [r12], 10
     inc  r12
     inc  r14d
-    jmp  row_loop
-row_done:
+    jmp  .L89
+.L96:
     ret
 
-build_lut:
+.L97:
     xor  r8d, r8d
-lut_l:
+.L98:
     cmp  r8d, 256
-    jae  lut_done
+    jae  .L107
     mov  eax, r8d
     imul eax, eax, 1000
     xor  edx, edx
@@ -568,20 +568,20 @@ lut_l:
     div  ecx
     mov  r9d, eax
     xor  r10d, r10d
-lut_find:
+.L99:
     lea  eax, [r10 + 1]
     cmp  eax, 7
-    jae  lut_last
-    lea  rcx, [rip + anc_x]
+    jae  .L100
+    lea  rcx, [rip + .L13]
     movzx edx, word ptr [rcx + rax*2]
     cmp  edx, r9d
-    jae  lut_found
+    jae  .L101
     inc  r10d
-    jmp  lut_find
-lut_last:
+    jmp  .L99
+.L100:
     mov  r10d, 5
-lut_found:
-    lea  rcx, [rip + anc_x]
+.L101:
+    lea  rcx, [rip + .L13]
     movzx esi, word ptr [rcx + r10*2]
     movzx edi, word ptr [rcx + r10*2 + 2]
     mov  r11d, edi
@@ -590,18 +590,18 @@ lut_found:
     sub  ecx, esi
     mov  eax, 4096
     test r11d, r11d
-    jz   lut_k
+    jz   .L102
     imul ecx, ecx, 4096
     mov  eax, ecx
     xor  edx, edx
     div  r11d
-lut_k:
+.L102:
     mov  r11d, eax
     xor  esi, esi
-lut_c:
+.L103:
     cmp  esi, 3
-    jae  lut_cdone
-    lea  rcx, [rip + anc_rgb]
+    jae  .L106
+    lea  rcx, [rip + .L14]
     lea  edi, [r10 + r10*2]
     add  edi, esi
     movzx eax, byte ptr [rcx + rdi]
@@ -611,87 +611,87 @@ lut_c:
     sar  edx, 12
     add  eax, edx
     test eax, eax
-    jns  lut_hi
+    jns  .L104
     xor  eax, eax
-lut_hi:
+.L104:
     cmp  eax, 255
-    jle  lut_store
+    jle  .L105
     mov  eax, 255
-lut_store:
-    lea  rcx, [rip + lut]
+.L105:
+    lea  rcx, [rip + .L34]
     lea  edi, [r8 + r8*2]
     add  edi, esi
     mov  byte ptr [rcx + rdi], al
     inc  esi
-    jmp  lut_c
-lut_cdone:
+    jmp  .L103
+.L106:
     inc  r8d
-    jmp  lut_l
-lut_done:
+    jmp  .L98
+.L107:
     ret
 
-emit_u32:
-    lea  r10, [rip + scratch + 8]
+.L108:
+    lea  r10, [rip + .L35 + 8]
     mov  ecx, 10
     test eax, eax
-    jnz  dg
+    jnz  .L109
     dec  r10
     mov  byte ptr [r10], '0'
-    jmp  cp
-dg:
+    jmp  .L110
+.L109:
     xor  edx, edx
     div  ecx
     add  dl, '0'
     dec  r10
     mov  byte ptr [r10], dl
     test eax, eax
-    jnz  dg
-cp:
-    lea  r11, [rip + scratch + 8]
-cpl:
+    jnz  .L109
+.L110:
+    lea  r11, [rip + .L35 + 8]
+.L111:
     cmp  r10, r11
-    jae  cpd
+    jae  .L112
     mov  al, byte ptr [r10]
     mov  byte ptr [r12], al
     inc  r12
     inc  r10
-    jmp  cpl
-cpd:
+    jmp  .L111
+.L112:
     ret
 
-atoi:
+.L113:
     xor  eax, eax
-atoil:
+.L114:
     movzx edx, byte ptr [rdi]
     sub  edx, '0'
     cmp  edx, 9
-    ja   atoid
+    ja   .L115
     imul eax, eax, 10
     add  eax, edx
     inc  rdi
-    jmp  atoil
-atoid:
+    jmp  .L114
+.L115:
     ret
 
-audio_init:
-    cmp  dword ptr [rip + g_fps], 0
-    je   .La_out0
+.L116:
+    cmp  dword ptr [rip + .L47], 0
+    je   .L122
     sub  rsp, 8
     push rbx
     push r12
     sub  rsp, 64
 
-    lea  rcx, [rip + env_pcm]
-    lea  rdx, [rip + pathbuf + 260]
+    lea  rcx, [rip + .L6]
+    lea  rdx, [rip + .L32 + 260]
     mov  r8d, 240
     call qword ptr [rip + __imp_GetEnvironmentVariableA]
     test eax, eax
-    jz   .La_def
-    lea  rax, [rip + pathbuf + 260]
-    jmp  .La_open
-.La_def:
-    lea  rax, [rip + def_pcm]
-.La_open:
+    jz   .L117
+    lea  rax, [rip + .L32 + 260]
+    jmp  .L118
+.L117:
+    lea  rax, [rip + .L7]
+.L118:
     mov  rcx, rax
     mov  edx, 0x80000000
     mov  r8d, 1
@@ -701,277 +701,277 @@ audio_init:
     mov  qword ptr [rsp + 48], 0
     call qword ptr [rip + __imp_CreateFileA]
     cmp  rax, -1
-    je   .La_out
-    mov  qword ptr [rip + hpcm], rax
+    je   .L121
+    mov  qword ptr [rip + .L59], rax
 
     mov  rcx, rax
-    lea  rdx, [rip + pcm_len]
+    lea  rdx, [rip + .L61]
     call qword ptr [rip + __imp_GetFileSizeEx]
     test eax, eax
-    jz   .La_close
+    jz   .L120
 
-    mov  rdx, qword ptr [rip + pcm_len]
+    mov  rdx, qword ptr [rip + .L61]
     xor  ecx, ecx
     mov  r8d, 0x3000
     mov  r9d, 4
     call qword ptr [rip + __imp_VirtualAlloc]
     test rax, rax
-    jz   .La_close
-    mov  qword ptr [rip + pcm_base], rax
+    jz   .L120
+    mov  qword ptr [rip + .L60], rax
 
-    mov  rcx, qword ptr [rip + hpcm]
+    mov  rcx, qword ptr [rip + .L59]
     mov  rdx, rax
-    mov  r8, qword ptr [rip + pcm_len]
-    lea  r9, [rip + written]
+    mov  r8, qword ptr [rip + .L61]
+    lea  r9, [rip + .L37]
     mov  qword ptr [rsp + 32], 0
     call qword ptr [rip + __imp_ReadFile]
 
-    mov  eax, dword ptr [rip + g_start]
+    mov  eax, dword ptr [rip + .L48]
     test eax, eax
-    jz   .La_fmt
+    jz   .L119
     mov  eax, 24000
     xor  edx, edx
-    div  dword ptr [rip + g_fps]
-    imul eax, dword ptr [rip + g_start]
+    div  dword ptr [rip + .L47]
+    imul eax, dword ptr [rip + .L48]
     shl  rax, 1
-    add  qword ptr [rip + pcm_base], rax
-    sub  qword ptr [rip + pcm_len], rax
+    add  qword ptr [rip + .L60], rax
+    sub  qword ptr [rip + .L61], rax
 
-.La_fmt:
-    lea  rdi, [rip + wfx]
+.L119:
+    lea  rdi, [rip + .L64]
     xor  eax, eax
     mov  ecx, 3
     rep  stosq
-    mov  word ptr [rip + wfx], 1
-    mov  word ptr [rip + wfx + 2], 1
-    mov  dword ptr [rip + wfx + 4], 24000
-    mov  dword ptr [rip + wfx + 8], 48000
-    mov  word ptr [rip + wfx + 12], 2
-    mov  word ptr [rip + wfx + 14], 16
-    mov  word ptr [rip + wfx + 16], 0
+    mov  word ptr [rip + .L64], 1
+    mov  word ptr [rip + .L64 + 2], 1
+    mov  dword ptr [rip + .L64 + 4], 24000
+    mov  dword ptr [rip + .L64 + 8], 48000
+    mov  word ptr [rip + .L64 + 12], 2
+    mov  word ptr [rip + .L64 + 14], 16
+    mov  word ptr [rip + .L64 + 16], 0
 
-    lea  rcx, [rip + hwo]
+    lea  rcx, [rip + .L62]
     mov  edx, -1
-    lea  r8, [rip + wfx]
+    lea  r8, [rip + .L64]
     xor  r9d, r9d
     mov  qword ptr [rsp + 32], 0
     mov  qword ptr [rsp + 40], 0
     call qword ptr [rip + __imp_waveOutOpen]
     test eax, eax
-    jnz  .La_close
+    jnz  .L120
 
-    lea  rdi, [rip + whdr]
+    lea  rdi, [rip + .L65]
     xor  eax, eax
     mov  ecx, 6
     rep  stosq
-    mov  rax, qword ptr [rip + pcm_base]
-    mov  qword ptr [rip + whdr], rax
-    mov  rax, qword ptr [rip + pcm_len]
+    mov  rax, qword ptr [rip + .L60]
+    mov  qword ptr [rip + .L65], rax
+    mov  rax, qword ptr [rip + .L61]
     cmp  rax, 0x7ffff0
     jbe  11f
     mov  eax, 0x7ffff0
-11: mov  dword ptr [rip + whdr + 8], eax
+11: mov  dword ptr [rip + .L65 + 8], eax
 
-    mov  rcx, qword ptr [rip + hwo]
-    lea  rdx, [rip + whdr]
+    mov  rcx, qword ptr [rip + .L62]
+    lea  rdx, [rip + .L65]
     mov  r8d, 48
     call qword ptr [rip + __imp_waveOutPrepareHeader]
-    mov  rcx, qword ptr [rip + hwo]
-    lea  rdx, [rip + whdr]
+    mov  rcx, qword ptr [rip + .L62]
+    lea  rdx, [rip + .L65]
     mov  r8d, 48
     call qword ptr [rip + __imp_waveOutWrite]
-    mov  dword ptr [rip + audio_ok], 1
-    jmp  .La_out
-.La_close:
-    mov  rcx, qword ptr [rip + hpcm]
+    mov  dword ptr [rip + .L63], 1
+    jmp  .L121
+.L120:
+    mov  rcx, qword ptr [rip + .L59]
     call qword ptr [rip + __imp_CloseHandle]
-.La_out:
+.L121:
     add  rsp, 64
     pop  r12
     pop  rbx
     add  rsp, 8
-.La_out0:
+.L122:
     ret
 
-.Lw_splash_write:
+.L123:
     sub  rsp, 40
-    mov  rcx, qword ptr [rip + hout]
-    lea  r9, [rip + menu_n]
+    mov  rcx, qword ptr [rip + .L57]
+    lea  r9, [rip + .L68]
     mov  qword ptr [rsp + 32], 0
     call qword ptr [rip + __imp_WriteFile]
     add  rsp, 40
     ret
 
-show_menu:
+.L124:
     sub  rsp, 40
 
     mov  ecx, -10
     call qword ptr [rip + __imp_GetStdHandle]
-    mov  qword ptr [rip + hin], rax
+    mov  qword ptr [rip + .L66], rax
     mov  rcx, rax
-    lea  rdx, [rip + inmode]
+    lea  rdx, [rip + .L70]
     call qword ptr [rip + __imp_GetConsoleMode]
     test eax, eax
     jz   1f
-    mov  eax, dword ptr [rip + inmode]
-    mov  dword ptr [rip + old_inmode], eax
+    mov  eax, dword ptr [rip + .L70]
+    mov  dword ptr [rip + .L71], eax
     and  eax, -7
     or   eax, 0x200
     mov  edx, eax
-    mov  rcx, qword ptr [rip + hin]
+    mov  rcx, qword ptr [rip + .L66]
     call qword ptr [rip + __imp_SetConsoleMode]
-    mov  dword ptr [rip + raw_on], 1
+    mov  dword ptr [rip + .L72], 1
 1:
-    mov  dword ptr [rip + menu_sel], 0
+    mov  dword ptr [rip + .L69], 0
 
-.Lwm_redraw:
-    lea  rdx, [rip + s_clear]
+.L125:
+    lea  rdx, [rip + .L11]
     mov  r8d, s_clear_len
-    call .Lwm_write
-    lea  rdx, [rip + s_title]
+    call .L136
+    lea  rdx, [rip + .L25]
     mov  r8d, s_title_len
-    call .Lwm_write
+    call .L136
 
-    cmp  dword ptr [rip + menu_sel], 0
+    cmp  dword ptr [rip + .L69], 0
     jne  2f
-    lea  rdx, [rip + s_mark]
+    lea  rdx, [rip + .L26]
     jmp  3f
-2:  lea  rdx, [rip + s_blank]
+2:  lea  rdx, [rip + .L27]
 3:  mov  r8d, 2
-    call .Lwm_write
-    lea  rdx, [rip + s_o1]
+    call .L136
+    lea  rdx, [rip + .L28]
     mov  r8d, s_o1_len
-    call .Lwm_write
+    call .L136
 
-    cmp  dword ptr [rip + menu_sel], 1
+    cmp  dword ptr [rip + .L69], 1
     jne  4f
-    lea  rdx, [rip + s_mark]
+    lea  rdx, [rip + .L26]
     jmp  5f
-4:  lea  rdx, [rip + s_blank]
+4:  lea  rdx, [rip + .L27]
 5:  mov  r8d, 2
-    call .Lwm_write
-    lea  rdx, [rip + s_o2]
+    call .L136
+    lea  rdx, [rip + .L29]
     mov  r8d, s_o2_len
-    call .Lwm_write
+    call .L136
 
-    cmp  dword ptr [rip + menu_sel], 2
+    cmp  dword ptr [rip + .L69], 2
     jne  6f
-    lea  rdx, [rip + s_mark]
+    lea  rdx, [rip + .L26]
     jmp  7f
-6:  lea  rdx, [rip + s_blank]
+6:  lea  rdx, [rip + .L27]
 7:  mov  r8d, 2
-    call .Lwm_write
-    lea  rdx, [rip + s_o3]
+    call .L136
+    lea  rdx, [rip + .L30]
     mov  r8d, s_o3_len
-    call .Lwm_write
+    call .L136
 
-.Lwm_read:
-    lea  rdx, [rip + menu_key]
-    call .Lwm_read1
+.L126:
+    lea  rdx, [rip + .L67]
+    call .L137
     test eax, eax
-    jz   .Lwm_quit
-    cmp  dword ptr [rip + menu_n], 1
-    jb   .Lwm_quit
-    mov  al, byte ptr [rip + menu_key]
+    jz   .L133
+    cmp  dword ptr [rip + .L68], 1
+    jb   .L133
+    mov  al, byte ptr [rip + .L67]
     cmp  al, 27
-    je   .Lwm_esc
+    je   .L127
     cmp  al, 13
-    je   .Lwm_enter
+    je   .L130
     cmp  al, 10
-    je   .Lwm_enter
+    je   .L130
     cmp  al, '1'
-    je   .Lwm_30
+    je   .L131
     cmp  al, '2'
-    je   .Lwm_60
+    je   .L132
     cmp  al, '3'
-    je   .Lwm_quit
+    je   .L133
     cmp  al, 'q'
-    je   .Lwm_quit
-    jmp  .Lwm_read
+    je   .L133
+    jmp  .L126
 
-.Lwm_esc:
-    lea  rdx, [rip + menu_key + 1]
-    call .Lwm_read1
+.L127:
+    lea  rdx, [rip + .L67 + 1]
+    call .L137
     test eax, eax
-    jz   .Lwm_quit
-    cmp  dword ptr [rip + menu_n], 1
-    jb   .Lwm_quit
-    cmp  byte ptr [rip + menu_key + 1], '['
-    jne  .Lwm_read
-    lea  rdx, [rip + menu_key + 2]
-    call .Lwm_read1
+    jz   .L133
+    cmp  dword ptr [rip + .L68], 1
+    jb   .L133
+    cmp  byte ptr [rip + .L67 + 1], '['
+    jne  .L126
+    lea  rdx, [rip + .L67 + 2]
+    call .L137
     test eax, eax
-    jz   .Lwm_quit
-    cmp  dword ptr [rip + menu_n], 1
-    jb   .Lwm_quit
-    mov  al, byte ptr [rip + menu_key + 2]
+    jz   .L133
+    cmp  dword ptr [rip + .L68], 1
+    jb   .L133
+    mov  al, byte ptr [rip + .L67 + 2]
     cmp  al, 'A'
-    je   .Lwm_up
+    je   .L128
     cmp  al, 'B'
-    je   .Lwm_down
-    jmp  .Lwm_read
+    je   .L129
+    jmp  .L126
 
-.Lwm_up:
-    dec  dword ptr [rip + menu_sel]
-    jns  .Lwm_redraw
-    mov  dword ptr [rip + menu_sel], 2
-    jmp  .Lwm_redraw
+.L128:
+    dec  dword ptr [rip + .L69]
+    jns  .L125
+    mov  dword ptr [rip + .L69], 2
+    jmp  .L125
 
-.Lwm_down:
-    inc  dword ptr [rip + menu_sel]
-    cmp  dword ptr [rip + menu_sel], 3
-    jb   .Lwm_redraw
-    mov  dword ptr [rip + menu_sel], 0
-    jmp  .Lwm_redraw
+.L129:
+    inc  dword ptr [rip + .L69]
+    cmp  dword ptr [rip + .L69], 3
+    jb   .L125
+    mov  dword ptr [rip + .L69], 0
+    jmp  .L125
 
-.Lwm_enter:
-    mov  eax, dword ptr [rip + menu_sel]
+.L130:
+    mov  eax, dword ptr [rip + .L69]
     test eax, eax
-    jz   .Lwm_30
+    jz   .L131
     cmp  eax, 1
-    je   .Lwm_60
-    jmp  .Lwm_quit
+    je   .L132
+    jmp  .L133
 
-.Lwm_30:
-    mov  dword ptr [rip + g_fps], 30
-    jmp  .Lwm_restore_ret
-.Lwm_60:
-    mov  dword ptr [rip + g_fps], 60
-    jmp  .Lwm_restore_ret
+.L131:
+    mov  dword ptr [rip + .L47], 30
+    jmp  .L134
+.L132:
+    mov  dword ptr [rip + .L47], 60
+    jmp  .L134
 
-.Lwm_quit:
-    call .Lwm_restore
+.L133:
+    call .L135
     xor  ecx, ecx
     call qword ptr [rip + __imp_ExitProcess]
 
-.Lwm_restore_ret:
-    call .Lwm_restore
+.L134:
+    call .L135
     add  rsp, 40
     ret
 
-.Lwm_restore:
-    cmp  dword ptr [rip + raw_on], 0
+.L135:
+    cmp  dword ptr [rip + .L72], 0
     je   1f
-    mov  rcx, qword ptr [rip + hin]
-    mov  edx, dword ptr [rip + old_inmode]
+    mov  rcx, qword ptr [rip + .L66]
+    mov  edx, dword ptr [rip + .L71]
     call qword ptr [rip + __imp_SetConsoleMode]
-    mov  dword ptr [rip + raw_on], 0
+    mov  dword ptr [rip + .L72], 0
 1:  ret
 
-.Lwm_write:
+.L136:
     sub  rsp, 40
-    mov  rcx, qword ptr [rip + hout]
-    lea  r9, [rip + menu_n]
+    mov  rcx, qword ptr [rip + .L57]
+    lea  r9, [rip + .L68]
     mov  qword ptr [rsp + 32], 0
     call qword ptr [rip + __imp_WriteFile]
     add  rsp, 40
     ret
 
-.Lwm_read1:
+.L137:
     sub  rsp, 40
-    mov  rcx, qword ptr [rip + hin]
+    mov  rcx, qword ptr [rip + .L66]
     mov  r8d, 1
-    lea  r9, [rip + menu_n]
+    lea  r9, [rip + .L68]
     mov  qword ptr [rsp + 32], 0
     call qword ptr [rip + __imp_ReadFile]
     add  rsp, 40

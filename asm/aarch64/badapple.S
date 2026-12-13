@@ -16,146 +16,146 @@
     .set CLOCK_MONOTONIC,   1
 
     .section .rodata
-def_path:
+.L0:
     .asciz "data/frames.bin"
-s_clear:
+.L1:
     .byte 27,'[','2','J',27,'[','H'
-s_clear_len = . - s_clear
-s_hide:
+s_clear_len = . - .L1
+.L2:
     .byte 27,'[','?','2','5','l'
-s_hide_len = . - s_hide
-s_show:
+s_hide_len = . - .L2
+.L3:
     .byte 27,'[','?','2','5','h'
-s_show_len = . - s_show
-s_restore:
+s_show_len = . - .L3
+.L4:
     .byte 27,'[','?','2','5','h',27,'[','0','m',10
-s_restore_len = . - s_restore
-s_err_open:
+s_restore_len = . - .L4
+.L5:
     .ascii "打不开帧数据文件\n"
-s_err_open_len = . - s_err_open
-s_err_fmt:
+s_err_open_len = . - .L5
+.L6:
     .ascii "帧数据格式不对（需要 BADP v2）\n"
-s_err_fmt_len = . - s_err_fmt
-s_err_size_pre:  .ascii "帧文件长度不符：期望 "
-s_err_size_pre_len = . - s_err_size_pre
-s_err_size_mid:  .ascii "，实际 "
-s_err_size_mid_len = . - s_err_size_mid
-s_err_nl:  .ascii "\n"
-s_err_nl_len = . - s_err_nl
-s_err_fps: .ascii "fps 只能是 30、60 或 0\n"
-s_err_fps_len = . - s_err_fps
-s_err_start_pre: .ascii "起始帧超出总帧数："
-s_err_start_pre_len = . - s_err_start_pre
-s_err_start_mid: .ascii "，共 "
-s_err_start_mid_len = . - s_err_start_mid
-s_err_start_post: .ascii " 帧\n"
-s_err_start_post_len = . - s_err_start_post
-s_usage:
+s_err_fmt_len = . - .L6
+.L7:  .ascii "帧文件长度不符：期望 "
+s_err_size_pre_len = . - .L7
+.L8:  .ascii "，实际 "
+s_err_size_mid_len = . - .L8
+.L9:  .ascii "\n"
+s_err_nl_len = . - .L9
+.L10: .ascii "fps 只能是 30、60 或 0\n"
+s_err_fps_len = . - .L10
+.L11: .ascii "起始帧超出总帧数："
+s_err_start_pre_len = . - .L11
+.L12: .ascii "，共 "
+s_err_start_mid_len = . - .L12
+.L13: .ascii " 帧\n"
+s_err_start_post_len = . - .L13
+.L14:
     .ascii "用法: ./badapple_asm [--fps N] [--start F] [--limit N] [--plain] [--file 路径]\n"
-s_usage_len = . - s_usage
+s_usage_len = . - .L14
 
-esc_col:
+.L15:
     .byte 27,'[','3','8',';','2',';',0
 
-o_file:  .asciz "--file"
-o_fps:   .asciz "--fps"
-o_start: .asciz "--start"
-o_limit: .asciz "--limit"
-o_plain: .asciz "--plain"
-o_help:  .asciz "--help"
-def_pcm:   .asciz "assets/audio.pcm"
-def_frames60: .asciz "data/frames60.bin"
+.L16:  .asciz "--file"
+.L17:   .asciz "--fps"
+.L18: .asciz "--start"
+.L19: .asciz "--limit"
+.L20: .asciz "--plain"
+.L21:  .asciz "--help"
+.L22:   .asciz "assets/audio.pcm"
+.L23: .asciz "data/frames60.bin"
 
     .section .rodata
-gh1:
+.L24:
     .ascii "xXnx"
-gh2:
+.L25:
     .ascii "nt+n"
-gh3:
+.L26:
     .ascii "+t:+"
-gh4:
+.L27:
     .ascii ":.-:"
-gh5:
+.L28:
     .ascii ".`'."
-color_lut:
+.L29:
     .byte 59,10,10, 122,31,31, 181,70,46, 217,130,74, 232,176,106, 242,217,168, 251,243,226
-hud_fill_col:
+.L30:
     .ascii "\033[38;2;232;176;106m"
-hud_empty_col:
+.L31:
     .ascii "\033[38;2;74;42;30m"
-hud_on:
+.L32:
     .byte 0xE2,0x94,0x81
-hud_off:
+.L33:
     .byte 0xE2,0x94,0x80
-s_splash: .ascii "\x1b[2J\x1b[H\x1b[38;2;244;223;182m  BAD APPLE!!\x1b[0m\n\n  3:39   6572 帧   80×30\n  ----------------------\n  正在播放  ...\n"
-s_splash_len = . - s_splash
+.L34: .ascii "\x1b[2J\x1b[H\x1b[38;2;244;223;182m  BAD APPLE!!\x1b[0m\n\n  3:39   6572 帧   80×30\n  ----------------------\n  正在播放  ...\n"
+s_splash_len = . - .L34
 
-s_title: .ascii "\x1b[38;2;251;243;226mBAD APPLE!!\x1b[0m\n3:39   6572 帧   80×30\n\x1b[38;2;181;70;46m----------------------\x1b[0m\n\n"
-s_title_len = . - s_title
-s_mark:  .ascii "> "
-s_blank: .ascii "  "
-s_o1: .ascii "1  30 fps\n"
-s_o1_len = . - s_o1
-s_o2: .ascii "2  60 fps\n"
-s_o2_len = . - s_o2
-s_o3: .ascii "3  退出\n"
-s_o3_len = . - s_o3
-s_footer: .ascii "\n↑ ↓ 选择    Enter 开始\n"
-s_footer_len = . - s_footer
+.L35: .ascii "\x1b[38;2;251;243;226mBAD APPLE!!\x1b[0m\n3:39   6572 帧   80×30\n\x1b[38;2;181;70;46m----------------------\x1b[0m\n\n"
+s_title_len = . - .L35
+.L36:  .ascii "> "
+.L37: .ascii "  "
+.L38: .ascii "1  30 fps\n"
+s_o1_len = . - .L38
+.L39: .ascii "2  60 fps\n"
+s_o2_len = . - .L39
+.L40: .ascii "3  退出\n"
+s_o3_len = . - .L40
+.L41: .ascii "\n↑ ↓ 选择    Enter 开始\n"
+s_footer_len = . - .L41
 
 .section .bss
     .align 6
-outbuf:   .skip 262144
-lut:      .skip 768
-scratch:  .skip 64
-statbuf:  .skip 160
-ts:       .skip 16
-req:      .skip 16
-g_path:   .skip 8
-g_fps:    .skip 4
-g_file_set: .skip 4
-g_start:  .skip 4
-g_limit:  .skip 4
-g_end:    .skip 4
-g_cur:    .skip 4
-g_plain:  .skip 4
-g_w:      .skip 4
-g_h:      .skip 4
-g_count:  .skip 4
-g_fsz:    .skip 4
-g_base:   .skip 8
+.L42:   .skip 262144
+.L43:      .skip 768
+.L44:  .skip 64
+.L45:  .skip 160
+.L46:       .skip 16
+.L47:      .skip 16
+.L48:   .skip 8
+.L49:    .skip 4
+.L50: .skip 4
+.L51:  .skip 4
+.L52:  .skip 4
+.L53:    .skip 4
+.L54:    .skip 4
+.L55:  .skip 4
+.L56:      .skip 4
+.L57:      .skip 4
+.L58:  .skip 4
+.L59:    .skip 4
+.L60:   .skip 8
 .balign 8
-g_size:   .skip 8
-g_expect: .skip 8
-g_interval: .skip 8
-g_t0:     .skip 8
-g_pcm_base: .skip 8
-g_pcm_len:  .skip 8
-g_pcm_pos:  .skip 8
-g_chunk:    .skip 4
-g_audio:    .skip 4
-g_stream:   .skip 8
-g_builder:  .skip 8
-menu_key:   .skip 8
-g_ow:       .skip 4
-g_oh:       .skip 4
-g_top:      .skip 4
-g_smooth:   .skip 4
-winsize:    .skip 8
-g_last_rows: .skip 4
-g_last_cols: .skip 4
-g_lum:      .skip 8192
-g_colmap:   .skip 80
-g_src_chunk: .skip 4
+.L61:   .skip 8
+.L62: .skip 8
+.L63: .skip 8
+.L64:     .skip 8
+.L65: .skip 8
+.L66:  .skip 8
+.L67:  .skip 8
+.L68:    .skip 4
+.L69:    .skip 4
+.L70:   .skip 8
+.L71:  .skip 8
+.L72:   .skip 8
+.L73:       .skip 4
+.L74:       .skip 4
+.L75:      .skip 4
+.L76:   .skip 4
+.L77:    .skip 8
+.L78: .skip 4
+.L79: .skip 4
+.L80:      .skip 8192
+.L81:   .skip 80
+.L82: .skip 4
 .align 6
-audiobuf:   .skip 8192
-g_rowmap:   .skip 96
-g_retry:    .skip 4
-g_audio_ready: .skip 4
-sigact:     .skip 32
-menu_sel:   .skip 4
-menu_term:  .skip 64
-menu_raw:   .skip 64
+.L83:   .skip 8192
+.L84:   .skip 96
+.L85:    .skip 4
+.L86: .skip 4
+.L87:     .skip 32
+.L88:   .skip 4
+.L89:  .skip 64
+.L90:   .skip 64
 
     .text
     .global _start
@@ -163,17 +163,17 @@ _start:
     ldr x0, [sp]
     add x1, sp, 8
 
-    adrp x2, def_path
-    add  x2, x2, :lo12:def_path
-    adrp x3, g_path
-    add  x3, x3, :lo12:g_path
+    adrp x2, .L0
+    add  x2, x2, :lo12:.L0
+    adrp x3, .L48
+    add  x3, x3, :lo12:.L48
     str  x2, [x3]
-    adrp x2, g_fps
-    add  x2, x2, :lo12:g_fps
+    adrp x2, .L49
+    add  x2, x2, :lo12:.L49
     mov  w3, 30
     str  w3, [x2]
-    adrp x2, g_limit
-    add  x2, x2, :lo12:g_limit
+    adrp x2, .L52
+    add  x2, x2, :lo12:.L52
     mov  w3, 0x7fff
     movk w3, 0xffff, lsl 16
     str  w3, [x2]
@@ -181,125 +181,125 @@ _start:
     mov  x20, x1
     mov  x21, 1
 
-parse_loop:
+.L91:
     cmp  x21, x19
-    b.ge parse_done
+    b.ge .L98
     ldr  x22, [x20, x21, lsl 3]
-    adrp x0, o_file
-    add  x0, x0, :lo12:o_file
+    adrp x0, .L16
+    add  x0, x0, :lo12:.L16
     mov  x1, x22
-    bl   streq
-    cbnz w0, opt_file
-    adrp x0, o_fps
-    add  x0, x0, :lo12:o_fps
+    bl   .L139
+    cbnz w0, .L92
+    adrp x0, .L17
+    add  x0, x0, :lo12:.L17
     mov  x1, x22
-    bl   streq
-    cbnz w0, opt_fps
-    adrp x0, o_start
-    add  x0, x0, :lo12:o_start
+    bl   .L139
+    cbnz w0, .L93
+    adrp x0, .L18
+    add  x0, x0, :lo12:.L18
     mov  x1, x22
-    bl   streq
-    cbnz w0, opt_start
-    adrp x0, o_limit
-    add  x0, x0, :lo12:o_limit
+    bl   .L139
+    cbnz w0, .L94
+    adrp x0, .L19
+    add  x0, x0, :lo12:.L19
     mov  x1, x22
-    bl   streq
-    cbnz w0, opt_limit
-    adrp x0, o_plain
-    add  x0, x0, :lo12:o_plain
+    bl   .L139
+    cbnz w0, .L95
+    adrp x0, .L20
+    add  x0, x0, :lo12:.L20
     mov  x1, x22
-    bl   streq
-    cbnz w0, opt_plain
-    adrp x0, o_help
-    add  x0, x0, :lo12:o_help
+    bl   .L139
+    cbnz w0, .L96
+    adrp x0, .L21
+    add  x0, x0, :lo12:.L21
     mov  x1, x22
-    bl   streq
-    cbnz w0, usage
-    b    next_arg
+    bl   .L139
+    cbnz w0, .L148
+    b    .L97
 
-opt_file:
+.L92:
     add  x21, x21, 1
     cmp  x21, x19
-    b.ge usage
+    b.ge .L148
     ldr  x0, [x20, x21, lsl 3]
-    adrp x1, g_path
-    add  x1, x1, :lo12:g_path
+    adrp x1, .L48
+    add  x1, x1, :lo12:.L48
     str  x0, [x1]
     mov  w2, 1
-    adrp x3, g_file_set
-    add  x3, x3, :lo12:g_file_set
+    adrp x3, .L50
+    add  x3, x3, :lo12:.L50
     str  w2, [x3]
-    b    next_arg
-opt_fps:
+    b    .L97
+.L93:
     add  x21, x21, 1
     cmp  x21, x19
-    b.ge usage
+    b.ge .L148
     ldr  x0, [x20, x21, lsl 3]
-    bl   atoi
-    adrp x1, g_fps
-    add  x1, x1, :lo12:g_fps
+    bl   .L140
+    adrp x1, .L49
+    add  x1, x1, :lo12:.L49
     str  w0, [x1]
-    b    next_arg
-opt_start:
+    b    .L97
+.L94:
     add  x21, x21, 1
     cmp  x21, x19
-    b.ge usage
+    b.ge .L148
     ldr  x0, [x20, x21, lsl 3]
-    bl   atoi
-    adrp x1, g_start
-    add  x1, x1, :lo12:g_start
+    bl   .L140
+    adrp x1, .L51
+    add  x1, x1, :lo12:.L51
     str  w0, [x1]
-    b    next_arg
-opt_limit:
+    b    .L97
+.L95:
     add  x21, x21, 1
     cmp  x21, x19
-    b.ge usage
+    b.ge .L148
     ldr  x0, [x20, x21, lsl 3]
-    bl   atoi
-    adrp x1, g_limit
-    add  x1, x1, :lo12:g_limit
+    bl   .L140
+    adrp x1, .L52
+    add  x1, x1, :lo12:.L52
     str  w0, [x1]
-    b    next_arg
-opt_plain:
-    adrp x0, g_plain
-    add  x0, x0, :lo12:g_plain
+    b    .L97
+.L96:
+    adrp x0, .L55
+    add  x0, x0, :lo12:.L55
     mov  w1, 1
     str  w1, [x0]
-next_arg:
+.L97:
     add  x21, x21, 1
-    b    parse_loop
+    b    .L91
 
-parse_done:
+.L98:
     ldr  x9, [sp]
     cmp  x9, 1
     b.ne 8f
-    bl   show_menu
-8:  adrp x0, g_fps
-    ldr  w0, [x0, :lo12:g_fps]
+    bl   .L165
+8:  adrp x0, .L49
+    ldr  w0, [x0, :lo12:.L49]
     cbz  w0, 81f
     cmp  w0, 30
     b.eq 81f
     cmp  w0, 60
     b.eq 81f
-    b    err_fps
+    b    .L144
 81:
-    adrp x3, g_file_set
-    add  x3, x3, :lo12:g_file_set
+    adrp x3, .L50
+    add  x3, x3, :lo12:.L50
     ldr  w3, [x3]
     cbnz w3, 9f
-    adrp x3, g_fps
-    add  x3, x3, :lo12:g_fps
+    adrp x3, .L49
+    add  x3, x3, :lo12:.L49
     ldr  w3, [x3]
     cmp  w3, 60
     b.lo 9f
-    adrp x3, def_frames60
-    add  x3, x3, :lo12:def_frames60
-    adrp x0, g_path
-    add  x0, x0, :lo12:g_path
+    adrp x3, .L23
+    add  x3, x3, :lo12:.L23
+    adrp x0, .L48
+    add  x0, x0, :lo12:.L48
     str  x3, [x0]
 9:
-    adrp x0, g_path
-    add  x0, x0, :lo12:g_path
+    adrp x0, .L48
+    add  x0, x0, :lo12:.L48
     ldr  x1, [x0]
     mov  x0, AT_FDCWD
     mov  x2, O_RDONLY
@@ -307,21 +307,21 @@ parse_done:
     mov  x8, SYS_openat
     svc  0
     cmp  x0, 0
-    b.lt err_open
+    b.lt .L141
     mov  x19, x0
 
     mov  x0, x19
-    adrp x1, statbuf
-    add  x1, x1, :lo12:statbuf
+    adrp x1, .L45
+    add  x1, x1, :lo12:.L45
     mov  x8, SYS_fstat
     svc  0
     cmp  x0, 0
-    b.lt err_open
-    adrp x1, statbuf
-    add  x1, x1, :lo12:statbuf
+    b.lt .L141
+    adrp x1, .L45
+    add  x1, x1, :lo12:.L45
     ldr  x1, [x1, 48]
-    adrp x0, g_size
-    add  x0, x0, :lo12:g_size
+    adrp x0, .L61
+    add  x0, x0, :lo12:.L61
     str  x1, [x0]
 
     mov  x0, 0
@@ -331,103 +331,103 @@ parse_done:
     mov  x5, 0
     mov  x8, SYS_mmap
     svc  0
-    tbnz x0, 63, err_open
+    tbnz x0, 63, .L141
     mov  x19, x0
 
-    adrp x0, g_base
-    add  x0, x0, :lo12:g_base
+    adrp x0, .L60
+    add  x0, x0, :lo12:.L60
     str  x19, [x0]
 
     ldr  w0, [x19]
     mov  w1, 0x4142
     movk w1, 0x5044, lsl 16
     cmp  w0, w1
-    b.ne err_fmt
+    b.ne .L142
     ldrh w0, [x19, 4]
     cmp  w0, 2
-    b.ne err_fmt
+    b.ne .L142
     ldrh w0, [x19, 6]
-    adrp x1, g_w
-    add  x1, x1, :lo12:g_w
+    adrp x1, .L56
+    add  x1, x1, :lo12:.L56
     str  w0, [x1]
     ldrh w0, [x19, 8]
-    adrp x1, g_h
-    add  x1, x1, :lo12:g_h
+    adrp x1, .L57
+    add  x1, x1, :lo12:.L57
     str  w0, [x1]
     ldr  w0, [x19, 10]
-    adrp x1, g_count
-    add  x1, x1, :lo12:g_count
+    adrp x1, .L58
+    add  x1, x1, :lo12:.L58
     str  w0, [x1]
-    adrp x1, g_w
-    add  x1, x1, :lo12:g_w
+    adrp x1, .L56
+    add  x1, x1, :lo12:.L56
     ldr  w2, [x1]
-    adrp x1, g_h
-    add  x1, x1, :lo12:g_h
+    adrp x1, .L57
+    add  x1, x1, :lo12:.L57
     ldr  w3, [x1]
     mul  w2, w2, w3
-    adrp x1, g_fsz
-    add  x1, x1, :lo12:g_fsz
+    adrp x1, .L59
+    add  x1, x1, :lo12:.L59
     str  w2, [x1]
 
-    adrp x0, g_w
-    ldr  w0, [x0, :lo12:g_w]
-    cbz  w0, err_fmt
-    adrp x0, g_h
-    ldr  w0, [x0, :lo12:g_h]
-    cbz  w0, err_fmt
-    adrp x0, g_count
-    ldr  w0, [x0, :lo12:g_count]
-    cbz  w0, err_fmt
+    adrp x0, .L56
+    ldr  w0, [x0, :lo12:.L56]
+    cbz  w0, .L142
+    adrp x0, .L57
+    ldr  w0, [x0, :lo12:.L57]
+    cbz  w0, .L142
+    adrp x0, .L58
+    ldr  w0, [x0, :lo12:.L58]
+    cbz  w0, .L142
 
-    adrp x0, g_fsz
-    ldr  w0, [x0, :lo12:g_fsz]
-    adrp x1, g_count
-    ldr  w1, [x1, :lo12:g_count]
+    adrp x0, .L59
+    ldr  w0, [x0, :lo12:.L59]
+    adrp x1, .L58
+    ldr  w1, [x1, :lo12:.L58]
     mul  x1, x0, x1
     add  x1, x1, 14
-    adrp x2, g_expect
-    str  x1, [x2, :lo12:g_expect]
-    adrp x2, g_size
-    ldr  x2, [x2, :lo12:g_size]
+    adrp x2, .L62
+    str  x1, [x2, :lo12:.L62]
+    adrp x2, .L61
+    ldr  x2, [x2, :lo12:.L61]
     cmp  x1, x2
-    b.ne err_size
+    b.ne .L143
 
-    bl   build_lut
-    bl   setup_viewport
+    bl   .L129
+    bl   .L122
 
-    adrp x0, g_start
-    add  x0, x0, :lo12:g_start
+    adrp x0, .L51
+    add  x0, x0, :lo12:.L51
     ldr  w1, [x0]
-    adrp x2, g_count
-    add  x2, x2, :lo12:g_count
+    adrp x2, .L58
+    add  x2, x2, :lo12:.L58
     ldr  w3, [x2]
     cmp  w1, w3
     b.lo 1f
-    b    err_start
+    b    .L145
 1:  str  w1, [x0]
-    adrp x2, g_cur
-    add  x2, x2, :lo12:g_cur
+    adrp x2, .L54
+    add  x2, x2, :lo12:.L54
     str  w1, [x2]
-    adrp x2, g_limit
-    add  x2, x2, :lo12:g_limit
+    adrp x2, .L52
+    add  x2, x2, :lo12:.L52
     ldr  w4, [x2]
     add  w4, w4, w1
     cmp  w4, w3
     b.lo 2f
     mov  w4, w3
-2:  adrp x2, g_end
-    add  x2, x2, :lo12:g_end
+2:  adrp x2, .L53
+    add  x2, x2, :lo12:.L53
     str  w4, [x2]
 
-    bl   audio_start_process
+    bl   .L155
 
     mov  w24, 30
-31: adrp x0, g_audio_ready
-    add  x0, x0, :lo12:g_audio_ready
+31: adrp x0, .L86
+    add  x0, x0, :lo12:.L86
     ldr  w0, [x0]
     cbnz w0, 32f
-    adrp x1, req
-    add  x1, x1, :lo12:req
+    adrp x1, .L47
+    add  x1, x1, :lo12:.L47
     str  xzr, [x1]
     mov  w0, 10
     lsl  x0, x0, 20
@@ -438,159 +438,159 @@ parse_done:
     subs w24, w24, 1
     b.ne 31b
 32:
-    bl   install_signals
+    bl   .L164
 
-    adrp x0, g_plain
-    add  x0, x0, :lo12:g_plain
+    adrp x0, .L55
+    add  x0, x0, :lo12:.L55
     ldr  w0, [x0]
     cbnz w0, 30f
     mov  x0, 1
-    adrp x1, s_hide
-    add  x1, x1, :lo12:s_hide
+    adrp x1, .L2
+    add  x1, x1, :lo12:.L2
     mov  x2, s_hide_len
     mov  x8, SYS_write
     svc  0
 30:
 
-    adrp x0, g_plain
-    add  x0, x0, :lo12:g_plain
+    adrp x0, .L55
+    add  x0, x0, :lo12:.L55
     ldr  w0, [x0]
     cbnz w0, 3f
     mov  x0, 1
-    adrp x1, s_clear
-    add  x1, x1, :lo12:s_clear
+    adrp x1, .L1
+    add  x1, x1, :lo12:.L1
     mov  x2, s_clear_len
     mov  x8, SYS_write
     svc  0
 3:
 
-    adrp x0, g_fps
-    add  x0, x0, :lo12:g_fps
+    adrp x0, .L49
+    add  x0, x0, :lo12:.L49
     ldr  w3, [x0]
-    cbz  w3, no_timer
+    cbz  w3, .L99
     mov w0, 0xca00
     movk w0, 0x3b9a, lsl 16
     udiv x0, x0, x3
-    adrp x1, g_interval
-    add  x1, x1, :lo12:g_interval
+    adrp x1, .L63
+    add  x1, x1, :lo12:.L63
     str  x0, [x1]
     mov  x0, CLOCK_MONOTONIC
-    adrp x1, ts
-    add  x1, x1, :lo12:ts
+    adrp x1, .L46
+    add  x1, x1, :lo12:.L46
     mov  x8, SYS_clock_gettime
     svc  0
-    adrp x1, ts
-    add  x1, x1, :lo12:ts
+    adrp x1, .L46
+    add  x1, x1, :lo12:.L46
     ldr  x2, [x1]
     mov w3, 0xca00
     movk w3, 0x3b9a, lsl 16
     mul  x2, x2, x3
     ldr  x3, [x1, 8]
     add  x2, x2, x3
-    adrp x1, g_t0
-    add  x1, x1, :lo12:g_t0
+    adrp x1, .L64
+    add  x1, x1, :lo12:.L64
     str  x2, [x1]
-no_timer:
+.L99:
 
-play_loop:
-    bl   check_resize
-    adrp x0, g_cur
-    add  x0, x0, :lo12:g_cur
+.L100:
+    bl   .L123
+    adrp x0, .L54
+    add  x0, x0, :lo12:.L54
     ldr  w1, [x0]
-    adrp x2, g_end
-    add  x2, x2, :lo12:g_end
+    adrp x2, .L53
+    add  x2, x2, :lo12:.L53
     ldr  w3, [x2]
     cmp  w1, w3
-    b.hs done
+    b.hs .L102
 
-    adrp x0, g_fsz
-    add  x0, x0, :lo12:g_fsz
+    adrp x0, .L59
+    add  x0, x0, :lo12:.L59
     ldr  w2, [x0]
     mul  x2, x2, x1
-    adrp x3, g_base
-    add  x3, x3, :lo12:g_base
+    adrp x3, .L60
+    add  x3, x3, :lo12:.L60
     ldr  x3, [x3]
     add  x3, x3, x2
     add  x3, x3, 14
     mov  x19, x3
 
-    bl   render_frame
-    bl   render_hud
+    bl   .L108
+    bl   .L119
 
     mov  x0, 1
-    adrp x1, outbuf
-    add  x1, x1, :lo12:outbuf
+    adrp x1, .L42
+    add  x1, x1, :lo12:.L42
     mov  x2, x20
     sub  x2, x2, x1
     mov  x8, SYS_write
     svc  0
 
-    adrp x0, g_fps
-    add  x0, x0, :lo12:g_fps
+    adrp x0, .L49
+    add  x0, x0, :lo12:.L49
     ldr  w0, [x0]
-    cbz  w0, advance
+    cbz  w0, .L101
     mov  x0, CLOCK_MONOTONIC
-    adrp x1, ts
-    add  x1, x1, :lo12:ts
+    adrp x1, .L46
+    add  x1, x1, :lo12:.L46
     mov  x8, SYS_clock_gettime
     svc  0
-    adrp x1, ts
-    add  x1, x1, :lo12:ts
+    adrp x1, .L46
+    add  x1, x1, :lo12:.L46
     ldr  x2, [x1]
     mov w3, 0xca00
     movk w3, 0x3b9a, lsl 16
     mul  x2, x2, x3
     ldr  x3, [x1, 8]
     add  x2, x2, x3
-    adrp x1, g_cur
-    add  x1, x1, :lo12:g_cur
+    adrp x1, .L54
+    add  x1, x1, :lo12:.L54
     ldr  w3, [x1]
-    adrp x1, g_start
-    add  x1, x1, :lo12:g_start
+    adrp x1, .L51
+    add  x1, x1, :lo12:.L51
     ldr  w4, [x1]
     sub  w3, w3, w4
     add  w3, w3, 1
-    adrp x1, g_interval
-    add  x1, x1, :lo12:g_interval
+    adrp x1, .L63
+    add  x1, x1, :lo12:.L63
     ldr  x4, [x1]
     mul  x3, x4, x3
-    adrp x1, g_t0
-    add  x1, x1, :lo12:g_t0
+    adrp x1, .L64
+    add  x1, x1, :lo12:.L64
     ldr  x4, [x1]
     add  x3, x3, x4
     subs x3, x3, x2
-    b.le advance
+    b.le .L101
     mov w4, 0xca00
     movk w4, 0x3b9a, lsl 16
     udiv x5, x3, x4
     msub x6, x5, x4, x3
-    adrp x1, req
-    add  x1, x1, :lo12:req
+    adrp x1, .L47
+    add  x1, x1, :lo12:.L47
     str  x5, [x1]
     str  x6, [x1, 8]
-    adrp x2, req
-    add  x2, x2, :lo12:req
+    adrp x2, .L47
+    add  x2, x2, :lo12:.L47
     mov  x0, 1
     mov  x1, 0
     mov  x3, 0
     mov  x8, SYS_nanosleep
     svc  0
-advance:
-    adrp x0, g_cur
-    add  x0, x0, :lo12:g_cur
+.L101:
+    adrp x0, .L54
+    add  x0, x0, :lo12:.L54
     ldr  w1, [x0]
     add  w1, w1, 1
     str  w1, [x0]
-    b    play_loop
+    b    .L100
 
-done:
-    adrp x0, g_plain
-    add  x0, x0, :lo12:g_plain
+.L102:
+    adrp x0, .L55
+    add  x0, x0, :lo12:.L55
     ldr  w0, [x0]
     cbnz w0, 4f
     mov  x0, 1
-    adrp x1, s_restore
-    add  x1, x1, :lo12:s_restore
+    adrp x1, .L4
+    add  x1, x1, :lo12:.L4
     mov  x2, s_restore_len
     mov  x8, SYS_write
     svc  0
@@ -598,34 +598,34 @@ done:
     mov  x8, SYS_exit
     svc  0
 
-build_lum:
+.L103:
     stp  x29, x30, [sp, -16]!
-    adrp x0, g_smooth
-    add  x0, x0, :lo12:g_smooth
+    adrp x0, .L76
+    add  x0, x0, :lo12:.L76
     ldr  w27, [x0]
     mov  w22, 0
-bl_row:
-    adrp x0, g_oh
-    add  x0, x0, :lo12:g_oh
+.L104:
+    adrp x0, .L74
+    add  x0, x0, :lo12:.L74
     ldr  w0, [x0]
     cmp  w22, w0
-    b.hs bl_done
+    b.hs .L107
 
-    adrp x0, g_rowmap
-    add  x0, x0, :lo12:g_rowmap
+    adrp x0, .L84
+    add  x0, x0, :lo12:.L84
     ldrb w26, [x0, w22, uxtw]
     mov  w1, 80
     mul  w1, w26, w1
-    adrp x0, g_cur
-    add  x0, x0, :lo12:g_cur
+    adrp x0, .L54
+    add  x0, x0, :lo12:.L54
     ldr  w2, [x0]
-    adrp x0, g_fsz
-    add  x0, x0, :lo12:g_fsz
+    adrp x0, .L59
+    add  x0, x0, :lo12:.L59
     ldr  w3, [x0]
     mul  w2, w2, w3
     add  w1, w1, w2
-    adrp x0, g_base
-    add  x0, x0, :lo12:g_base
+    adrp x0, .L60
+    add  x0, x0, :lo12:.L60
     ldr  x0, [x0]
     add  x0, x0, 14
     add  x19, x0, x1
@@ -636,15 +636,15 @@ bl_row:
     mov  x25, x19
 1:
     mov  w23, 0
-bl_col:
-    adrp x0, g_ow
-    add  x0, x0, :lo12:g_ow
+.L105:
+    adrp x0, .L73
+    add  x0, x0, :lo12:.L73
     ldr  w0, [x0]
     cmp  w23, w0
-    b.hs bl_next
+    b.hs .L106
 
-    adrp x0, g_colmap
-    add  x0, x0, :lo12:g_colmap
+    adrp x0, .L81
+    add  x0, x0, :lo12:.L81
     ldrb w1, [x0, w23, uxtw]
     cbz  w27, 2f
     add  w2, w1, 1
@@ -665,63 +665,63 @@ bl_col:
     mov  w0, 80
     mul  w0, w22, w0
     add  w0, w0, w23
-    adrp x1, g_lum
-    add  x1, x1, :lo12:g_lum
+    adrp x1, .L80
+    add  x1, x1, :lo12:.L80
     strb w24, [x1, w0, uxtw]
     add  w23, w23, 1
-    b    bl_col
+    b    .L105
 
-bl_next:
+.L106:
     add  w22, w22, 1
-    b    bl_row
-bl_done:
+    b    .L104
+.L107:
     ldp  x29, x30, [sp], 16
     ret
 
-render_frame:
+.L108:
     stp  x29, x30, [sp, -16]!
-    adrp x20, outbuf
-    add  x20, x20, :lo12:outbuf
-    bl   build_lum
+    adrp x20, .L42
+    add  x20, x20, :lo12:.L42
+    bl   .L103
 
-    adrp x0, g_smooth
-    add  x0, x0, :lo12:g_smooth
+    adrp x0, .L76
+    add  x0, x0, :lo12:.L76
     ldr  w27, [x0]
 
-    adrp x0, g_plain
-    add  x0, x0, :lo12:g_plain
+    adrp x0, .L55
+    add  x0, x0, :lo12:.L55
     ldr  w0, [x0]
-    cbnz w0, rf_plain_start
+    cbnz w0, .L109
 
     mov  w21, -1
     mov  w22, 0
-    b    rf_row_loop
+    b    .L110
 
-rf_plain_start:
+.L109:
     mov  w22, 0
 
-rf_row_loop:
-    adrp x0, g_oh
-    add  x0, x0, :lo12:g_oh
+.L110:
+    adrp x0, .L74
+    add  x0, x0, :lo12:.L74
     ldr  w0, [x0]
     cmp  w22, w0
-    b.hs rf_rows_done
+    b.hs .L117
 
-    adrp x0, g_rowmap
-    add  x0, x0, :lo12:g_rowmap
+    adrp x0, .L84
+    add  x0, x0, :lo12:.L84
     ldrb w26, [x0, w22, uxtw]
     mov  w1, 80
     mul  w1, w26, w1
-    adrp x0, g_cur
-    add  x0, x0, :lo12:g_cur
+    adrp x0, .L54
+    add  x0, x0, :lo12:.L54
     ldr  w2, [x0]
-    adrp x0, g_fsz
-    add  x0, x0, :lo12:g_fsz
+    adrp x0, .L59
+    add  x0, x0, :lo12:.L59
     ldr  w3, [x0]
     mul  w2, w2, w3
     add  w1, w1, w2
-    adrp x0, g_base
-    add  x0, x0, :lo12:g_base
+    adrp x0, .L60
+    add  x0, x0, :lo12:.L60
     ldr  x0, [x0]
     add  x0, x0, 14
     add  x19, x0, x1
@@ -733,25 +733,25 @@ rf_row_loop:
 1:
     mov  w0, 80
     mul  w0, w22, w0
-    adrp x26, g_lum
-    add  x26, x26, :lo12:g_lum
+    adrp x26, .L80
+    add  x26, x26, :lo12:.L80
     add  x26, x26, w0, uxtw
-    adrp x0, g_plain
-    add  x0, x0, :lo12:g_plain
+    adrp x0, .L55
+    add  x0, x0, :lo12:.L55
     ldr  w0, [x0]
-    cbnz w0, rf_plain_row
+    cbnz w0, .L111
 
     mov  w0, 27
     strb w0, [x20]
     mov  w0, '['
     strb w0, [x20, 1]
     add  x20, x20, 2
-    adrp x0, g_top
-    add  x0, x0, :lo12:g_top
+    adrp x0, .L75
+    add  x0, x0, :lo12:.L75
     ldr  w0, [x0]
     add  w0, w0, w22
     add  w0, w0, 1
-    bl   emit_u32
+    bl   .L138
     mov  w0, ';'
     strb w0, [x20]
     mov  w0, '1'
@@ -760,20 +760,20 @@ rf_row_loop:
     strb w0, [x20, 2]
     add  x20, x20, 3
 
-rf_plain_row:
+.L111:
     mov  w23, 0
 
-rf_col_loop:
-    adrp x0, g_ow
-    add  x0, x0, :lo12:g_ow
+.L112:
+    adrp x0, .L73
+    add  x0, x0, :lo12:.L73
     ldr  w0, [x0]
     cmp  w23, w0
-    b.hs rf_col_done
+    b.hs .L115
 
     mov  w28, w23
     ldrb w28, [x26, w28, uxtw]
 
-rf_emit_glyph:
+.L113:
 
     cbz  w23, 40f
     sub  w0, w23, 1
@@ -783,8 +783,8 @@ rf_emit_glyph:
 41:
 
     add  w0, w23, 1
-    adrp x1, g_ow
-    add  x1, x1, :lo12:g_ow
+    adrp x1, .L73
+    add  x1, x1, :lo12:.L73
     ldr  w1, [x1]
     cmp  w0, w1
     b.hs 42f
@@ -801,8 +801,8 @@ rf_emit_glyph:
 45:
 
     add  w0, w22, 1
-    adrp x1, g_oh
-    add  x1, x1, :lo12:g_oh
+    adrp x1, .L74
+    add  x1, x1, :lo12:.L74
     ldr  w1, [x1]
     cmp  w0, w1
     b.hs 46f
@@ -851,32 +851,32 @@ rf_emit_glyph:
     and  w1, w1, 3
     cmp  w28, 195
     b.lo 51f
-    adrp x0, gh1
-    add  x0, x0, :lo12:gh1
+    adrp x0, .L24
+    add  x0, x0, :lo12:.L24
     ldrb w24, [x0, w1, uxtw]
     b    60f
 51: cmp  w28, 155
     b.lo 52f
-    adrp x0, gh2
-    add  x0, x0, :lo12:gh2
+    adrp x0, .L25
+    add  x0, x0, :lo12:.L25
     ldrb w24, [x0, w1, uxtw]
     b    60f
 52: cmp  w28, 115
     b.lo 53f
-    adrp x0, gh3
-    add  x0, x0, :lo12:gh3
+    adrp x0, .L26
+    add  x0, x0, :lo12:.L26
     ldrb w24, [x0, w1, uxtw]
     b    60f
 53: cmp  w28, 75
     b.lo 54f
-    adrp x0, gh4
-    add  x0, x0, :lo12:gh4
+    adrp x0, .L27
+    add  x0, x0, :lo12:.L27
     ldrb w24, [x0, w1, uxtw]
     b    60f
 54: cmp  w28, 35
     b.lo 55f
-    adrp x0, gh5
-    add  x0, x0, :lo12:gh5
+    adrp x0, .L28
+    add  x0, x0, :lo12:.L28
     ldrb w24, [x0, w1, uxtw]
     b    60f
 55: cmp  w28, 8
@@ -885,58 +885,58 @@ rf_emit_glyph:
     b    60f
 56: mov  w24, ' '
 60:
-    adrp x0, g_plain
-    add  x0, x0, :lo12:g_plain
+    adrp x0, .L55
+    add  x0, x0, :lo12:.L55
     ldr  w0, [x0]
-    cbnz w0, rf_write_glyph
+    cbnz w0, .L114
 
     mov  w1, 7
     mul  w1, w28, w1
     lsr  w1, w1, 8
     cmp  w1, w21
-    b.eq rf_write_glyph
+    b.eq .L114
     mov  w21, w1
-    adrp x0, esc_col
-    add  x0, x0, :lo12:esc_col
+    adrp x0, .L15
+    add  x0, x0, :lo12:.L15
     ldr  x2, [x0]
     str  x2, [x20]
     add  x20, x20, 7
-    adrp x2, color_lut
-    add  x2, x2, :lo12:color_lut
+    adrp x2, .L29
+    add  x2, x2, :lo12:.L29
     add  w3, w1, w1, lsl 1
     add  x2, x2, w3, uxtw
     ldrb w0, [x2]
-    bl   emit_u32
+    bl   .L138
     mov  w0, ';'
     strb w0, [x20]
     add  x20, x20, 1
     ldrb w0, [x2, 1]
-    bl   emit_u32
+    bl   .L138
     mov  w0, ';'
     strb w0, [x20]
     add  x20, x20, 1
     ldrb w0, [x2, 2]
-    bl   emit_u32
+    bl   .L138
     mov  w0, 'm'
     strb w0, [x20]
     add  x20, x20, 1
 
-rf_write_glyph:
+.L114:
     mov  w0, w24
     strb w0, [x20]
     add  x20, x20, 1
     add  w23, w23, 1
-    b    rf_col_loop
+    b    .L112
 
-rf_col_done:
-    adrp x0, g_plain
-    add  x0, x0, :lo12:g_plain
+.L115:
+    adrp x0, .L55
+    add  x0, x0, :lo12:.L55
     ldr  w0, [x0]
     cbz  w0, 1f
     mov  w0, 10
     strb w0, [x20]
     add  x20, x20, 1
-    b    rf_next_row
+    b    .L116
 1:
 
     mov  w0, 27
@@ -947,15 +947,15 @@ rf_col_done:
     strb w0, [x20, 2]
     add  x20, x20, 3
 
-rf_next_row:
+.L116:
     add  w22, w22, 1
-    b    rf_row_loop
+    b    .L110
 
-rf_rows_done:
-    adrp x0, g_plain
-    add  x0, x0, :lo12:g_plain
+.L117:
+    adrp x0, .L55
+    add  x0, x0, :lo12:.L55
     ldr  w0, [x0]
-    cbnz w0, rf_ret
+    cbnz w0, .L118
     mov  w0, 27
     strb w0, [x20]
     mov  w0, '['
@@ -974,33 +974,33 @@ rf_rows_done:
     strb w0, [x20, 7]
     add  x20, x20, 8
 
-rf_ret:
+.L118:
     ldp  x29, x30, [sp], 16
     ret
 
-render_hud:
+.L119:
     stp  x29, x30, [sp, -16]!
-    adrp x0, g_plain
-    add  x0, x0, :lo12:g_plain
+    adrp x0, .L55
+    add  x0, x0, :lo12:.L55
     ldr  w0, [x0]
-    cbnz w0, rh_ret
+    cbnz w0, .L120
 
-    adrp x0, winsize
-    add  x0, x0, :lo12:winsize
+    adrp x0, .L77
+    add  x0, x0, :lo12:.L77
     ldrh w1, [x0]
-    cbz  w1, rh_ret
+    cbz  w1, .L120
 
-    adrp x0, g_top
-    add  x0, x0, :lo12:g_top
+    adrp x0, .L75
+    add  x0, x0, :lo12:.L75
     ldr  w2, [x0]
-    adrp x0, g_oh
-    add  x0, x0, :lo12:g_oh
+    adrp x0, .L74
+    add  x0, x0, :lo12:.L74
     ldr  w3, [x0]
     add  w2, w2, w3
     add  w2, w2, 1
     cmp  w2, w1
-    b.hi rh_ret
-    cbz  w2, rh_ret
+    b.hi .L120
+    cbz  w2, .L120
 
     mov  w0, 27
     strb w0, [x20]
@@ -1008,7 +1008,7 @@ render_hud:
     strb w0, [x20, 1]
     add  x20, x20, 2
     mov  w0, w2
-    bl   emit_u32
+    bl   .L138
     mov  w0, ';'
     strb w0, [x20]
     mov  w0, '1'
@@ -1017,18 +1017,18 @@ render_hud:
     strb w0, [x20, 2]
     add  x20, x20, 3
 
-    adrp x0, g_ow
-    add  x0, x0, :lo12:g_ow
+    adrp x0, .L73
+    add  x0, x0, :lo12:.L73
     ldr  w4, [x0]
     sub  w4, w4, 1
-    cbz  w4, rh_ret
-    adrp x0, g_cur
-    add  x0, x0, :lo12:g_cur
+    cbz  w4, .L120
+    adrp x0, .L54
+    add  x0, x0, :lo12:.L54
     ldr  w5, [x0]
-    adrp x0, g_count
-    add  x0, x0, :lo12:g_count
+    adrp x0, .L58
+    add  x0, x0, :lo12:.L58
     ldr  w6, [x0]
-    cbz  w6, rh_ret
+    cbz  w6, .L120
     mov  w7, w5
     mul  w7, w7, w4
     udiv w7, w7, w6
@@ -1036,28 +1036,28 @@ render_hud:
     b.ls 1f
     mov  w7, w4
 1:
-    adrp x0, hud_fill_col
-    add  x0, x0, :lo12:hud_fill_col
-    bl   copy19
+    adrp x0, .L30
+    add  x0, x0, :lo12:.L30
+    bl   .L121
     mov  w8, 0
 2:  cmp  w8, w7
     b.hs 3f
-    adrp x9, hud_on
-    add  x9, x9, :lo12:hud_on
+    adrp x9, .L32
+    add  x9, x9, :lo12:.L32
     ldr  w10, [x9]
     str  w10, [x20]
     add  x20, x20, 3
     add  w8, w8, 1
     b    2b
 3:
-    adrp x0, hud_empty_col
-    add  x0, x0, :lo12:hud_empty_col
-    bl   copy19
+    adrp x0, .L31
+    add  x0, x0, :lo12:.L31
+    bl   .L121
     mov  w8, w7
 4:  cmp  w8, w4
     b.hs 5f
-    adrp x9, hud_off
-    add  x9, x9, :lo12:hud_off
+    adrp x9, .L33
+    add  x9, x9, :lo12:.L33
     ldr  w10, [x9]
     str  w10, [x20]
     add  x20, x20, 3
@@ -1081,11 +1081,11 @@ render_hud:
     mov  w0, 'H'
     strb w0, [x20, 7]
     add  x20, x20, 8
-rh_ret:
+.L120:
     ldp  x29, x30, [sp], 16
     ret
 
-copy19:
+.L121:
     ldr  x1, [x0]
     str  x1, [x20]
     ldr  x1, [x0, 8]
@@ -1099,80 +1099,80 @@ copy19:
     add  x20, x20, 19
     ret
 
-setup_viewport:
+.L122:
     stp  x29, x30, [sp, -16]!
-    adrp x0, g_ow
-    add  x0, x0, :lo12:g_ow
+    adrp x0, .L73
+    add  x0, x0, :lo12:.L73
     mov  w1, 80
     str  w1, [x0]
-    adrp x0, g_oh
-    add  x0, x0, :lo12:g_oh
+    adrp x0, .L74
+    add  x0, x0, :lo12:.L74
     mov  w1, 30
     str  w1, [x0]
-    adrp x0, g_top
-    add  x0, x0, :lo12:g_top
+    adrp x0, .L75
+    add  x0, x0, :lo12:.L75
     str  wzr, [x0]
-    adrp x0, g_last_rows
-    add  x0, x0, :lo12:g_last_rows
+    adrp x0, .L78
+    add  x0, x0, :lo12:.L78
     str  wzr, [x0]
-    adrp x0, g_last_cols
-    add  x0, x0, :lo12:g_last_cols
+    adrp x0, .L79
+    add  x0, x0, :lo12:.L79
     str  wzr, [x0]
-    bl   sv_maps_default
-    bl   check_resize
+    bl   .L127
+    bl   .L123
     ldp  x29, x30, [sp], 16
     ret
 
-check_resize:
+.L123:
     stp  x29, x30, [sp, -16]!
-    adrp x0, g_plain
-    add  x0, x0, :lo12:g_plain
+    adrp x0, .L55
+    add  x0, x0, :lo12:.L55
     ldr  w0, [x0]
-    cbnz w0, cr_ret
+    cbnz w0, .L125
 
     mov  x0, 0
     mov  x1, 0x5413
-    adrp x2, winsize
-    add  x2, x2, :lo12:winsize
+    adrp x2, .L77
+    add  x2, x2, :lo12:.L77
     mov  x8, SYS_ioctl
     svc  0
-    cbnz x0, cr_ret
+    cbnz x0, .L125
 
-    adrp x0, winsize
-    add  x0, x0, :lo12:winsize
+    adrp x0, .L77
+    add  x0, x0, :lo12:.L77
     ldrh w1, [x0]
     ldrh w2, [x0, 2]
-    cbz  w1, cr_ret
-    cbz  w2, cr_ret
-    adrp x0, g_last_rows
-    add  x0, x0, :lo12:g_last_rows
+    cbz  w1, .L125
+    cbz  w2, .L125
+    adrp x0, .L78
+    add  x0, x0, :lo12:.L78
     ldr  w3, [x0]
-    adrp x0, g_last_cols
-    add  x0, x0, :lo12:g_last_cols
+    adrp x0, .L79
+    add  x0, x0, :lo12:.L79
     ldr  w4, [x0]
     cmp  w1, w3
-    b.ne cr_new
+    b.ne .L124
     cmp  w2, w4
-    b.eq cr_ret
-cr_new:
-    adrp x0, g_last_rows
-    add  x0, x0, :lo12:g_last_rows
+    b.eq .L125
+.L124:
+    adrp x0, .L78
+    add  x0, x0, :lo12:.L78
     str  w1, [x0]
-    adrp x0, g_last_cols
-    add  x0, x0, :lo12:g_last_cols
+    adrp x0, .L79
+    add  x0, x0, :lo12:.L79
     str  w2, [x0]
-    bl   layout
+    bl   .L126
     mov  x0, 1
-    adrp x1, s_clear
-    add  x1, x1, :lo12:s_clear
+    adrp x1, .L1
+    add  x1, x1, :lo12:.L1
     mov  x2, s_clear_len
     mov  x8, SYS_write
     svc  0
-cr_ret:
+.L125:
     ldp  x29, x30, [sp], 16
     ret
 
-layout:
+.L126:
     stp  x29, x30, [sp, -16]!
     sub  w9, w2, 1
     cmp  w9, 79
@@ -1214,31 +1214,31 @@ layout:
 8:  cmp  w14, w10
     b.ls 9f
     mov  w14, w10
-9:  adrp x0, g_ow
-    add  x0, x0, :lo12:g_ow
+9:  adrp x0, .L73
+    add  x0, x0, :lo12:.L73
     str  w9, [x0]
-    adrp x0, g_oh
-    add  x0, x0, :lo12:g_oh
+    adrp x0, .L74
+    add  x0, x0, :lo12:.L74
     str  w14, [x0]
-    adrp x0, g_top
-    add  x0, x0, :lo12:g_top
+    adrp x0, .L75
+    add  x0, x0, :lo12:.L75
     sub  w15, w1, 1
     sub  w15, w15, w14
     lsr  w15, w15, 1
     str  w15, [x0]
-    bl   sv_maps_default
+    bl   .L127
     ldp  x29, x30, [sp], 16
     ret
 
-sv_maps_default:
-    adrp x0, g_ow
-    add  x0, x0, :lo12:g_ow
+.L127:
+    adrp x0, .L73
+    add  x0, x0, :lo12:.L73
     ldr  w1, [x0]
-    adrp x0, g_oh
-    add  x0, x0, :lo12:g_oh
+    adrp x0, .L74
+    add  x0, x0, :lo12:.L74
     ldr  w2, [x0]
-    adrp x6, g_colmap
-    add  x6, x6, :lo12:g_colmap
+    adrp x6, .L81
+    add  x6, x6, :lo12:.L81
     mov  w7, 0
 11: cmp  w7, w1
     b.hs 13f
@@ -1253,11 +1253,11 @@ sv_maps_default:
 14: strb w9, [x6, w7, uxtw]
     add  w7, w7, 1
     b    11b
-13: adrp x6, g_rowmap
-    add  x6, x6, :lo12:g_rowmap
+13: adrp x6, .L84
+    add  x6, x6, :lo12:.L84
     mov  w7, 0
 15: cmp  w7, w2
-    b.hs sv_done
+    b.hs .L128
     cmp  w2, 1
     b.eq 16f
     sub  w8, w2, 1
@@ -1269,17 +1269,17 @@ sv_maps_default:
 17: strb w9, [x6, w7, uxtw]
     add  w7, w7, 1
     b    15b
-sv_done:
-    adrp x0, g_smooth
-    add  x0, x0, :lo12:g_smooth
+.L128:
+    adrp x0, .L76
+    add  x0, x0, :lo12:.L76
     mov  w3, 0
-    adrp x1, g_ow
-    add  x1, x1, :lo12:g_ow
+    adrp x1, .L73
+    add  x1, x1, :lo12:.L73
     ldr  w1, [x1]
     cmp  w1, 80
     b.lo 18f
-    adrp x1, g_oh
-    add  x1, x1, :lo12:g_oh
+    adrp x1, .L74
+    add  x1, x1, :lo12:.L74
     ldr  w1, [x1]
     cmp  w1, 30
     b.hs 19f
@@ -1287,49 +1287,49 @@ sv_done:
 19: str  w3, [x0]
     ret
 
-build_lut:
-    adrp x10, anc_x
-    add  x10, x10, :lo12:anc_x
-    adrp x11, anc_rgb
-    add  x11, x11, :lo12:anc_rgb
-    adrp x12, lut
-    add  x12, x12, :lo12:lut
+.L129:
+    adrp x10, .L150
+    add  x10, x10, :lo12:.L150
+    adrp x11, .L151
+    add  x11, x11, :lo12:.L151
+    adrp x12, .L43
+    add  x12, x12, :lo12:.L43
     mov  w0, 0
-lut_l:
+.L130:
     cmp  w0, 256
-    b.hs lut_done
+    b.hs .L137
     mov  w1, 1000
     mul  w1, w0, w1
     mov  w2, 255
     udiv w1, w1, w2
     mov  w3, 0
-lut_find:
+.L131:
     add  w4, w3, 1
     cmp  w4, 7
-    b.hs lut_last
+    b.hs .L132
     ldrh w5, [x10, w4, uxtw 1]
     cmp  w5, w1
-    b.hs lut_found
+    b.hs .L133
     add  w3, w3, 1
-    b    lut_find
-lut_last:
+    b    .L131
+.L132:
     mov  w3, 5
-lut_found:
+.L133:
     ldrh w5, [x10, w3, uxtw 1]
     add  w4, w3, 1
     ldrh w6, [x10, w4, uxtw 1]
     sub  w6, w6, w5
     sub  w7, w1, w5
     mov  w8, 4096
-    cbz  w6, lut_k
+    cbz  w6, .L134
     mov  w9, 4096
     mul  w7, w7, w9
     udiv w8, w7, w6
-lut_k:
+.L134:
     mov  w9, 0
-lut_c:
+.L135:
     cmp  w9, 3
-    b.hs lut_cdone
+    b.hs .L136
     add  w4, w3, w3, lsl 1
     add  w4, w4, w9
     ldrb w5, [x11, w4, uxtw]
@@ -1349,16 +1349,16 @@ lut_c:
     add  w4, w4, w9
     strb w5, [x12, w4, uxtw]
     add  w9, w9, 1
-    b    lut_c
-lut_cdone:
+    b    .L135
+.L136:
     add  w0, w0, 1
-    b    lut_l
-lut_done:
+    b    .L130
+.L137:
     ret
 
-emit_u32:
-    adrp x9, scratch
-    add  x9, x9, :lo12:scratch
+.L138:
+    adrp x9, .L44
+    add  x9, x9, :lo12:.L44
     add  x9, x9, 8
     mov  w10, 10
 1:  udiv w11, w0, w10
@@ -1368,8 +1368,8 @@ emit_u32:
     strb w12, [x9]
     mov  w0, w11
     cbnz w0, 1b
-    adrp x13, scratch
-    add  x13, x13, :lo12:scratch
+    adrp x13, .L44
+    add  x13, x13, :lo12:.L44
     add  x13, x13, 8
 2:  cmp  x9, x13
     b.hs 3f
@@ -1380,7 +1380,7 @@ emit_u32:
     b    2b
 3:  ret
 
-streq:
+.L139:
     mov  w5, 0
 1:  ldrb w2, [x0]
     ldrb w3, [x1]
@@ -1394,7 +1394,7 @@ streq:
 2:  mov  w0, w5
     ret
 
-atoi:
+.L140:
     mov  w5, 0
 1:  ldrb w1, [x0]
     sub  w1, w1, '0'
@@ -1408,80 +1408,80 @@ atoi:
 2:  mov  w0, w5
     ret
 
-err_open:
+.L141:
     mov  x0, 1
-    adrp x1, s_err_open
-    add  x1, x1, :lo12:s_err_open
+    adrp x1, .L5
+    add  x1, x1, :lo12:.L5
     mov  x2, s_err_open_len
     mov  x8, SYS_write
     svc  0
-    b    exit1
-err_fmt:
+    b    .L149
+.L142:
     mov  x0, 1
-    adrp x1, s_err_fmt
-    add  x1, x1, :lo12:s_err_fmt
+    adrp x1, .L6
+    add  x1, x1, :lo12:.L6
     mov  x2, s_err_fmt_len
     mov  x8, SYS_write
     svc  0
-    b    exit1
-err_size:
-    adrp x1, s_err_size_pre
-    add  x1, x1, :lo12:s_err_size_pre
+    b    .L149
+.L143:
+    adrp x1, .L7
+    add  x1, x1, :lo12:.L7
     mov  x2, s_err_size_pre_len
-    bl   wr_str
-    adrp x0, g_expect
-    ldr  x0, [x0, :lo12:g_expect]
-    bl   pr_u64
-    adrp x1, s_err_size_mid
-    add  x1, x1, :lo12:s_err_size_mid
+    bl   .L146
+    adrp x0, .L62
+    ldr  x0, [x0, :lo12:.L62]
+    bl   .L147
+    adrp x1, .L8
+    add  x1, x1, :lo12:.L8
     mov  x2, s_err_size_mid_len
-    bl   wr_str
-    adrp x0, g_size
-    ldr  x0, [x0, :lo12:g_size]
-    bl   pr_u64
-    adrp x1, s_err_nl
-    add  x1, x1, :lo12:s_err_nl
+    bl   .L146
+    adrp x0, .L61
+    ldr  x0, [x0, :lo12:.L61]
+    bl   .L147
+    adrp x1, .L9
+    add  x1, x1, :lo12:.L9
     mov  x2, s_err_nl_len
-    bl   wr_str
-    b    exit1
-err_fps:
-    adrp x1, s_err_fps
-    add  x1, x1, :lo12:s_err_fps
+    bl   .L146
+    b    .L149
+.L144:
+    adrp x1, .L10
+    add  x1, x1, :lo12:.L10
     mov  x2, s_err_fps_len
-    bl   wr_str
-    b    exit1
-err_start:
-    adrp x1, s_err_start_pre
-    add  x1, x1, :lo12:s_err_start_pre
+    bl   .L146
+    b    .L149
+.L145:
+    adrp x1, .L11
+    add  x1, x1, :lo12:.L11
     mov  x2, s_err_start_pre_len
-    bl   wr_str
-    adrp x0, g_start
-    ldr  w0, [x0, :lo12:g_start]
-    bl   pr_u64
-    adrp x1, s_err_start_mid
-    add  x1, x1, :lo12:s_err_start_mid
+    bl   .L146
+    adrp x0, .L51
+    ldr  w0, [x0, :lo12:.L51]
+    bl   .L147
+    adrp x1, .L12
+    add  x1, x1, :lo12:.L12
     mov  x2, s_err_start_mid_len
-    bl   wr_str
-    adrp x0, g_count
-    ldr  w0, [x0, :lo12:g_count]
-    bl   pr_u64
-    adrp x1, s_err_start_post
-    add  x1, x1, :lo12:s_err_start_post
+    bl   .L146
+    adrp x0, .L58
+    ldr  w0, [x0, :lo12:.L58]
+    bl   .L147
+    adrp x1, .L13
+    add  x1, x1, :lo12:.L13
     mov  x2, s_err_start_post_len
-    bl   wr_str
-    b    exit1
+    bl   .L146
+    b    .L149
 
-wr_str:
+.L146:
     mov  x0, 1
     mov  x8, SYS_write
     svc  0
     ret
 
-pr_u64:
+.L147:
     stp  x29, x30, [sp, -32]!
     mov  x29, sp
-    adrp x9, scratch
-    add  x9, x9, :lo12:scratch
+    adrp x9, .L44
+    add  x9, x9, :lo12:.L44
     add  x9, x9, 40
     mov  x10, 10
 1:  udiv x11, x0, x10
@@ -1491,47 +1491,47 @@ pr_u64:
     strb w12, [x9]
     mov  x0, x11
     cbnz x0, 1b
-    adrp x1, scratch
-    add  x1, x1, :lo12:scratch
+    adrp x1, .L44
+    add  x1, x1, :lo12:.L44
     add  x1, x1, 40
     sub  x2, x1, x9
     mov  x1, x9
-    bl   wr_str
+    bl   .L146
     ldp  x29, x30, [sp], 32
     ret
-usage:
+.L148:
     mov  x0, 1
-    adrp x1, s_usage
-    add  x1, x1, :lo12:s_usage
+    adrp x1, .L14
+    add  x1, x1, :lo12:.L14
     mov  x2, s_usage_len
     mov  x8, SYS_write
     svc  0
-exit1:
+.L149:
     mov  x0, 1
     mov  x8, SYS_exit
     svc  0
 
     .section .rodata
     .align 1
-anc_x:
+.L150:
     .hword 0,180,380,580,750,880,1000
-anc_rgb:
+.L151:
     .byte 59,10,10, 122,31,31, 181,70,46, 217,130,74
     .byte 232,176,106, 242,217,168, 251,243,226
 
     .text
     .balign 4
 .if WITH_AUDIO
-audio_init:
+.L152:
     stp  x29, x30, [sp, -16]!
-    adrp x0, g_fps
-    add  x0, x0, :lo12:g_fps
+    adrp x0, .L49
+    add  x0, x0, :lo12:.L49
     ldr  w0, [x0]
-    cbz  w0, ai_ret
+    cbz  w0, .L154
 
-    adrp x0, def_pcm
-    add  x0, x0, :lo12:def_pcm
-ai_open:
+    adrp x0, .L22
+    add  x0, x0, :lo12:.L22
+.L153:
     mov  x1, x0
     mov  x0, AT_FDCWD
     mov  x2, O_RDONLY
@@ -1539,19 +1539,19 @@ ai_open:
     mov  x8, SYS_openat
     svc  0
     cmp  x0, 0
-    b.lt ai_ret
+    b.lt .L154
     mov  x9, x0
 
     mov  x0, x9
-    adrp x1, statbuf
-    add  x1, x1, :lo12:statbuf
+    adrp x1, .L45
+    add  x1, x1, :lo12:.L45
     mov  x8, SYS_fstat
     svc  0
     cmp  x0, 0
-    b.lt ai_ret
+    b.lt .L154
 
-    adrp x1, statbuf
-    add  x1, x1, :lo12:statbuf
+    adrp x1, .L45
+    add  x1, x1, :lo12:.L45
     ldr  x1, [x1, 48]
     mov  x0, 0
     mov  x2, PROT_READ
@@ -1560,62 +1560,62 @@ ai_open:
     mov  x5, 0
     mov  x8, SYS_mmap
     svc  0
-    tbnz x0, 63, ai_ret
+    tbnz x0, 63, .L154
 
-    adrp x1, g_pcm_base
-    add  x1, x1, :lo12:g_pcm_base
+    adrp x1, .L65
+    add  x1, x1, :lo12:.L65
     str  x0, [x1]
-    adrp x1, statbuf
-    add  x1, x1, :lo12:statbuf
+    adrp x1, .L45
+    add  x1, x1, :lo12:.L45
     ldr  x1, [x1, 48]
-    adrp x2, g_pcm_len
-    add  x2, x2, :lo12:g_pcm_len
+    adrp x2, .L66
+    add  x2, x2, :lo12:.L66
     str  x1, [x2]
 
-    adrp x1, g_fps
-    add  x1, x1, :lo12:g_fps
+    adrp x1, .L49
+    add  x1, x1, :lo12:.L49
     ldr  w1, [x1]
     mov  w2, 24000
     udiv w2, w2, w1
     lsl  w2, w2, 1
-    adrp x3, g_src_chunk
-    add  x3, x3, :lo12:g_src_chunk
+    adrp x3, .L82
+    add  x3, x3, :lo12:.L82
     str  w2, [x3]
     mov  w2, 48000
     udiv w2, w2, w1
-    adrp x3, g_chunk
-    add  x3, x3, :lo12:g_chunk
+    adrp x3, .L68
+    add  x3, x3, :lo12:.L68
     str  w2, [x3]
 
-    adrp x1, g_start
-    add  x1, x1, :lo12:g_start
+    adrp x1, .L51
+    add  x1, x1, :lo12:.L51
     ldr  w1, [x1]
-    adrp x3, g_src_chunk
-    add  x3, x3, :lo12:g_src_chunk
+    adrp x3, .L82
+    add  x3, x3, :lo12:.L82
     ldr  w2, [x3]
     mul  w3, w1, w2
-    adrp x4, g_pcm_base
-    add  x4, x4, :lo12:g_pcm_base
+    adrp x4, .L65
+    add  x4, x4, :lo12:.L65
     ldr  x5, [x4]
     add  x5, x5, x3
     str  x5, [x4]
-    adrp x4, g_pcm_len
-    add  x4, x4, :lo12:g_pcm_len
+    adrp x4, .L66
+    add  x4, x4, :lo12:.L66
     ldr  x6, [x4]
     sub  x6, x6, x3
     str  x6, [x4]
-    adrp x4, g_pcm_pos
-    add  x4, x4, :lo12:g_pcm_pos
+    adrp x4, .L67
+    add  x4, x4, :lo12:.L67
     str  xzr, [x4]
 
-    adrp x0, g_builder
-    add  x0, x0, :lo12:g_builder
+    adrp x0, .L71
+    add  x0, x0, :lo12:.L71
     bl   AAudio_createStreamBuilder
-    cbnz w0, ai_ret
-    adrp x19, g_builder
-    add  x19, x19, :lo12:g_builder
+    cbnz w0, .L154
+    adrp x19, .L71
+    add  x19, x19, :lo12:.L71
     ldr  x0, [x19]
-    cbz  x0, ai_ret
+    cbz  x0, .L154
     mov  w1, 0
     bl   AAudioStreamBuilder_setDirection
     ldr  x0, [x19]
@@ -1631,22 +1631,22 @@ ai_open:
     mov  w1, 10
     bl   AAudioStreamBuilder_setPerformanceMode
     ldr  x0, [x19]
-    adrp x1, g_stream
-    add  x1, x1, :lo12:g_stream
+    adrp x1, .L70
+    add  x1, x1, :lo12:.L70
     bl   AAudioStreamBuilder_openStream
     mov  w20, w0
     ldr  x0, [x19]
     bl   AAudioStreamBuilder_delete
-    cbnz w20, ai_ret
-    adrp x0, g_stream
-    add  x0, x0, :lo12:g_stream
+    cbnz w20, .L154
+    adrp x0, .L70
+    add  x0, x0, :lo12:.L70
     ldr  x0, [x0]
-    cbz  x0, ai_ret
+    cbz  x0, .L154
     bl   AAudioStream_requestStart
-    cbnz w0, ai_ret
+    cbnz w0, .L154
 
-    adrp x1, req
-    add  x1, x1, :lo12:req
+    adrp x1, .L47
+    add  x1, x1, :lo12:.L47
     str  xzr, [x1]
     mov  w0, 120
     lsl  x0, x0, 20
@@ -1654,18 +1654,18 @@ ai_open:
     mov  x0, 0
     mov  x8, SYS_nanosleep
     svc  0
-    adrp x0, g_retry
-    add  x0, x0, :lo12:g_retry
+    adrp x0, .L85
+    add  x0, x0, :lo12:.L85
     str  wzr, [x0]
-    adrp x0, g_audio
-    add  x0, x0, :lo12:g_audio
+    adrp x0, .L69
+    add  x0, x0, :lo12:.L69
     mov  w1, 1
     str  w1, [x0]
-ai_ret:
+.L154:
     ldp  x29, x30, [sp], 16
     ret
 
-audio_start_process:
+.L155:
 
     mov  x0, 17
     mov  x1, 0
@@ -1674,64 +1674,64 @@ audio_start_process:
     mov  x4, 0
     mov  x8, 220
     svc  0
-    cbnz x0, asp_parent
-    bl   audio_init
-    adrp x0, g_audio_ready
-    add  x0, x0, :lo12:g_audio_ready
+    cbnz x0, .L156
+    bl   .L152
+    adrp x0, .L86
+    add  x0, x0, :lo12:.L86
     mov  w1, 1
     str  w1, [x0]
-1:  bl   audio_pump
-    adrp x0, g_audio
-    add  x0, x0, :lo12:g_audio
+1:  bl   .L157
+    adrp x0, .L69
+    add  x0, x0, :lo12:.L69
     ldr  w0, [x0]
     cbz  w0, 2f
-    adrp x0, g_pcm_pos
-    add  x0, x0, :lo12:g_pcm_pos
+    adrp x0, .L67
+    add  x0, x0, :lo12:.L67
     ldr  x0, [x0]
-    adrp x1, g_pcm_len
-    add  x1, x1, :lo12:g_pcm_len
+    adrp x1, .L66
+    add  x1, x1, :lo12:.L66
     ldr  x1, [x1]
     cmp  x0, x1
     b.lo 1b
 2:  mov  x0, 0
     mov  x8, SYS_exit
     svc  0
-asp_parent:
+.L156:
     ret
 
-audio_pump:
+.L157:
     stp  x29, x30, [sp, -16]!
-    adrp x0, g_audio
-    add  x0, x0, :lo12:g_audio
+    adrp x0, .L69
+    add  x0, x0, :lo12:.L69
     ldr  w0, [x0]
-    cbz  w0, ap_ret
-    adrp x0, g_stream
-    add  x0, x0, :lo12:g_stream
+    cbz  w0, .L161
+    adrp x0, .L70
+    add  x0, x0, :lo12:.L70
     ldr  x0, [x0]
-    cbz  x0, ap_ret
+    cbz  x0, .L161
 
-    adrp x9, g_pcm_base
-    add  x9, x9, :lo12:g_pcm_base
+    adrp x9, .L65
+    add  x9, x9, :lo12:.L65
     ldr  x9, [x9]
-    adrp x10, g_pcm_pos
-    add  x10, x10, :lo12:g_pcm_pos
+    adrp x10, .L67
+    add  x10, x10, :lo12:.L67
     ldr  x11, [x10]
     add  x9, x9, x11
-    adrp x12, g_pcm_len
-    add  x12, x12, :lo12:g_pcm_len
+    adrp x12, .L66
+    add  x12, x12, :lo12:.L66
     ldr  x12, [x12]
     sub  x12, x12, x11
-    adrp x13, g_chunk
-    add  x13, x13, :lo12:g_chunk
+    adrp x13, .L68
+    add  x13, x13, :lo12:.L68
     ldr  w13, [x13]
     lsr  w14, w13, 1
     lsl  w15, w14, 1
     cmp  x12, x15
     b.hs 1f
     lsr  w14, w12, 1
-    cbz  w14, ap_ret
-1:  adrp x10, audiobuf
-    add  x10, x10, :lo12:audiobuf
+    cbz  w14, .L161
+1:  adrp x10, .L83
+    add  x10, x10, :lo12:.L83
     mov  w11, w14
 2:  ldrh w12, [x9], 2
     strh w12, [x10], 2
@@ -1741,36 +1741,36 @@ audio_pump:
     subs w11, w11, 1
     b.ne 2b
 
-    adrp x10, g_pcm_pos
-    add  x10, x10, :lo12:g_pcm_pos
+    adrp x10, .L67
+    add  x10, x10, :lo12:.L67
     ldr  x11, [x10]
     lsl  w12, w14, 1
     add  x11, x11, x12
     str  x11, [x10]
 
-    adrp x1, audiobuf
-    add  x1, x1, :lo12:audiobuf
+    adrp x1, .L83
+    add  x1, x1, :lo12:.L83
     lsl  w2, w14, 1
-    cbz  w2, ap_ret
-    adrp x0, g_stream
-    add  x0, x0, :lo12:g_stream
+    cbz  w2, .L161
+    adrp x0, .L70
+    add  x0, x0, :lo12:.L70
     ldr  x0, [x0]
     mov  x3, 1000
     lsl  x3, x3, 20
     bl   AAudioStream_write
     cmp  x0, 0
-    b.gt ap_ok
-ap_fail:
-    adrp x0, g_retry
-    add  x0, x0, :lo12:g_retry
+    b.gt .L159
+.L158:
+    adrp x0, .L85
+    add  x0, x0, :lo12:.L85
     ldr  w1, [x0]
     add  w1, w1, 1
     str  w1, [x0]
     cmp  w1, 40
-    b.hs ap_disable
+    b.hs .L160
 
-    adrp x1, req
-    add  x1, x1, :lo12:req
+    adrp x1, .L47
+    add  x1, x1, :lo12:.L47
     str  xzr, [x1]
     mov  w0, 30
     lsl  x0, x0, 20
@@ -1778,37 +1778,37 @@ ap_fail:
     mov  x0, 0
     mov  x8, SYS_nanosleep
     svc  0
-    b    ap_out
-ap_ok:
-    adrp x0, g_retry
-    add  x0, x0, :lo12:g_retry
+    b    .L162
+.L159:
+    adrp x0, .L85
+    add  x0, x0, :lo12:.L85
     str  wzr, [x0]
-    b    ap_out
-ap_disable:
-    adrp x0, g_audio
-    add  x0, x0, :lo12:g_audio
+    b    .L162
+.L160:
+    adrp x0, .L69
+    add  x0, x0, :lo12:.L69
     str  wzr, [x0]
-ap_ret:
-ap_out:
+.L161:
+.L162:
     ldp  x29, x30, [sp], 16
     ret
 .else
-audio_init:
+.L152:
     ret
-audio_start_process:
-    adrp x0, g_audio_ready
-    add  x0, x0, :lo12:g_audio_ready
+.L155:
+    adrp x0, .L86
+    add  x0, x0, :lo12:.L86
     mov  w1, 1
     str  w1, [x0]
     ret
-audio_pump:
+.L157:
     ret
 .endif
 
-sig_handler:
+.L163:
     mov  x0, 1
-    adrp x1, s_show
-    add  x1, x1, :lo12:s_show
+    adrp x1, .L3
+    add  x1, x1, :lo12:.L3
     mov  x2, s_show_len
     mov  x8, SYS_write
     svc  0
@@ -1816,12 +1816,12 @@ sig_handler:
     mov  x8, SYS_exit
     svc  0
 
-install_signals:
+.L164:
     stp  x29, x30, [sp, -16]!
-    adrp x0, sig_handler
-    add  x0, x0, :lo12:sig_handler
-    adrp x1, sigact
-    add  x1, x1, :lo12:sigact
+    adrp x0, .L163
+    add  x0, x0, :lo12:.L163
+    adrp x1, .L87
+    add  x1, x1, :lo12:.L87
     str  x0, [x1]
     str  xzr, [x1, 8]
     str  xzr, [x1, 16]
@@ -1831,10 +1831,10 @@ install_signals:
     mov  x3, 8
     mov  x8, 134
     svc  0
-    adrp x0, sig_handler
-    add  x0, x0, :lo12:sig_handler
-    adrp x1, sigact
-    add  x1, x1, :lo12:sigact
+    adrp x0, .L163
+    add  x0, x0, :lo12:.L163
+    adrp x1, .L87
+    add  x1, x1, :lo12:.L87
     str  x0, [x1]
     str  xzr, [x1, 8]
     str  xzr, [x1, 16]
@@ -1847,26 +1847,26 @@ install_signals:
     ldp  x29, x30, [sp], 16
     ret
 
-show_menu:
+.L165:
     stp  x29, x30, [sp, -16]!
     mov  x0, 0
     mov  x1, 0x5401
-    adrp x2, menu_term
-    add  x2, x2, :lo12:menu_term
+    adrp x2, .L89
+    add  x2, x2, :lo12:.L89
     mov  x8, SYS_ioctl
     svc  0
-    adrp x0, menu_term
-    add  x0, x0, :lo12:menu_term
-    adrp x1, menu_raw
-    add  x1, x1, :lo12:menu_raw
+    adrp x0, .L89
+    add  x0, x0, :lo12:.L89
+    adrp x1, .L90
+    add  x1, x1, :lo12:.L90
     mov  x2, 0
 1:  ldr  x3, [x0, x2, lsl 3]
     str  x3, [x1, x2, lsl 3]
     add  x2, x2, 1
     cmp  x2, 8
     b.lo 1b
-    adrp x1, menu_raw
-    add  x1, x1, :lo12:menu_raw
+    adrp x1, .L90
+    add  x1, x1, :lo12:.L90
     ldr  w3, [x1, 12]
     mov  w4, 10
     bic  w3, w3, w4
@@ -1876,199 +1876,199 @@ show_menu:
     strb wzr, [x1, 22]
     mov  x0, 0
     mov  x1, 0x5402
-    adrp x2, menu_raw
-    add  x2, x2, :lo12:menu_raw
+    adrp x2, .L90
+    add  x2, x2, :lo12:.L90
     mov  x8, SYS_ioctl
     svc  0
-    adrp x3, menu_sel
-    add  x3, x3, :lo12:menu_sel
+    adrp x3, .L88
+    add  x3, x3, :lo12:.L88
     str  wzr, [x3]
 
-.Lmenu_redraw:
-    adrp x1, s_clear
-    add  x1, x1, :lo12:s_clear
+.L166:
+    adrp x1, .L1
+    add  x1, x1, :lo12:.L1
     mov  x2, s_clear_len
-    bl   .Lmenu_wr
-    adrp x1, s_title
-    add  x1, x1, :lo12:s_title
+    bl   .L177
+    adrp x1, .L35
+    add  x1, x1, :lo12:.L35
     mov  x2, s_title_len
-    bl   .Lmenu_wr
+    bl   .L177
 
-    adrp x3, menu_sel
-    add  x3, x3, :lo12:menu_sel
+    adrp x3, .L88
+    add  x3, x3, :lo12:.L88
     ldr  w4, [x3]
     cmp  w4, 0
     b.ne 1f
-    adrp x1, s_mark
-    add  x1, x1, :lo12:s_mark
+    adrp x1, .L36
+    add  x1, x1, :lo12:.L36
     b    2f
-1:  adrp x1, s_blank
-    add  x1, x1, :lo12:s_blank
+1:  adrp x1, .L37
+    add  x1, x1, :lo12:.L37
 2:  mov  x2, 2
-    bl   .Lmenu_wr
-    adrp x1, s_o1
-    add  x1, x1, :lo12:s_o1
+    bl   .L177
+    adrp x1, .L38
+    add  x1, x1, :lo12:.L38
     mov  x2, s_o1_len
-    bl   .Lmenu_wr
+    bl   .L177
 
-    adrp x3, menu_sel
-    add  x3, x3, :lo12:menu_sel
+    adrp x3, .L88
+    add  x3, x3, :lo12:.L88
     ldr  w4, [x3]
     cmp  w4, 1
     b.ne 3f
-    adrp x1, s_mark
-    add  x1, x1, :lo12:s_mark
+    adrp x1, .L36
+    add  x1, x1, :lo12:.L36
     b    4f
-3:  adrp x1, s_blank
-    add  x1, x1, :lo12:s_blank
+3:  adrp x1, .L37
+    add  x1, x1, :lo12:.L37
 4:  mov  x2, 2
-    bl   .Lmenu_wr
-    adrp x1, s_o2
-    add  x1, x1, :lo12:s_o2
+    bl   .L177
+    adrp x1, .L39
+    add  x1, x1, :lo12:.L39
     mov  x2, s_o2_len
-    bl   .Lmenu_wr
+    bl   .L177
 
-    adrp x3, menu_sel
-    add  x3, x3, :lo12:menu_sel
+    adrp x3, .L88
+    add  x3, x3, :lo12:.L88
     ldr  w4, [x3]
     cmp  w4, 2
     b.ne 5f
-    adrp x1, s_mark
-    add  x1, x1, :lo12:s_mark
+    adrp x1, .L36
+    add  x1, x1, :lo12:.L36
     b    6f
-5:  adrp x1, s_blank
-    add  x1, x1, :lo12:s_blank
+5:  adrp x1, .L37
+    add  x1, x1, :lo12:.L37
 6:  mov  x2, 2
-    bl   .Lmenu_wr
-    adrp x1, s_o3
-    add  x1, x1, :lo12:s_o3
+    bl   .L177
+    adrp x1, .L40
+    add  x1, x1, :lo12:.L40
     mov  x2, s_o3_len
-    bl   .Lmenu_wr
-    adrp x1, s_footer
-    add  x1, x1, :lo12:s_footer
+    bl   .L177
+    adrp x1, .L41
+    add  x1, x1, :lo12:.L41
     mov  x2, s_footer_len
-    bl   .Lmenu_wr
+    bl   .L177
 
-.Lmenu_read:
-    adrp x1, menu_key
-    add  x1, x1, :lo12:menu_key
-    bl   .Lmenu_getc
+.L167:
+    adrp x1, .L72
+    add  x1, x1, :lo12:.L72
+    bl   .L178
     cmp  x0, 1
-    b.ne .Lmenu_quit
-    adrp x1, menu_key
-    add  x1, x1, :lo12:menu_key
+    b.ne .L174
+    adrp x1, .L72
+    add  x1, x1, :lo12:.L72
     ldrb w3, [x1]
     cmp  w3, 27
-    b.eq .Lmenu_esc
+    b.eq .L168
     cmp  w3, 13
-    b.eq .Lmenu_enter
+    b.eq .L171
     cmp  w3, 10
-    b.eq .Lmenu_enter
+    b.eq .L171
     cmp  w3, '1'
-    b.eq .Lmenu_30
+    b.eq .L172
     cmp  w3, '2'
-    b.eq .Lmenu_60
+    b.eq .L173
     cmp  w3, '3'
-    b.eq .Lmenu_quit
+    b.eq .L174
     cmp  w3, 'q'
-    b.eq .Lmenu_quit
-    b    .Lmenu_read
+    b.eq .L174
+    b    .L167
 
-.Lmenu_esc:
-    adrp x1, menu_key+1
-    add  x1, x1, :lo12:menu_key+1
-    bl   .Lmenu_getc
+.L168:
+    adrp x1, .L72+1
+    add  x1, x1, :lo12:.L72+1
+    bl   .L178
     cmp  x0, 1
-    b.ne .Lmenu_quit
-    adrp x1, menu_key
-    add  x1, x1, :lo12:menu_key
+    b.ne .L174
+    adrp x1, .L72
+    add  x1, x1, :lo12:.L72
     ldrb w3, [x1, 1]
     cmp  w3, '['
-    b.ne .Lmenu_read
-    adrp x1, menu_key+2
-    add  x1, x1, :lo12:menu_key+2
-    bl   .Lmenu_getc
+    b.ne .L167
+    adrp x1, .L72+2
+    add  x1, x1, :lo12:.L72+2
+    bl   .L178
     cmp  x0, 1
-    b.ne .Lmenu_quit
-    adrp x1, menu_key
-    add  x1, x1, :lo12:menu_key
+    b.ne .L174
+    adrp x1, .L72
+    add  x1, x1, :lo12:.L72
     ldrb w3, [x1, 2]
     cmp  w3, 'A'
-    b.eq .Lmenu_up
+    b.eq .L169
     cmp  w3, 'B'
-    b.eq .Lmenu_down
-    b    .Lmenu_read
+    b.eq .L170
+    b    .L167
 
-.Lmenu_up:
-    adrp x3, menu_sel
-    add  x3, x3, :lo12:menu_sel
+.L169:
+    adrp x3, .L88
+    add  x3, x3, :lo12:.L88
     ldr  w4, [x3]
     subs w4, w4, 1
     b.pl 1f
     mov  w4, 2
 1:  str  w4, [x3]
-    b    .Lmenu_redraw
+    b    .L166
 
-.Lmenu_down:
-    adrp x3, menu_sel
-    add  x3, x3, :lo12:menu_sel
+.L170:
+    adrp x3, .L88
+    add  x3, x3, :lo12:.L88
     ldr  w4, [x3]
     add  w4, w4, 1
     cmp  w4, 3
     b.lo 1f
     mov  w4, 0
 1:  str  w4, [x3]
-    b    .Lmenu_redraw
+    b    .L166
 
-.Lmenu_enter:
-    adrp x3, menu_sel
-    add  x3, x3, :lo12:menu_sel
+.L171:
+    adrp x3, .L88
+    add  x3, x3, :lo12:.L88
     ldr  w4, [x3]
-    cbz  w4, .Lmenu_30
+    cbz  w4, .L172
     cmp  w4, 1
-    b.eq .Lmenu_60
-    b    .Lmenu_quit
+    b.eq .L173
+    b    .L174
 
-.Lmenu_30:
-    adrp x3, g_fps
-    add  x3, x3, :lo12:g_fps
+.L172:
+    adrp x3, .L49
+    add  x3, x3, :lo12:.L49
     mov  w4, 30
     str  w4, [x3]
-    b    .Lmenu_restore_ret
-.Lmenu_60:
-    adrp x3, g_fps
-    add  x3, x3, :lo12:g_fps
+    b    .L175
+.L173:
+    adrp x3, .L49
+    add  x3, x3, :lo12:.L49
     mov  w4, 60
     str  w4, [x3]
-    b    .Lmenu_restore_ret
+    b    .L175
 
-.Lmenu_quit:
-    bl   .Lmenu_restore
+.L174:
+    bl   .L176
     mov  x0, 0
     mov  x8, SYS_exit
     svc  0
 
-.Lmenu_restore_ret:
-    bl   .Lmenu_restore
+.L175:
+    bl   .L176
     ldp  x29, x30, [sp], 16
     ret
 
-.Lmenu_restore:
+.L176:
     mov  x0, 0
     mov  x1, 0x5402
-    adrp x2, menu_term
-    add  x2, x2, :lo12:menu_term
+    adrp x2, .L89
+    add  x2, x2, :lo12:.L89
     mov  x8, SYS_ioctl
     svc  0
     ret
 
-.Lmenu_wr:
+.L177:
     mov  x0, 1
     mov  x8, SYS_write
     svc  0
     ret
 
-.Lmenu_getc:
+.L178:
     mov  x0, 0
     mov  x2, 1
     mov  x8, 63
