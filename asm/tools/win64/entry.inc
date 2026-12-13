@@ -105,6 +105,7 @@ read_all:                       # rcx=路径 -> rax=长度 rdx=缓冲
     movq $0, 0x30(%rsp)
     lea  m_r1(%rip), %rcx
     call err_out
+    mov  -8(%rbp), %rcx
     call *__imp_CreateFileA(%rip)
     mov  %rax, -48(%rbp)
     lea  m_r2(%rip), %rcx
