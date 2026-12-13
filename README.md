@@ -1,7 +1,7 @@
 # Bad Apple!! 终端字符播放器
 
 一条命令，在终端里放完 3 分 39 秒的《Bad Apple!!》。
-6572 帧按 80×30 逐帧采样，30 / 60 两档同长，带原曲音轨。安卓用边缘星点勾轮廓、内部细纹抖动填充；三个平台都按终端尺寸排版，软键盘弹出或收起会自动重排。
+6572 帧按 80×30 逐帧采样，30 / 60 两档同长，带原曲音轨。画面用边缘星点勾轮廓、内部细纹抖动填充；安卓版按终端行列排版，软键盘弹出或收起会自动重排，Linux / Windows 固定 80×30。
 
 ![License](https://img.shields.io/badge/license-MIT-blue.svg)
 ![Language](https://img.shields.io/badge/asm-x86__64%20%7C%20aarch64-lightgrey.svg)
