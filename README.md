@@ -44,7 +44,7 @@ tar -xf badapple-windows-x64-30fps.zip && .\badapple.exe            # 出菜单�
 
 # 60 帧
 curl.exe -LO https://github.com/Caesar1486/badapple-terminal-player/releases/download/v7/badapple-windows-x64-60fps.zip
-tar -xf badapple-windows-x64-60fps.zip; $env:BADAPPLE_FPS=60; .\badapple.exe            # 出菜单，按 2
+tar -xf badapple-windows-x64-60fps.zip && .\badapple.exe            # 出菜单，按 2
 ```
 
 ## 环境要求
