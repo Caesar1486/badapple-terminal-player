@@ -10,7 +10,7 @@
 
 ## 一条命令
 
-三个平台各一条，复制粘贴就行：建目录、下载、解压、清理安装包、赋权、启动，全在里面。帧数据、两档音轨都在包里，十六兆左右。
+三个平台各一条，覆盖建目录、下载、解压、赋权、启动。帧数据与两档音轨随包分发，约 16 MB。
 
 **安卓 arm64（Termux）**
 
@@ -50,7 +50,7 @@ Win    https://github.com/Caesar1486/badapple-terminal-player/releases/download/
 ./badapple_asm --fps 60
 ```
 
-两档都是完整 3 分 39 秒，都有声音。
+两档均为完整 3 分 39 秒，均带音轨。
 
 ## 环境要求
 
@@ -112,7 +112,7 @@ bash tools/extract_frames.sh "frames/%04d.png"    # PNG 序列 → data/frames.b
 两条命令都会顺带生成 `data/frames60.bin`。
 
 工具本身按平台分开放：`asm/tools/*.S`（Linux x86_64，`as`+`ld`）、
-`asm/tools/aarch64/*.S`（安卓 Termux，NDK clang）、`asm/tools/win64/*.S`（Windows x64，`as`+`ld` 直连 kernel32）。
+`asm/tools/aarch64/*.S`（安卓 Termux，NDK clang）、`asm/tools/win64/*.S`（Windows x64，`as`+`ld`，调用 kernel32 API）。
 
 ```bash
 bash tools/build_tools.sh linux      # 三个工具 → build/
@@ -123,14 +123,14 @@ bash tools/build_tools.sh windows    # → build/tools/win64/（需要 x86_64-w6
 三个平台的三件套是同名的 `frames60`、`frames_pack`、`frames_check`，参数一致，输出也一致。
 
 `frames_check <输出.txt> <帧文件> <起始帧> <帧数>` 逐字符比对播放器 `--plain` 文本与帧数据（行尾空格忽略），
-一旦不一致就把位置报出来，不用再自己二分：
+不一致时打印出错位置：
 
 ```
 FAIL frame=503 row=10 col=10 expect=' ' got='#'
 FAIL frame=500 row=20 len exp=80 got=0
 ```
 
-文件打不开、头不对、参数不够时也会直说，例如 `FAIL cannot open text file`、`FAIL frames header is not BADP`。
+文件打不开、帧头不符、参数不足时输出对应提示，例如 `FAIL cannot open text file`、`FAIL frames header is not BADP`。
 
 ## 项目结构
 
@@ -155,7 +155,7 @@ docs/                      数据格式与剪辑说明
 bash tools/selftest.sh
 ```
 
-素材没拉过也没关系，脚本会先跑一次 `tools/fetch_assets.sh`。
+缺少素材时，脚本会先执行 `tools/fetch_assets.sh`。
 
 Linux 跑 30/60 两档 61 帧，跟帧文件逐字符对照；Linux 再验两档音频字节；安卓在 qemu 里跑同一套汇编工具（`frames60` 结果与 `data/frames60.bin` 逐字节比对，`frames_check` 正反两个用例）。
 
@@ -187,7 +187,7 @@ Linux 跑 30/60 两档 61 帧，跟帧文件逐字符对照；Linux 再验两档
 | `frames_pack` | `<裸灰度> <输出> <宽> <高> <帧数>` | 退出 0，无输出 | 退出非 0 |
 | `frames_check` | `<输出.txt> <帧文件> <起始帧> <帧数>` | 打印 `OK`，退出 0 | 打印 `FAIL frame=… row=… col=… expect=… got=…`，退出 1 |
 
-输入输出缓冲按文件实际大小申请，不设固定上限：Linux / aarch64 走 `fstat` + `mmap`，Windows 走 `GetFileSizeEx` + `VirtualAlloc`。
+输入输出缓冲按文件实际大小申请：Linux / aarch64 用 `fstat` + `mmap`，Windows 用 `GetFileSizeEx` + `VirtualAlloc`。
 
 `frames_check` 的行宽不符会打印 `FAIL frame=500 row=20 len exp=80 got=0`；文件打不开、帧头不是 `BADP`、参数不足各有独立提示。
 

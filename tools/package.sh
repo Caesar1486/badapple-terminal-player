@@ -23,11 +23,11 @@ linux_note() {
 cat <<EOF
 Bad Apple!! 终端播放器 · Linux x86_64
 
-直接运行就是 30 fps，不用按任何键：
+直接运行使用 30 fps：
   ./badapple_asm
 要 60 fps：
   ./badapple_asm --fps 60
-两档都是完整 3 分 39 秒，都有声音。
+两档均为完整 3 分 39 秒，均带音轨。
 
 包内 data/frames.bin 是 30 帧用，data/frames60.bin 是 60 帧用，assets/audio.pcm 是整首歌。
 常用参数：
@@ -48,14 +48,14 @@ Bad Apple!! 终端播放器 · 安卓 arm64（Termux）
 
   chmod +x badapple_arm64
   ./badapple_arm64
-↑/↓ 选中，回车开始；也可以直接按 1 播 30 帧、2 播 60 帧、3 退出。
+↑/↓ 选中后回车开始；也可按 1 播 30 帧、2 播 60 帧、3 退出。
 画面按 80×30 从原片逐帧采样，30/60 两档用同一份数据。
 画面用边缘星点勾轮廓、内部细纹抖动填充，窄终端自动 2×2 采样。
 启动按终端尺寸排版：宽取满列，高按 4:3 视觉比例算，屏幕够高就铺满，
 画面下方一条进度线。终端行列变化（软键盘弹起、收起、旋转）会重算重绘。
 不想看菜单：
   ./badapple_arm64 --fps 60
-两档都是完整 3 分 39 秒，都有声音。
+两档均为完整 3 分 39 秒，均带音轨。
 
 包内 data/frames.bin 是 30 帧用，data/frames60.bin 是 60 帧用，assets/audio.pcm 是整首歌。
 需要 Android 8 以上。老系统没有 AAudio 时，用同目录的 badapple_arm64_static，只有画面。
@@ -73,7 +73,7 @@ Bad Apple!! 终端播放器 · Windows 10/11 x64
 要 60 fps，先设环境变量再运行：
   set BADAPPLE_FPS=60
   badapple.exe
-两档都是完整 3 分 39 秒，都有声音。
+两档均为完整 3 分 39 秒，均带音轨。
 
 包内 data\frames.bin 是 30 帧用，data\frames60.bin 是 60 帧用，assets\audio.pcm 是整首歌。
 
