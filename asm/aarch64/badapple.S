@@ -66,6 +66,17 @@ s_splash_len = . - s_splash
 s_menu: .ascii "\x1b[2J\x1b[HBad Apple!! terminal player\n\nEnter      = play 30 fps\n2 + Enter  = 60 fps\n3 + Enter  = quit\n\n> "
 s_menu_len = . - s_menu
 
+s_title: .ascii "Bad Apple!! terminal player\n"
+s_title_len = . - s_title
+s_mark:  .ascii "> "
+s_blank: .ascii "  "
+s_o1: .ascii "1) 30 fps\n"
+s_o1_len = . - s_o1
+s_o2: .ascii "2) 60 fps\n"
+s_o2_len = . - s_o2
+s_o3: .ascii "3) quit\n"
+s_o3_len = . - s_o3
+
 .section .bss
     .align 6
 outbuf:   .skip 262144
@@ -97,6 +108,15 @@ g_audio:    .skip 4
 g_stream:   .skip 8
 g_builder:  .skip 8
 menu_key:   .skip 8
+g_ow:       .skip 4
+g_oh:       .skip 4
+g_top:      .skip 4
+winsize:    .skip 8
+g_colmap:   .skip 80
+g_src_chunk: .skip 4
+.align 6
+audiobuf:   .skip 8192
+g_rowmap:   .skip 32
 menu_sel:   .skip 4
 menu_term:  .skip 64
 menu_raw:   .skip 64
@@ -214,6 +234,10 @@ next_arg:
     b    parse_loop
 
 parse_done:
+    ldr  x9, [sp]
+    cmp  x9, #1
+    b.ne 8f
+    bl   show_menu
 8:
     adrp x3, g_file_set
     add  x3, x3, :lo12:g_file_set
@@ -300,6 +324,7 @@ parse_done:
     str  w2, [x1]
 
     bl   build_lut
+    bl   setup_viewport
 
 
     // 收敛 start/end
@@ -484,13 +509,34 @@ render_frame:
     adrp x20, outbuf
     add  x20, x20, :lo12:outbuf
     mov  w21, #-1                // 上次颜色
-    mov  w22, #0                 // y
+    mov  w22, #0                 // 输出行
 row_loop:
-    adrp x0, g_h
-    add  x0, x0, :lo12:g_h
+    adrp x0, g_oh
+    add  x0, x0, :lo12:g_oh
     ldr  w0, [x0]
     cmp  w22, w0
     b.hs row_done
+
+    // 源行 = base + 14 + rowmap[y] * 80
+    adrp x0, g_rowmap
+    add  x0, x0, :lo12:g_rowmap
+    ldrb w1, [x0, w22, uxtw]
+    mov  w2, #80
+    mul  w1, w1, w2
+    adrp x0, g_cur
+    add  x0, x0, :lo12:g_cur
+    ldr  w2, [x0]
+    adrp x0, g_fsz
+    add  x0, x0, :lo12:g_fsz
+    ldr  w3, [x0]
+    mul  w2, w2, w3
+    add  w1, w1, w2
+    adrp x0, g_base
+    add  x0, x0, :lo12:g_base
+    ldr  x0, [x0]
+    add  x0, x0, #14
+    add  x19, x0, x1
+
     adrp x0, g_plain
     add  x0, x0, :lo12:g_plain
     ldr  w0, [x0]
@@ -501,7 +547,11 @@ row_loop:
     mov  w0, #'['
     strb w0, [x20, #1]
     add  x20, x20, #2
-    add  w0, w22, #1
+    adrp x0, g_top
+    add  x0, x0, :lo12:g_top
+    ldr  w0, [x0]
+    add  w0, w0, w22
+    add  w0, w0, #1
     bl   emit_u32
     mov  w0, #';'
     strb w0, [x20]
@@ -511,14 +561,17 @@ row_loop:
     strb w0, [x20, #2]
     add  x20, x20, #3
 
-    mov  w23, #0                 // x
+    mov  w23, #0                 // 输出列
 col_loop:
-    adrp x0, g_w
-    add  x0, x0, :lo12:g_w
+    adrp x0, g_ow
+    add  x0, x0, :lo12:g_ow
     ldr  w0, [x0]
     cmp  w23, w0
     b.hs col_done
-    ldrb w24, [x19], #1
+    adrp x0, g_colmap
+    add  x0, x0, :lo12:g_colmap
+    ldrb w1, [x0, w23, uxtw]
+    ldrb w24, [x19, x1]
     cmp  w24, w21
     b.eq same_color
     mov  w21, w24
@@ -573,12 +626,15 @@ col_done:
 row_plain:
     mov  w23, #0
 col_p:
-    adrp x0, g_w
-    add  x0, x0, :lo12:g_w
+    adrp x0, g_ow
+    add  x0, x0, :lo12:g_ow
     ldr  w0, [x0]
     cmp  w23, w0
     b.hs col_p_done
-    ldrb w0, [x19], #1
+    adrp x0, g_colmap
+    add  x0, x0, :lo12:g_colmap
+    ldrb w1, [x0, w23, uxtw]
+    ldrb w0, [x19, x1]
     lsr  w0, w0, #6
     adrp x1, shade
     add  x1, x1, :lo12:shade
@@ -595,6 +651,97 @@ col_p_done:
     b    row_loop
 row_done:
     ldp  x29, x30, [sp], #16
+    ret
+
+// 终端多大就画多大：按列数等比缩放，垂直居中
+setup_viewport:
+    adrp x0, g_ow
+    add  x0, x0, :lo12:g_ow
+    mov  w1, #80
+    str  w1, [x0]
+    adrp x0, g_oh
+    add  x0, x0, :lo12:g_oh
+    mov  w1, #30
+    str  w1, [x0]
+    adrp x0, g_top
+    add  x0, x0, :lo12:g_top
+    str  wzr, [x0]
+
+    mov  x0, #0
+    mov  x1, #0x5413
+    adrp x2, winsize
+    add  x2, x2, :lo12:winsize
+    mov  x8, #SYS_ioctl
+    svc  #0
+    cbnz x0, sv_maps_default
+
+    adrp x0, winsize
+    add  x0, x0, :lo12:winsize
+    ldrh w1, [x0, #2]            // 列
+    cbz  w1, sv_done
+    sub  w1, w1, #1
+    cbz  w1, sv_done
+    cmp  w1, #80
+    b.ls 1f
+    mov  w1, #80
+1:  adrp x0, g_ow
+    add  x0, x0, :lo12:g_ow
+    str  w1, [x0]
+
+    mov  w2, #30
+    mul  w2, w1, w2
+    mov  w3, #80
+    udiv w2, w2, w3
+    cbz  w2, sv_done
+    adrp x0, winsize
+    add  x0, x0, :lo12:winsize
+    ldrh w4, [x0]                // 行
+    cbz  w4, 2f
+    cmp  w2, w4
+    b.ls 2f
+    mov  w2, w4
+2:  adrp x0, g_oh
+    add  x0, x0, :lo12:g_oh
+    str  w2, [x0]
+    sub  w5, w4, w2
+    lsr  w5, w5, #1
+    adrp x0, g_top
+    add  x0, x0, :lo12:g_top
+    str  w5, [x0]
+
+sv_maps_default:
+    adrp x0, g_ow
+    add  x0, x0, :lo12:g_ow
+    ldr  w1, [x0]
+    adrp x0, g_oh
+    add  x0, x0, :lo12:g_oh
+    ldr  w2, [x0]
+sv_maps:
+    // 列映射
+    adrp x6, g_colmap
+    add  x6, x6, :lo12:g_colmap
+    mov  w7, #0
+3:  cmp  w7, w1
+    b.hs 4f
+    mov  w8, #80
+    mul  w9, w7, w8
+    udiv w9, w9, w1
+    strb w9, [x6, w7, uxtw]
+    add  w7, w7, #1
+    b    3b
+4:  // 行映射
+    adrp x6, g_rowmap
+    add  x6, x6, :lo12:g_rowmap
+    mov  w7, #0
+5:  cmp  w7, w2
+    b.hs sv_done
+    mov  w8, #30
+    mul  w9, w7, w8
+    udiv w9, w9, w2
+    strb w9, [x6, w7, uxtw]
+    add  w7, w7, #1
+    b    5b
+sv_done:
     ret
 
 // ---------------------------------------------------------------- 色表
@@ -813,13 +960,18 @@ ai_open:
     add  x2, x2, :lo12:g_pcm_len
     str  x1, [x2]
 
-    // 每帧字节 = 24000/fps*2
+    // 源字节/帧 = 24000/fps*2；输出帧/帧 = 48000/fps
     adrp x1, g_fps
     add  x1, x1, :lo12:g_fps
     ldr  w1, [x1]
     mov  w2, #24000
     udiv w2, w2, w1
     lsl  w2, w2, #1
+    adrp x3, g_src_chunk
+    add  x3, x3, :lo12:g_src_chunk
+    str  w2, [x3]
+    mov  w2, #48000
+    udiv w2, w2, w1
     adrp x3, g_chunk
     add  x3, x3, :lo12:g_chunk
     str  w2, [x3]
@@ -828,6 +980,9 @@ ai_open:
     adrp x1, g_start
     add  x1, x1, :lo12:g_start
     ldr  w1, [x1]
+    adrp x3, g_src_chunk
+    add  x3, x3, :lo12:g_src_chunk
+    ldr  w2, [x3]
     mul  w3, w1, w2
     adrp x4, g_pcm_base
     add  x4, x4, :lo12:g_pcm_base
@@ -857,10 +1012,10 @@ ai_open:
     mov  w1, #1
     bl   AAudioStreamBuilder_setFormat
     ldr  x0, [x19]
-    mov  w1, #1
+    mov  w1, #2
     bl   AAudioStreamBuilder_setChannelCount
     ldr  x0, [x19]
-    mov  w1, #24000
+    mov  w1, #48000
     bl   AAudioStreamBuilder_setSampleRate
     ldr  x0, [x19]
     mov  w1, #10
@@ -925,37 +1080,56 @@ audio_pump:
     add  x0, x0, :lo12:g_stream
     ldr  x0, [x0]
     cbz  x0, ap_ret
-    adrp x1, g_pcm_base
-    add  x1, x1, :lo12:g_pcm_base
-    ldr  x1, [x1]
-    adrp x2, g_pcm_pos
-    add  x2, x2, :lo12:g_pcm_pos
-    ldr  x3, [x2]
-    add  x1, x1, x3
-    adrp x2, g_pcm_len
-    add  x2, x2, :lo12:g_pcm_len
-    ldr  x4, [x2]
-    sub  x4, x4, x3
-    cbz  x4, ap_ret
-    adrp x2, g_chunk
-    add  x2, x2, :lo12:g_chunk
-    ldr  w2, [x2]
-    cmp  x4, x2
+
+    // 源：24k 单声道；输出：48k 立体声，每个采样重复两次
+    adrp x9, g_pcm_base
+    add  x9, x9, :lo12:g_pcm_base
+    ldr  x9, [x9]
+    adrp x10, g_pcm_pos
+    add  x10, x10, :lo12:g_pcm_pos
+    ldr  x11, [x10]
+    add  x9, x9, x11
+    adrp x12, g_pcm_len
+    add  x12, x12, :lo12:g_pcm_len
+    ldr  x12, [x12]
+    sub  x12, x12, x11           // 剩余源字节
+    adrp x13, g_chunk
+    add  x13, x13, :lo12:g_chunk
+    ldr  w13, [x13]              // 输出帧数
+    lsr  w14, w13, #1            // 源采样数
+    lsl  w15, w14, #1
+    cmp  x12, x15
     b.hs 1f
-    and  x2, x4, #0xfffffffffffffffe
-1:  lsr  x2, x2, #1
-    cbz  x2, ap_ret
-    movz w3, #0x2d00
-    movk w3, #0x0131, lsl #16
+    lsr  w14, w12, #1
+    cbz  w14, ap_ret
+1:  adrp x10, audiobuf
+    add  x10, x10, :lo12:audiobuf
+    mov  w11, w14
+2:  ldrh w12, [x9], #2
+    strh w12, [x10], #2
+    strh w12, [x10], #2
+    strh w12, [x10], #2
+    strh w12, [x10], #2
+    subs w11, w11, #1
+    b.ne 2b
+
+    adrp x10, g_pcm_pos
+    add  x10, x10, :lo12:g_pcm_pos
+    ldr  x11, [x10]
+    lsl  w12, w14, #1
+    add  x11, x11, x12
+    str  x11, [x10]
+
+    adrp x1, audiobuf
+    add  x1, x1, :lo12:audiobuf
+    lsl  w2, w14, #1             // 输出帧数 = 源采样数*2
+    cbz  w2, ap_ret
+    adrp x0, g_stream
+    add  x0, x0, :lo12:g_stream
+    ldr  x0, [x0]
     bl   AAudioStream_write
     cmp  x0, #0
     b.le ap_fail
-    lsl  x0, x0, #1
-    adrp x2, g_pcm_pos
-    add  x2, x2, :lo12:g_pcm_pos
-    ldr  x3, [x2]
-    add  x3, x3, x0
-    str  x3, [x2]
     ret
 ap_fail:
     adrp x0, g_audio
@@ -972,40 +1146,229 @@ audio_pump:
     ret
 #endif
 
+
 show_menu:
-    mov  x0, #1
-    adrp x1, s_menu
-    add  x1, x1, :lo12:s_menu
-    mov  x2, #s_menu_len
-    mov  x8, #SYS_write
-    svc  #0
+    stp  x29, x30, [sp, #-16]!
+    # 终端切原始模式，方向键即时到达
     mov  x0, #0
+    mov  x1, #0x5401
+    adrp x2, menu_term
+    add  x2, x2, :lo12:menu_term
+    mov  x8, #SYS_ioctl
+    svc  #0
+    adrp x0, menu_term
+    add  x0, x0, :lo12:menu_term
+    adrp x1, menu_raw
+    add  x1, x1, :lo12:menu_raw
+    mov  x2, #0
+1:  ldr  x3, [x0, x2, lsl #3]
+    str  x3, [x1, x2, lsl #3]
+    add  x2, x2, #1
+    cmp  x2, #8
+    b.lo 1b
+    adrp x1, menu_raw
+    add  x1, x1, :lo12:menu_raw
+    ldr  w3, [x1, #12]
+    mov  w4, #10
+    bic  w3, w3, w4
+    str  w3, [x1, #12]
+    mov  w4, #1
+    strb w4, [x1, #23]
+    strb wzr, [x1, #22]
+    mov  x0, #0
+    mov  x1, #0x5402
+    adrp x2, menu_raw
+    add  x2, x2, :lo12:menu_raw
+    mov  x8, #SYS_ioctl
+    svc  #0
+    adrp x3, menu_sel
+    add  x3, x3, :lo12:menu_sel
+    str  wzr, [x3]
+
+.Lmenu_redraw:
+    adrp x1, s_clear
+    add  x1, x1, :lo12:s_clear
+    mov  x2, #s_clear_len
+    bl   .Lmenu_wr
+    adrp x1, s_title
+    add  x1, x1, :lo12:s_title
+    mov  x2, #s_title_len
+    bl   .Lmenu_wr
+
+    adrp x3, menu_sel
+    add  x3, x3, :lo12:menu_sel
+    ldr  w4, [x3]
+    cmp  w4, #0
+    b.ne 1f
+    adrp x1, s_mark
+    add  x1, x1, :lo12:s_mark
+    b    2f
+1:  adrp x1, s_blank
+    add  x1, x1, :lo12:s_blank
+2:  mov  x2, #2
+    bl   .Lmenu_wr
+    adrp x1, s_o1
+    add  x1, x1, :lo12:s_o1
+    mov  x2, #s_o1_len
+    bl   .Lmenu_wr
+
+    adrp x3, menu_sel
+    add  x3, x3, :lo12:menu_sel
+    ldr  w4, [x3]
+    cmp  w4, #1
+    b.ne 3f
+    adrp x1, s_mark
+    add  x1, x1, :lo12:s_mark
+    b    4f
+3:  adrp x1, s_blank
+    add  x1, x1, :lo12:s_blank
+4:  mov  x2, #2
+    bl   .Lmenu_wr
+    adrp x1, s_o2
+    add  x1, x1, :lo12:s_o2
+    mov  x2, #s_o2_len
+    bl   .Lmenu_wr
+
+    adrp x3, menu_sel
+    add  x3, x3, :lo12:menu_sel
+    ldr  w4, [x3]
+    cmp  w4, #2
+    b.ne 5f
+    adrp x1, s_mark
+    add  x1, x1, :lo12:s_mark
+    b    6f
+5:  adrp x1, s_blank
+    add  x1, x1, :lo12:s_blank
+6:  mov  x2, #2
+    bl   .Lmenu_wr
+    adrp x1, s_o3
+    add  x1, x1, :lo12:s_o3
+    mov  x2, #s_o3_len
+    bl   .Lmenu_wr
+
+.Lmenu_read:
     adrp x1, menu_key
     add  x1, x1, :lo12:menu_key
-    mov  x2, #16
-    mov  x8, #63
-    svc  #0
+    bl   .Lmenu_getc
     cmp  x0, #1
-    b.lt 1f
+    b.ne .Lmenu_quit
     adrp x1, menu_key
     add  x1, x1, :lo12:menu_key
     ldrb w3, [x1]
+    cmp  w3, #27
+    b.eq .Lmenu_esc
+    cmp  w3, #13
+    b.eq .Lmenu_enter
+    cmp  w3, #10
+    b.eq .Lmenu_enter
+    cmp  w3, #'1'
+    b.eq .Lmenu_30
     cmp  w3, #'2'
-    b.eq 2f
+    b.eq .Lmenu_60
     cmp  w3, #'3'
-    b.eq 9f
+    b.eq .Lmenu_quit
     cmp  w3, #'q'
-    b.eq 9f
-1:  adrp x4, g_fps
-    add  x4, x4, :lo12:g_fps
-    mov  w5, #30
-    str  w5, [x4]
-    ret
-2:  adrp x4, g_fps
-    add  x4, x4, :lo12:g_fps
-    mov  w5, #60
-    str  w5, [x4]
-    ret
-9:  mov  x0, #0
+    b.eq .Lmenu_quit
+    b    .Lmenu_read
+
+.Lmenu_esc:
+    adrp x1, menu_key+1
+    add  x1, x1, :lo12:menu_key+1
+    bl   .Lmenu_getc
+    cmp  x0, #1
+    b.ne .Lmenu_quit
+    adrp x1, menu_key
+    add  x1, x1, :lo12:menu_key
+    ldrb w3, [x1, #1]
+    cmp  w3, #'['
+    b.ne .Lmenu_read
+    adrp x1, menu_key+2
+    add  x1, x1, :lo12:menu_key+2
+    bl   .Lmenu_getc
+    cmp  x0, #1
+    b.ne .Lmenu_quit
+    adrp x1, menu_key
+    add  x1, x1, :lo12:menu_key
+    ldrb w3, [x1, #2]
+    cmp  w3, #'A'
+    b.eq .Lmenu_up
+    cmp  w3, #'B'
+    b.eq .Lmenu_down
+    b    .Lmenu_read
+
+.Lmenu_up:
+    adrp x3, menu_sel
+    add  x3, x3, :lo12:menu_sel
+    ldr  w4, [x3]
+    subs w4, w4, #1
+    b.pl 1f
+    mov  w4, #2
+1:  str  w4, [x3]
+    b    .Lmenu_redraw
+
+.Lmenu_down:
+    adrp x3, menu_sel
+    add  x3, x3, :lo12:menu_sel
+    ldr  w4, [x3]
+    add  w4, w4, #1
+    cmp  w4, #3
+    b.lo 1f
+    mov  w4, #0
+1:  str  w4, [x3]
+    b    .Lmenu_redraw
+
+.Lmenu_enter:
+    adrp x3, menu_sel
+    add  x3, x3, :lo12:menu_sel
+    ldr  w4, [x3]
+    cbz  w4, .Lmenu_30
+    cmp  w4, #1
+    b.eq .Lmenu_60
+    b    .Lmenu_quit
+
+.Lmenu_30:
+    adrp x3, g_fps
+    add  x3, x3, :lo12:g_fps
+    mov  w4, #30
+    str  w4, [x3]
+    b    .Lmenu_restore_ret
+.Lmenu_60:
+    adrp x3, g_fps
+    add  x3, x3, :lo12:g_fps
+    mov  w4, #60
+    str  w4, [x3]
+    b    .Lmenu_restore_ret
+
+.Lmenu_quit:
+    bl   .Lmenu_restore
+    mov  x0, #0
     mov  x8, #SYS_exit
     svc  #0
+
+.Lmenu_restore_ret:
+    bl   .Lmenu_restore
+    ldp  x29, x30, [sp], #16
+    ret
+
+.Lmenu_restore:
+    mov  x0, #0
+    mov  x1, #0x5402
+    adrp x2, menu_term
+    add  x2, x2, :lo12:menu_term
+    mov  x8, #SYS_ioctl
+    svc  #0
+    ret
+
+.Lmenu_wr:
+    mov  x0, #1
+    mov  x8, #SYS_write
+    svc  #0
+    ret
+
+.Lmenu_getc:
+    mov  x0, #0
+    mov  x2, #1
+    mov  x8, #63
+    svc  #0
+    ret
+

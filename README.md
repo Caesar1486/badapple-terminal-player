@@ -13,25 +13,25 @@
 **Linux x86_64**
 
 ```bash
-curl -LO https://github.com/Caesar1486/badapple-terminal-player/releases/download/v11/badapple-linux-x86_64.tar.gz
+curl -LO https://github.com/Caesar1486/badapple-terminal-player/releases/download/v12/badapple-linux-x86_64.tar.gz
 tar xzf badapple-linux-x86_64.tar.gz && ./badapple_asm
 ```
 
 **安卓 arm64（Termux）**
 
 ```bash
-curl -LO https://github.com/Caesar1486/badapple-terminal-player/releases/download/v11/badapple-android-arm64.tar.gz
+curl -LO https://github.com/Caesar1486/badapple-terminal-player/releases/download/v12/badapple-android-arm64.tar.gz
 tar xzf badapple-android-arm64.tar.gz && chmod +x badapple_arm64 && ./badapple_arm64
 ```
 
 **Windows 10/11 x64**
 
 ```powershell
-curl.exe -LO https://github.com/Caesar1486/badapple-terminal-player/releases/download/v11/badapple-windows-x64.zip
+curl.exe -LO https://github.com/Caesar1486/badapple-terminal-player/releases/download/v12/badapple-windows-x64.zip
 tar -xf badapple-windows-x64.zip && .\badapple.exe
 ```
 
-启动即播，默认 30 fps；要 60 fps 加一个参数：
+安卓无参数启动先出菜单：↑/↓ 选中，回车开始，也可以按 1 / 2 / 3。Linux 和 Windows 直接进播放。想跳过菜单：
 
 ```bash
 ./badapple_asm --fps 60

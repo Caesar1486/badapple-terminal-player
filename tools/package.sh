@@ -48,7 +48,8 @@ Bad Apple!! 终端播放器 · 安卓 arm64（Termux）
 
   chmod +x badapple_arm64
   ./badapple_arm64
-直接就是 30 fps，不用按任何键。要 60 fps：
+↑/↓ 选中，回车开始；也可以直接按 1 播 30 帧、2 播 60 帧、3 退出。
+不想看菜单：
   ./badapple_arm64 --fps 60
 两档都是完整 3 分 39 秒，都有声音。
 
