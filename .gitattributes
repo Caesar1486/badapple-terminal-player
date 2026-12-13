@@ -13,3 +13,6 @@ CMakeLists.txt text eol=lf
 *.wav   binary
 *.apk   binary
 *.png   binary
+
+# 素材工具不参与语言占比统计，项目本体是汇编
+tools/*.py linguist-detectable=false
