@@ -150,6 +150,7 @@ def outro_card(path, secs=6.0):
     f1 = ImageFont.truetype(CJKB, 96)
     f2 = ImageFont.truetype(CJKB, 46)
     f3 = ImageFont.truetype(MONO, 24)
+    f4 = ImageFont.truetype(CJKB, 40)
 
     def fn(i):
         img = Image.new("RGB", (W, H), (0, 0, 0))
@@ -157,9 +158,10 @@ def outro_card(path, secs=6.0):
         a = min(1.0, i / 14.0)
         def mix(c):
             return tuple(int(v * a) for v in c)
-        dr.text((W / 2, H / 2 - 60), "感谢观看", font=f1, fill=mix(WARM), anchor="mm")
-        dr.text((W / 2, H / 2 + 60), "忧渊", font=f2, fill=mix(AMBER), anchor="mm")
-        dr.text((W / 2, H / 2 + 150), "github.com/Caesar1486/badapple-terminal-player",
+        dr.text((W / 2, H / 2 - 110), "感谢观看", font=f1, fill=mix(WARM), anchor="mm")
+        dr.text((W / 2, H / 2 + 10), "一键三连", font=f2, fill=mix(AMBER), anchor="mm")
+        dr.text((W / 2, H / 2 + 92), "忧渊", font=f4, fill=mix(AMBER), anchor="mm")
+        dr.text((W / 2, H / 2 + 168), "github.com/Caesar1486/badapple-terminal-player",
                 font=f3, fill=mix(DIM), anchor="mm")
         return img
     write(path, fn, int(secs * 30))
