@@ -10,35 +10,36 @@ ok()  { echo "PASS  $1"; pass=$((pass+1)); }
 bad() { echo "FAIL  $1"; fail=$((fail+1)); }
 skp() { echo "SKIP  $1"; skip=$((skip+1)); }
 
-echo "== 音轨 =="
+echo "== 素材 =="
 if command -v ffmpeg >/dev/null; then
-  for fps in 30 60; do
-    bash tools/make_pcm.sh "$fps" >/dev/null 2>&1 \
-      && ok "assets/audio_${fps}.pcm" || bad "audio_${fps}.pcm 生成"
-  done
+  bash tools/make_pcm.sh 30 >/dev/null 2>&1 && cp assets/audio_30.pcm assets/audio.pcm \
+    && ok "assets/audio.pcm" || bad "音轨生成"
 else
-  skp "没有 ffmpeg"
+  [ -f assets/audio.pcm ] && ok "assets/audio.pcm（沿用已有）" || skp "没有 ffmpeg 也没有音轨"
 fi
+python3 tools/make_frames60.py >/dev/null 2>&1 \
+  && ok "data/frames60.bin" || bad "frames60 生成"
 
 echo "== Linux x86_64 =="
 if bash tools/build_asm.sh linux >/dev/null 2>&1; then
   ok "构建 build/badapple_asm"
   for fps in 30 60; do
-    python3 tools/verify_frames.py --bin build/badapple_asm --fps "$fps" \
+    ff=data/frames.bin; [ "$fps" = 60 ] && ff=data/frames60.bin
+    python3 tools/verify_frames.py --bin build/badapple_asm --frames "$ff" --fps "$fps" \
       --start 500 --count 61 >/dev/null && ok "画面 ${fps}fps 61 帧" || bad "画面 ${fps}fps"
-    if [ -f "assets/audio_${fps}.pcm" ]; then
+    if [ -f "assets/audio.pcm" ]; then
       tmp=$(mktemp -d)
       cat > "$tmp/asound.conf" <<EOF
 pcm.null { type null }
 pcm.!default { type file slave.pcm "null" file "$tmp/out.raw" format "raw" }
 EOF
       ALSA_CONFIG_PATH="$tmp/asound.conf" ./build/badapple_asm --fps "$fps" \
-        --pcm "assets/audio_${fps}.pcm" --device default --start 100 --limit 10 >/dev/null 2>&1
+        --pcm "assets/audio.pcm" --device default --start 100 --limit 10 >/dev/null 2>&1
       python3 - "$tmp" "$fps" <<'PY' && ok "音频 ${fps}fps 字节" || bad "音频 ${fps}fps 字节"
 import sys, os
 t, fps = sys.argv[1], int(sys.argv[2])
 a = open(os.path.join(t, "out.raw"), "rb").read()
-b = open(f"assets/audio_{fps}.pcm", "rb").read()
+b = open("assets/audio.pcm", "rb").read()
 off = 100 * (44100 // fps) * 4
 sys.exit(0 if a and a == b[off:off+len(a)] else 1)
 PY
@@ -63,8 +64,9 @@ if [ -n "${ANDROID_NDK:-}" ]; then
     qemu=${QEMU_AARCH64:-$(command -v qemu-aarch64-static || true)}
     if [ -n "$qemu" ]; then
       for fps in 30 60; do
+        ff=data/frames.bin; [ "$fps" = 60 ] && ff=data/frames60.bin
         python3 tools/verify_frames.py --bin build/badapple_arm64_static --runner "$qemu" \
-          --fps "$fps" --start 500 --count 61 >/dev/null \
+          --frames "$ff" --fps "$fps" --start 500 --count 61 >/dev/null \
           && ok "画面 ${fps}fps（qemu 静态版）" || bad "安卓 ${fps}fps 画面"
       done
     else
@@ -87,8 +89,8 @@ if command -v x86_64-w64-mingw32-ld >/dev/null; then
       mkdir -p build; wt=$(mktemp -d "$PWD/build/tmp.XXXXXX")
       mkdir -p "$wt/data" "$wt/assets"
       cp build/badapple.exe "$wt/"
-      cp data/frames.bin "$wt/data/"
-      cp assets/audio_30.pcm "$wt/assets/"
+      cp data/frames.bin data/frames60.bin "$wt/data/"
+      cp assets/audio.pcm "$wt/assets/"
       cat > "$wt/asound.conf" <<EOF
 pcm.null { type null }
 pcm.!default { type file slave.pcm "null" file "$wt/out.raw" format "raw" }
@@ -111,7 +113,7 @@ if got and got[-1] == "": got.pop()
 if got != ref:
     sys.exit(1)
 a = open(os.path.join(t, "out.raw"), "rb").read()
-b = open("assets/audio_30.pcm", "rb").read()
+b = open("assets/audio.pcm", "rb").read()
 off = 500 * (44100 // 30) * 4
 sys.exit(0 if a and a == b[off:off+len(a)] else 1)
 PY

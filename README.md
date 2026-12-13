@@ -6,46 +6,40 @@
 ![License](https://img.shields.io/badge/license-MIT-blue.svg)
 ![Language](https://img.shields.io/badge/asm-x86__64%20%7C%20aarch64-lightgrey.svg)
 
-## 直接跑
+## 跑起来
 
-六个包，三平台 × 30/60 帧，每个都自带帧数据和两档音轨，解压就能放，菜单里选哪档都有声。
-不带参数启动会先出菜单：`1` 播 30 帧，`2` 播 60 帧，`3` 退出。
+三个平台各一个包，四十来兆，帧数据、两档音轨都在里面。
 
 **Linux x86_64**
 
 ```bash
-# 30 帧
-curl -LO https://github.com/Caesar1486/badapple-terminal-player/releases/download/v7/badapple-linux-x86_64-30fps.tar.gz
-tar xzf badapple-linux-x86_64-30fps.tar.gz && ./badapple_asm            # 出菜单，按 1
-
-# 60 帧
-curl -LO https://github.com/Caesar1486/badapple-terminal-player/releases/download/v7/badapple-linux-x86_64-60fps.tar.gz
-tar xzf badapple-linux-x86_64-60fps.tar.gz && ./badapple_asm            # 出菜单，按 2
+curl -LO https://github.com/Caesar1486/badapple-terminal-player/releases/download/v8/badapple-linux-x86_64.tar.gz
+tar xzf badapple-linux-x86_64.tar.gz && ./badapple_asm
 ```
 
-**安卓（Termux，arm64）**
+**安卓 arm64（Termux）**
 
 ```bash
-# 30 帧
-curl -LO https://github.com/Caesar1486/badapple-terminal-player/releases/download/v7/badapple-android-arm64-30fps.tar.gz
-tar xzf badapple-android-arm64-30fps.tar.gz && chmod +x badapple_arm64 && ./badapple_arm64         # 出菜单，按 1
-
-# 60 帧
-curl -LO https://github.com/Caesar1486/badapple-terminal-player/releases/download/v7/badapple-android-arm64-60fps.tar.gz
-tar xzf badapple-android-arm64-60fps.tar.gz && chmod +x badapple_arm64 && ./badapple_arm64         # 出菜单，按 2
+curl -LO https://github.com/Caesar1486/badapple-terminal-player/releases/download/v8/badapple-android-arm64.tar.gz
+tar xzf badapple-android-arm64.tar.gz && chmod +x badapple_arm64 && ./badapple_arm64
 ```
 
 **Windows 10/11 x64**
 
 ```powershell
-# 30 帧
-curl.exe -LO https://github.com/Caesar1486/badapple-terminal-player/releases/download/v7/badapple-windows-x64-30fps.zip
-tar -xf badapple-windows-x64-30fps.zip && .\badapple.exe            # 出菜单，按 1
-
-# 60 帧
-curl.exe -LO https://github.com/Caesar1486/badapple-terminal-player/releases/download/v7/badapple-windows-x64-60fps.zip
-tar -xf badapple-windows-x64-60fps.zip && .\badapple.exe            # 出菜单，按 2
+curl.exe -LO https://github.com/Caesar1486/badapple-terminal-player/releases/download/v8/badapple-windows-x64.zip
+tar -xf badapple-windows-x64.zip && .\badapple.exe
 ```
+
+启动先出菜单：
+
+```
+1) 30 fps
+2) 60 fps
+3) quit
+```
+
+1 和 2 都是完整 3 分 39 秒，都有声音。带参数可以跳过菜单，直接进播放。
 
 ## 环境要求
 
@@ -61,18 +55,18 @@ tar -xf badapple-windows-x64-60fps.zip && .\badapple.exe            # 出菜单�
 
 ## 声音怎么走
 
-音轨提前用 ffmpeg 转成裸 PCM（s16le / 立体声 / 44100），播放器按帧切块送给系统：
+音轨提前用 ffmpeg 转成裸 PCM（s16le / 立体声 / 44100），整首 219 秒，两档共用：
 
 - Linux：`snd_pcm_writei`，30fps 每帧 1470 个采样，60fps 每帧 735 个
 - Windows：`waveOutWrite`，整条音轨一次交给声卡
 - 安卓：`AAudioStream_write`，每帧一块
 
-帧率换了音轨也跟着换：30fps 配 `assets/audio_30.pcm`，60fps 配 `assets/audio_60.pcm`。
+60fps 不是把画面放快：`data/frames60.bin` 把每帧复制一遍，帧数翻倍、时长不变，所以声音不用变速。
 
 ## 命令行
 
 ```bash
-./badapple_asm --fps 60                   # 帧率
+./badapple_asm --fps 60                   # 帧率，跳过菜单
 ./badapple_asm --start 3000 --limit 300   # 从第 3000 帧放 300 帧
 ./badapple_asm --plain                    # 只出字符，不出颜色
 ./badapple_asm --no-audio                 # 静音
@@ -89,7 +83,7 @@ bash tools/build_asm.sh linux            # as + ld + libasound
 bash tools/build_asm.sh windows          # binutils-mingw-w64，MINGW_LIB 指向它的 lib
 ANDROID_NDK=/path/to/ndk bash tools/build_asm.sh android         # 动态链接 libaaudio，有声
 ANDROID_NDK=/path/to/ndk bash tools/build_asm.sh android-static  # 静态，无声，自检用
-bash tools/package.sh                    # 打六个发行包
+bash tools/package.sh                    # 打三个发行包
 ```
 
 ## 自检
@@ -98,22 +92,20 @@ bash tools/package.sh                    # 打六个发行包
 bash tools/selftest.sh
 ```
 
-Linux 和安卓各跑 30/60 两档 61 帧，跟 `data/frames.bin` 逐字符对照；
-Linux 再验两档音频字节；Windows 查导入表。设了 `WINE64` 的话，Windows 版会在 wine 里
-真跑一遍并核对音频字节。
+Linux 和安卓各跑 30/60 两档 61 帧，跟帧文件逐字符对照；Linux 再验两档音频字节；
+Windows 查导入表。设了 `WINE64` 的话，Windows 版会在 wine 里真跑一遍并核对音频字节。
 
 ## 实测记录
 
 | 项目 | 结果 |
 | --- | --- |
-| Linux 30fps 61 帧 | 2.053s，1830 行，0 差异 |
-| Linux 60fps 61 帧 | 1.022s，1830 行，0 差异 |
-| Linux 30fps 音频 | 182,280 字节，与 audio_30.pcm 逐字节相同 |
-| Linux 60fps 音频 | 179,340 字节，与 audio_60.pcm 逐字节相同 |
+| Linux 30fps 61 帧 | 2.033s，1830 行，0 差异 |
+| Linux 60fps 61 帧 | 1.016s，1830 行，0 差异 |
 | 安卓 30fps（qemu，静态版） | 1830 行，0 差异 |
-| 安卓 60fps（qemu，静态版） | 1830 行，0 差异，1.028s |
-| Windows 30fps（wine） | 1830 行，0 差异；waveOut 输出与 audio_30.pcm 前 239,904 字节相同 |
-| Windows 60fps（wine） | waveOut 输出与 audio_60.pcm 前 119,952 字节相同 |
+| 安卓 60fps（qemu，静态版） | 1830 行，0 差异 |
+| Windows 30fps（wine） | 1830 行，0 差异；waveOut 输出与音轨逐字节相同 |
+| Windows 60fps（wine） | 同上，按 60fps 的采样块核对 |
+| 自检脚本 | PASS 15 / FAIL 0 / SKIP 0 |
 
 安卓的 AAudio 只验证到编译和动态链接（`NEEDED libaaudio.so`），出声要在真机上听。
 
@@ -121,7 +113,8 @@ Linux 再验两档音频字节；Windows 查导入表。设了 `WINE64` 的话�
 
 `data/frames.bin` 是 `BADP` v2：4 字节魔数、u16 版本、u16 宽、u16 高、u32 帧数，
 之后每帧 2400 字节亮度索引。颜色不存，播放时用 7 个锚点整数插值出 256 级暖色表，
-字符按亮度分 `# * . 空` 四档。
+字符按亮度分 `# * . 空` 四档。`data/frames60.bin` 是每帧复制一份的 60fps 版本，由
+`tools/make_frames60.py` 生成。
 
 ## 成片
 

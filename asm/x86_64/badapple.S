@@ -33,8 +33,8 @@
 # ---------------------------------------------------------------- 只读
 .section .rodata
 def_path: .asciz "data/frames.bin"
-def_pcm:  .asciz "assets/audio_30.pcm"
-def_pcm60:.asciz "assets/audio_60.pcm"
+def_pcm:  .asciz "assets/audio.pcm"
+def_frames60: .asciz "data/frames60.bin"
 def_dev:  .asciz "default"
 
 s_usage:
@@ -92,6 +92,7 @@ menu_key: .skip 8
 g_path:  .skip 8
 g_pcm:   .skip 8
 g_pcm_set:.skip 4
+g_file_set:.skip 4
 g_dev:   .skip 8
 g_fps:   .skip 4
 g_start: .skip 4
@@ -188,6 +189,7 @@ _start:
     jae  .Lusage
     mov  rax, qword ptr [r15 + rcx*8]
     mov  qword ptr [rip + g_path], rax
+    mov  dword ptr [rip + g_file_set], 1
     jmp  .Lnext
 .Lopt_pcm:
     inc  rcx
@@ -242,6 +244,13 @@ _start:
     jne  .Lno_menu
     call show_menu
 .Lno_menu:
+    cmp  dword ptr [rip + g_file_set], 0
+    jne  .Lfile_ready
+    cmp  dword ptr [rip + g_fps], 60
+    jb   .Lfile_ready
+    lea  rax, [rip + def_frames60]
+    mov  qword ptr [rip + g_path], rax
+.Lfile_ready:
 
     # 打开并映射帧数据
     mov  eax, SYS_open
@@ -316,14 +325,6 @@ _start:
 .Lrg_ok:
     mov  dword ptr [rip + g_end], ecx
 
-    # 没指定音轨时按帧率选 30/60 那份
-    cmp  dword ptr [rip + g_pcm_set], 0
-    jne  .Lpcm_ready
-    cmp  dword ptr [rip + g_fps], 60
-    jb   .Lpcm_ready
-    lea  rax, [rip + def_pcm60]
-    mov  qword ptr [rip + g_pcm], rax
-.Lpcm_ready:
     call audio_init
 
     # 帧间隔

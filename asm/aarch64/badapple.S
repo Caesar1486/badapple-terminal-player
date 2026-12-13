@@ -55,8 +55,8 @@ o_start: .asciz "--start"
 o_limit: .asciz "--limit"
 o_plain: .asciz "--plain"
 o_help:  .asciz "--help"
-def_pcm30: .asciz "assets/audio_30.pcm"
-def_pcm60: .asciz "assets/audio_60.pcm"
+def_pcm:   .asciz "assets/audio.pcm"
+def_frames60: .asciz "data/frames60.bin"
 
     .section .rodata
 s_menu: .ascii "Bad Apple!! terminal player\n  1) 30 fps\n  2) 60 fps\n  3) quit\n> "
@@ -72,6 +72,7 @@ ts:       .skip 16
 req:      .skip 16
 g_path:   .skip 8
 g_fps:    .skip 4
+g_file_set: .skip 4
 g_start:  .skip 4
 g_limit:  .skip 4
 g_end:    .skip 4
@@ -161,6 +162,10 @@ opt_file:
     adrp x1, g_path
     add  x1, x1, :lo12:g_path
     str  x0, [x1]
+    mov  w2, #1
+    adrp x3, g_file_set
+    add  x3, x3, :lo12:g_file_set
+    str  w2, [x3]
     b    next_arg
 opt_fps:
     add  x21, x21, #1
@@ -207,6 +212,21 @@ parse_done:
     b.ne 8f
     bl   show_menu
 8:
+    adrp x3, g_file_set
+    add  x3, x3, :lo12:g_file_set
+    ldr  w3, [x3]
+    cbnz w3, 9f
+    adrp x3, g_fps
+    add  x3, x3, :lo12:g_fps
+    ldr  w3, [x3]
+    cmp  w3, #60
+    b.lo 9f
+    adrp x3, def_frames60
+    add  x3, x3, :lo12:def_frames60
+    adrp x0, g_path
+    add  x0, x0, :lo12:g_path
+    str  x3, [x0]
+9:
     adrp x0, g_path
     add  x0, x0, :lo12:g_path
     ldr  x1, [x0]
@@ -748,16 +768,8 @@ audio_init:
     ldr  w0, [x0]
     cbz  w0, ai_ret
 
-    adrp x0, def_pcm30
-    add  x0, x0, :lo12:def_pcm30
-    cmp  w0, w0
-    adrp x1, g_fps
-    add  x1, x1, :lo12:g_fps
-    ldr  w1, [x1]
-    cmp  w1, #60
-    b.lo ai_open
-    adrp x0, def_pcm60
-    add  x0, x0, :lo12:def_pcm60
+    adrp x0, def_pcm
+    add  x0, x0, :lo12:def_pcm
 ai_open:
     mov  x1, x0
     mov  x0, #AT_FDCWD

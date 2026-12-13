@@ -37,3 +37,4 @@ asm/**/badapple_dump_*
 
 # 成片视频
 *.mp4
+data/frames60.bin

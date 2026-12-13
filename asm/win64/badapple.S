@@ -24,8 +24,8 @@ env_start: .asciz "BADAPPLE_START"
 env_limit: .asciz "BADAPPLE_LIMIT"
 env_plain: .asciz "BADAPPLE_PLAIN"
 env_pcm:   .asciz "BADAPPLE_PCM"
-def_pcm30: .asciz "assets\\audio_30.pcm"
-def_pcm60: .asciz "assets\\audio_60.pcm"
+def_pcm:   .asciz "assets\\audio.pcm"
+def_frames60: .asciz "data\\frames60.bin"
 
 shade: .byte '#','*','.',' '
 esc_col: .byte 27,'[','3','8',';','2',';',0
@@ -84,6 +84,7 @@ hin: .skip 8
 menu_key: .skip 8
 menu_n: .skip 4
 env_fps_set: .skip 4
+file_set: .skip 4
 
 .section .text
 _start:
@@ -122,6 +123,7 @@ _start:
     jz   2f
     lea  rax, [rip + pathbuf + 8]
     mov  qword ptr [rip + pathbuf], rax
+    mov  dword ptr [rip + file_set], 1
 2:  lea  rcx, [rip + env_fps]
     lea  rdx, [rip + numstr]
     mov  r8d, 60
@@ -168,6 +170,13 @@ _start:
     mov  qword ptr [rip + hin], rax
     call show_menu
 7:
+    cmp  dword ptr [rip + file_set], 0
+    jne  8f
+    cmp  dword ptr [rip + g_fps], 60
+    jb   8f
+    lea  rax, [rip + def_frames60]
+    mov  qword ptr [rip + pathbuf], rax
+8:
 
     # 打开文件
     mov  rcx, qword ptr [rip + pathbuf]
@@ -557,10 +566,7 @@ audio_init:
     lea  rax, [rip + pathbuf + 260]
     jmp  .La_open
 .La_def:
-    lea  rax, [rip + def_pcm30]
-    cmp  dword ptr [rip + g_fps], 60
-    jb   .La_open
-    lea  rax, [rip + def_pcm60]
+    lea  rax, [rip + def_pcm]
 .La_open:
     mov  rcx, rax
     mov  edx, 0x80000000

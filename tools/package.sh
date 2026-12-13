@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 打发行包：三平台 × 30/60 帧，每包自带帧数据和对应音轨。
+# 打发行包：三个平台各一个，包内 30/60 两档都能放。
 # 用法: bash tools/package.sh   → 产物在 build/dist/
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -10,65 +10,67 @@ need build/badapple_asm
 need build/badapple_arm64
 need build/badapple.exe
 need data/frames.bin
-need assets/audio_30.pcm
-need assets/audio_60.pcm
+need assets/audio.pcm
+python3 tools/make_frames60.py >/dev/null
 
 work=build/dist_tmp
-rm -rf "$work"
+rm -rf "$work"; rm -f build/dist/*
 trap 'rm -rf "$work"' EXIT
 
 linux_note() {
 cat <<EOF
-Bad Apple!! 终端播放器 · Linux x86_64 · $1fps
+Bad Apple!! 终端播放器 · Linux x86_64
 
 直接运行，先出菜单：
   ./badapple_asm
-要跳过菜单直接播 $1fps：
-  ./badapple_asm --fps $1
+1 播 30 帧，2 播 60 帧，3 退出。两档都是完整 3 分 39 秒，都有声音。
 
-默认读 data/frames.bin 和 assets 里的音轨；30fps 用 audio_30.pcm，60fps 用 audio_60.pcm，两档音轨都在包里。
+包内 data/frames.bin 是 30 帧用，data/frames60.bin 是 60 帧用，assets/audio.pcm 是整首歌。
 没有声卡会自动静音，画面照常。
 
 常用参数：
+  --fps 60            跳过菜单直接播 60 帧
   --start 3000        从第 3000 帧开始
   --limit 300         只放 300 帧
   --plain             只出字符，不出颜色
   --no-audio          静音
   --device null       换 ALSA 设备
 
-环境：64 位 Linux、glibc、libasound2；终端至少 80 列，UTF-8。
+环境：64 位 Linux、glibc 2.17+、libasound2；终端至少 80 列，UTF-8。
 EOF
 }
 
 android_note() {
 cat <<EOF
-Bad Apple!! 终端播放器 · 安卓 arm64（Termux）· $1fps
+Bad Apple!! 终端播放器 · 安卓 arm64（Termux）
 
   chmod +x badapple_arm64
   ./badapple_arm64
-先出菜单，1 播 30 帧，2 播 60 帧，3 退出。
-要跳过菜单直接播 $1fps：./badapple_arm64 --fps $1
+1 播 30 帧，2 播 60 帧，3 退出。两档都是完整 3 分 39 秒，都有声音。
 
-默认读 data/frames.bin 和 assets 里的音轨，两档音轨都在包里。需要 Android 8 以上（走 AAudio 出声），
-不需要 root，不需要装任何依赖。
+包内 data/frames.bin 是 30 帧用，data/frames60.bin 是 60 帧用，assets/audio.pcm 是整首歌。
+需要 Android 8 以上（走 AAudio 出声），不需要 root，不需要装任何依赖。
 
 要是报 cannot execute 或者 linker 错误（老系统没有 AAudio），改用同目录的
-badapple_arm64_static，那一份是静态链接、没有声音的兜底版。
+badapple_arm64_static，静态链接，只有画面没有声音。
 
-常用参数同上（--start / --limit / --plain / --no-audio）。
+常用参数同上（--fps / --start / --limit / --plain / --no-audio）。
 终端宽度至少 80 列，Termux 里双指缩小字体就行。
 EOF
 }
 
 windows_note() {
 cat <<EOF
-Bad Apple!! 终端播放器 · Windows 10/11 x64 · $1fps
+Bad Apple!! 终端播放器 · Windows 10/11 x64
 
 双击或在 cmd / PowerShell 里运行，先出菜单：
   badapple.exe
+1 播 30 帧，2 播 60 帧，3 退出。两档都是完整 3 分 39 秒，都有声音。
 
-这个包默认 $1fps；换帧率就设环境变量：
-  set BADAPPLE_FPS=$1
+包内 data\frames.bin 是 30 帧用，data\frames60.bin 是 60 帧用，assets\audio.pcm 是整首歌。
+
+跳过菜单就用环境变量：
+  set BADAPPLE_FPS=60
   badapple.exe
 
 其它环境变量：
@@ -78,25 +80,23 @@ Bad Apple!! 终端播放器 · Windows 10/11 x64 · $1fps
   BADAPPLE_FILE    换帧文件路径
   BADAPPLE_PCM     换音轨路径
 
-环境：Windows 10/11 x64，控制台窗口至少 80 列。
+环境：Windows 10 1809+ / 11 x64，控制台窗口至少 80 列。
 EOF
 }
 
-for fps in 30 60; do
-  d="$work/linux-$fps"; mkdir -p "$d/data" "$d/assets"
-  cp build/badapple_asm "$d/"; cp data/frames.bin "$d/data/"; cp assets/audio_30.pcm assets/audio_60.pcm "$d/assets/"
-  linux_note "$fps" > "$d/说明.txt"
-  tar czf "build/dist/badapple-linux-x86_64-${fps}fps.tar.gz" -C "$d" .
+d="$work/linux"; mkdir -p "$d/data" "$d/assets"
+cp build/badapple_asm "$d/"; cp data/frames.bin data/frames60.bin "$d/data/"; cp assets/audio.pcm "$d/assets/"
+linux_note > "$d/说明.txt"
+tar czf "build/dist/badapple-linux-x86_64.tar.gz" -C "$d" .
 
-  d="$work/android-$fps"; mkdir -p "$d/data" "$d/assets"
-  cp build/badapple_arm64 "$d/"; cp build/badapple_arm64_static "$d/"; cp data/frames.bin "$d/data/"; cp assets/audio_30.pcm assets/audio_60.pcm "$d/assets/"
-  android_note "$fps" > "$d/说明.txt"
-  tar czf "build/dist/badapple-android-arm64-${fps}fps.tar.gz" -C "$d" .
+d="$work/android"; mkdir -p "$d/data" "$d/assets"
+cp build/badapple_arm64 build/badapple_arm64_static "$d/"; cp data/frames.bin data/frames60.bin "$d/data/"; cp assets/audio.pcm "$d/assets/"
+android_note > "$d/说明.txt"
+tar czf "build/dist/badapple-android-arm64.tar.gz" -C "$d" .
 
-  d="$work/windows-$fps"; mkdir -p "$d/data" "$d/assets"
-  cp build/badapple.exe "$d/"; cp data/frames.bin "$d/data/"; cp assets/audio_30.pcm assets/audio_60.pcm "$d/assets/"
-  windows_note "$fps" > "$d/说明.txt"
-  (cd "$d" && zip -q -r "$OLDPWD/build/dist/badapple-windows-x64-${fps}fps.zip" .)
-done
+d="$work/windows"; mkdir -p "$d/data" "$d/assets"
+cp build/badapple.exe "$d/"; cp data/frames.bin data/frames60.bin "$d/data/"; cp assets/audio.pcm "$d/assets/"
+windows_note > "$d/说明.txt"
+( cd "$d" && zip -q -r "$OLDPWD/build/dist/badapple-windows-x64.zip" . )
 
 ls -lh build/dist
