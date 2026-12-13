@@ -23,7 +23,8 @@ Bad Apple!! 终端播放器 · Linux x86_64
 
 直接运行，先出菜单：
   ./badapple_asm
-1 播 30 帧，2 播 60 帧，3 退出。两档都是完整 3 分 39 秒，都有声音。
+↑/↓ 选，回车确认；也可以直接按 1 播 30 帧、2 播 60 帧、3 退出。
+两档都是完整 3 分 39 秒，都有声音。
 
 包内 data/frames.bin 是 30 帧用，data/frames60.bin 是 60 帧用，assets/audio.pcm 是整首歌。
 没有声卡会自动静音，画面照常。
@@ -46,7 +47,9 @@ Bad Apple!! 终端播放器 · 安卓 arm64（Termux）
 
   chmod +x badapple_arm64
   ./badapple_arm64
-1 播 30 帧，2 播 60 帧，3 退出。两档都是完整 3 分 39 秒，都有声音。
+
+↑/↓ 选，回车确认；也可以直接按 1 播 30 帧、2 播 60 帧、3 退出。
+两档都是完整 3 分 39 秒，都有声音。
 
 包内 data/frames.bin 是 30 帧用，data/frames60.bin 是 60 帧用，assets/audio.pcm 是整首歌。
 需要 Android 8 以上（走 AAudio 出声），不需要 root，不需要装任何依赖。
@@ -65,7 +68,8 @@ Bad Apple!! 终端播放器 · Windows 10/11 x64
 
 双击或在 cmd / PowerShell 里运行，先出菜单：
   badapple.exe
-1 播 30 帧，2 播 60 帧，3 退出。两档都是完整 3 分 39 秒，都有声音。
+↑/↓ 选，回车确认；也可以直接按 1 播 30 帧、2 播 60 帧、3 退出。
+两档都是完整 3 分 39 秒，都有声音。
 
 包内 data\frames.bin 是 30 帧用，data\frames60.bin 是 60 帧用，assets\audio.pcm 是整首歌。
 

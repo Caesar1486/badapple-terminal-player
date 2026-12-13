@@ -34,12 +34,13 @@ tar -xf badapple-windows-x64.zip && .\badapple.exe
 启动先出菜单：
 
 ```
-1) 30 fps
-2) 60 fps
-3) quit
+Bad Apple!! terminal player
+> 1) 30 fps
+  2) 60 fps
+  3) quit
 ```
 
-1 和 2 都是完整 3 分 39 秒，都有声音。带参数可以跳过菜单，直接进播放。
+↑/↓ 选中，回车开播；也可以直接按 1 / 2 / 3。两档都是完整 3 分 39 秒，都有声音。带参数可以跳过菜单，直接进播放。
 
 ## 环境要求
 

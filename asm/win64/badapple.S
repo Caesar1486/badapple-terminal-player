@@ -39,8 +39,16 @@ anc_rgb: .byte 59,10,10, 122,31,31, 181,70,46, 217,130,74
          .byte 232,176,106, 242,217,168, 251,243,226
 
 .section .data
-s_menu: .ascii "Bad Apple!! terminal player\n  1) 30 fps\n  2) 60 fps\n  3) quit\n> "
-s_menu_len = . - s_menu
+s_title: .ascii "Bad Apple!! terminal player\n"
+s_title_len = . - s_title
+s_mark:  .ascii "> "
+s_blank: .ascii "  "
+s_o1: .ascii "1) 30 fps\n"
+s_o1_len = . - s_o1
+s_o2: .ascii "2) 60 fps\n"
+s_o2_len = . - s_o2
+s_o3: .ascii "3) quit\n"
+s_o3_len = . - s_o3
 cmod:   .long 0
 
 .section .bss
@@ -83,6 +91,10 @@ whdr:     .skip 64
 hin: .skip 8
 menu_key: .skip 8
 menu_n: .skip 4
+menu_sel: .skip 4
+inmode: .skip 4
+old_inmode: .skip 4
+raw_on: .skip 4
 env_fps_set: .skip 4
 file_set: .skip 4
 
@@ -606,11 +618,11 @@ audio_init:
     mov  eax, dword ptr [rip + g_start]
     test eax, eax
     jz   .La_fmt
-    mov  eax, 44100
+    mov  eax, 24000
     xor  edx, edx
     div  dword ptr [rip + g_fps]
     imul eax, dword ptr [rip + g_start]
-    shl  rax, 2
+    shl  rax, 1
     add  qword ptr [rip + pcm_base], rax
     sub  qword ptr [rip + pcm_len], rax
 
@@ -620,10 +632,10 @@ audio_init:
     mov  ecx, 3
     rep  stosq
     mov  word ptr [rip + wfx], 1
-    mov  word ptr [rip + wfx + 2], 2
-    mov  dword ptr [rip + wfx + 4], 44100
-    mov  dword ptr [rip + wfx + 8], 176400
-    mov  word ptr [rip + wfx + 12], 4
+    mov  word ptr [rip + wfx + 2], 1
+    mov  dword ptr [rip + wfx + 4], 24000
+    mov  dword ptr [rip + wfx + 8], 48000
+    mov  word ptr [rip + wfx + 12], 2
     mov  word ptr [rip + wfx + 14], 16
     mov  word ptr [rip + wfx + 16], 0
 
@@ -672,37 +684,175 @@ audio_init:
 
 show_menu:
     sub  rsp, 40
+    # 控制台输入切原始模式，方向键作为 VT 序列逐字节到达
+    mov  ecx, -10
+    call qword ptr [rip + __imp_GetStdHandle]
+    mov  qword ptr [rip + hin], rax
+    mov  rcx, rax
+    lea  rdx, [rip + inmode]
+    call qword ptr [rip + __imp_GetConsoleMode]
+    test eax, eax
+    jz   1f
+    mov  eax, dword ptr [rip + inmode]
+    mov  dword ptr [rip + old_inmode], eax
+    and  eax, -7                      # 关 ENABLE_LINE_INPUT|ENABLE_ECHO_INPUT
+    or   eax, 0x200                   # 开 ENABLE_VIRTUAL_TERMINAL_INPUT
+    mov  edx, eax
+    mov  rcx, qword ptr [rip + hin]
+    call qword ptr [rip + __imp_SetConsoleMode]
+    mov  dword ptr [rip + raw_on], 1
+1:
+    mov  dword ptr [rip + menu_sel], 0
+
+.Lwm_redraw:
+    lea  rdx, [rip + s_clear]
+    mov  r8d, s_clear_len
+    call .Lwm_write
+    lea  rdx, [rip + s_title]
+    mov  r8d, s_title_len
+    call .Lwm_write
+
+    cmp  dword ptr [rip + menu_sel], 0
+    jne  2f
+    lea  rdx, [rip + s_mark]
+    jmp  3f
+2:  lea  rdx, [rip + s_blank]
+3:  mov  r8d, 2
+    call .Lwm_write
+    lea  rdx, [rip + s_o1]
+    mov  r8d, s_o1_len
+    call .Lwm_write
+
+    cmp  dword ptr [rip + menu_sel], 1
+    jne  4f
+    lea  rdx, [rip + s_mark]
+    jmp  5f
+4:  lea  rdx, [rip + s_blank]
+5:  mov  r8d, 2
+    call .Lwm_write
+    lea  rdx, [rip + s_o2]
+    mov  r8d, s_o2_len
+    call .Lwm_write
+
+    cmp  dword ptr [rip + menu_sel], 2
+    jne  6f
+    lea  rdx, [rip + s_mark]
+    jmp  7f
+6:  lea  rdx, [rip + s_blank]
+7:  mov  r8d, 2
+    call .Lwm_write
+    lea  rdx, [rip + s_o3]
+    mov  r8d, s_o3_len
+    call .Lwm_write
+
+.Lwm_read:
+    lea  rdx, [rip + menu_key]
+    call .Lwm_read1
+    test eax, eax
+    jz   .Lwm_quit
+    cmp  dword ptr [rip + menu_n], 1
+    jb   .Lwm_quit
+    mov  al, byte ptr [rip + menu_key]
+    cmp  al, 27
+    je   .Lwm_esc
+    cmp  al, 13
+    je   .Lwm_enter
+    cmp  al, 10
+    je   .Lwm_enter
+    cmp  al, '1'
+    je   .Lwm_30
+    cmp  al, '2'
+    je   .Lwm_60
+    cmp  al, '3'
+    je   .Lwm_quit
+    cmp  al, 'q'
+    je   .Lwm_quit
+    jmp  .Lwm_read
+
+.Lwm_esc:
+    lea  rdx, [rip + menu_key + 1]
+    call .Lwm_read1
+    test eax, eax
+    jz   .Lwm_quit
+    cmp  dword ptr [rip + menu_n], 1
+    jb   .Lwm_quit
+    cmp  byte ptr [rip + menu_key + 1], '['
+    jne  .Lwm_read
+    lea  rdx, [rip + menu_key + 2]
+    call .Lwm_read1
+    test eax, eax
+    jz   .Lwm_quit
+    cmp  dword ptr [rip + menu_n], 1
+    jb   .Lwm_quit
+    mov  al, byte ptr [rip + menu_key + 2]
+    cmp  al, 'A'
+    je   .Lwm_up
+    cmp  al, 'B'
+    je   .Lwm_down
+    jmp  .Lwm_read
+
+.Lwm_up:
+    dec  dword ptr [rip + menu_sel]
+    jns  .Lwm_redraw
+    mov  dword ptr [rip + menu_sel], 2
+    jmp  .Lwm_redraw
+
+.Lwm_down:
+    inc  dword ptr [rip + menu_sel]
+    cmp  dword ptr [rip + menu_sel], 3
+    jb   .Lwm_redraw
+    mov  dword ptr [rip + menu_sel], 0
+    jmp  .Lwm_redraw
+
+.Lwm_enter:
+    mov  eax, dword ptr [rip + menu_sel]
+    test eax, eax
+    jz   .Lwm_30
+    cmp  eax, 1
+    je   .Lwm_60
+    jmp  .Lwm_quit
+
+.Lwm_30:
+    mov  dword ptr [rip + g_fps], 30
+    jmp  .Lwm_restore_ret
+.Lwm_60:
+    mov  dword ptr [rip + g_fps], 60
+    jmp  .Lwm_restore_ret
+
+.Lwm_quit:
+    call .Lwm_restore
+    xor  ecx, ecx
+    call qword ptr [rip + __imp_ExitProcess]
+
+.Lwm_restore_ret:
+    call .Lwm_restore
+    add  rsp, 40
+    ret
+
+.Lwm_restore:
+    cmp  dword ptr [rip + raw_on], 0
+    je   1f
+    mov  rcx, qword ptr [rip + hin]
+    mov  edx, dword ptr [rip + old_inmode]
+    call qword ptr [rip + __imp_SetConsoleMode]
+    mov  dword ptr [rip + raw_on], 0
+1:  ret
+
+.Lwm_write:
+    sub  rsp, 40
     mov  rcx, qword ptr [rip + hout]
-    lea  rdx, [rip + s_menu]
-    mov  r8d, s_menu_len
     lea  r9, [rip + menu_n]
     mov  qword ptr [rsp + 32], 0
     call qword ptr [rip + __imp_WriteFile]
-1:  mov  rcx, qword ptr [rip + hin]
-    lea  rdx, [rip + menu_key]
+    add  rsp, 40
+    ret
+
+.Lwm_read1:
+    sub  rsp, 40
+    mov  rcx, qword ptr [rip + hin]
     mov  r8d, 1
     lea  r9, [rip + menu_n]
     mov  qword ptr [rsp + 32], 0
     call qword ptr [rip + __imp_ReadFile]
-    test eax, eax
-    jz   9f
-    cmp  dword ptr [rip + menu_n], 1
-    jb   9f
-    mov  al, byte ptr [rip + menu_key]
-    cmp  al, '1'
-    je   2f
-    cmp  al, '2'
-    je   3f
-    cmp  al, '3'
-    je   9f
-    cmp  al, 'q'
-    je   9f
-    jmp  1b
-2:  mov  dword ptr [rip + g_fps], 30
     add  rsp, 40
     ret
-3:  mov  dword ptr [rip + g_fps], 60
-    add  rsp, 40
-    ret
-9:  xor  ecx, ecx
-    call qword ptr [rip + __imp_ExitProcess]

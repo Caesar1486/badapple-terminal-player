@@ -40,7 +40,7 @@ import sys, os
 t, fps = sys.argv[1], int(sys.argv[2])
 a = open(os.path.join(t, "out.raw"), "rb").read()
 b = open("assets/audio.pcm", "rb").read()
-off = 100 * (44100 // fps) * 4
+off = 100 * (24000 // fps) * 2
 sys.exit(0 if a and a == b[off:off+len(a)] else 1)
 PY
       rm -rf "$tmp"
@@ -114,7 +114,7 @@ if got != ref:
     sys.exit(1)
 a = open(os.path.join(t, "out.raw"), "rb").read()
 b = open("assets/audio.pcm", "rb").read()
-off = 500 * (44100 // 30) * 4
+off = 500 * (24000 // 30) * 2
 sys.exit(0 if a and a == b[off:off+len(a)] else 1)
 PY
       rm -rf "$wt"

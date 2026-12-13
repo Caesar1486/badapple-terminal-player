@@ -18,6 +18,7 @@
 .equ SYS_fstat,           5
 .equ SYS_mmap,            9
 .equ SYS_exit,           60
+.equ SYS_ioctl,          16
 .equ SYS_clock_gettime, 228
 .equ SYS_clock_nanosleep, 230
 
@@ -74,8 +75,16 @@ s_clear_len = . - s_clear
 s_restore: .byte 27,'[','0','m',10
 s_restore_len = . - s_restore
 
-s_menu: .ascii "Bad Apple!! terminal player\n  1) 30 fps\n  2) 60 fps\n  3) quit\n> "
-s_menu_len = . - s_menu
+s_title: .ascii "Bad Apple!! terminal player\n"
+s_title_len = . - s_title
+s_mark:  .ascii "> "
+s_blank: .ascii "  "
+s_o1: .ascii "1) 30 fps\n"
+s_o1_len = . - s_o1
+s_o2: .ascii "2) 60 fps\n"
+s_o2_len = . - s_o2
+s_o3: .ascii "3) quit\n"
+s_o3_len = . - s_o3
 
 # ---------------------------------------------------------------- 可写
 .section .bss
@@ -88,6 +97,9 @@ ts:      .skip 16
 req:     .skip 16
 params:  .skip 8
 menu_key: .skip 8
+menu_sel: .skip 4
+menu_term: .skip 64
+menu_raw: .skip 64
 
 g_path:  .skip 8
 g_pcm:   .skip 8
@@ -739,9 +751,9 @@ audio_init:
     call snd_pcm_hw_params_set_format@PLT
     mov  rdi, qword ptr [rip + g_pcmhnd]
     mov  rsi, qword ptr [rip + g_params]
-    mov  edx, 2
+    mov  edx, 1
     call snd_pcm_hw_params_set_channels@PLT
-    mov  dword ptr [rip + rate], 44100
+    mov  dword ptr [rip + rate], 24000
     mov  rdi, qword ptr [rip + g_pcmhnd]
     mov  rsi, qword ptr [rip + g_params]
     lea  rdx, [rip + rate]
@@ -764,12 +776,12 @@ audio_init:
     mov  ecx, dword ptr [rip + g_fps]
     test ecx, ecx
     jz   .Lai_ret
-    mov  eax, 44100
+    mov  eax, 24000
     xor  edx, edx
     div  ecx
     mov  ecx, dword ptr [rip + g_start]
     imul ecx, eax
-    shl  ecx, 2
+    shl  ecx, 1
     mov  qword ptr [rip + g_pcmpos], rcx
 .Lai_ret:
     add  rsp, 8
@@ -798,7 +810,7 @@ audio_init:
     add  rsp, 8
     ret
 
-# 每帧推 44100/fps 个立体声采样帧（阻塞写，节奏由声卡决定）
+# 每帧推 24000/fps 个单声道采样（阻塞写，节奏由声卡决定）
 audio_pump:
     sub  rsp, 8
     cmp  dword ptr [rip + g_audio_on], 0
@@ -806,10 +818,10 @@ audio_pump:
     mov  ecx, dword ptr [rip + g_fps]
     test ecx, ecx
     jz   .Lap_ret
-    mov  eax, 44100
+    mov  eax, 24000
     xor  edx, edx
     div  ecx
-    mov  r12d, eax                   # 每视频帧推 44100/fps 个采样
+    mov  r12d, eax                   # 每视频帧推 24000/fps 个采样
 .Lap_loop:
     test r12d, r12d
     jz   .Lap_ret
@@ -859,11 +871,67 @@ audio_close:
 
 # ------------------------------------------------------------ 交互菜单
 show_menu:
-    mov  eax, SYS_write
-    mov  edi, 1
-    lea  rsi, [rip + s_menu]
-    mov  edx, s_menu_len
+    # 保存终端设置，切到原始模式：方向键逐字节到达，不用等回车
+    xor  edi, edi
+    mov  esi, 0x5401
+    lea  rdx, [rip + menu_term]
+    mov  eax, SYS_ioctl
     syscall
+    lea  rsi, [rip + menu_term]
+    lea  rdi, [rip + menu_raw]
+    mov  ecx, 8
+    rep  movsq
+    and  dword ptr [rip + menu_raw + 12], -11      # 关 ICANON|ECHO
+    mov  byte ptr [rip + menu_raw + 23], 1         # VMIN
+    mov  byte ptr [rip + menu_raw + 22], 0         # VTIME
+    xor  edi, edi
+    mov  esi, 0x5402
+    lea  rdx, [rip + menu_raw]
+    mov  eax, SYS_ioctl
+    syscall
+    mov  dword ptr [rip + menu_sel], 0
+
+.Lmenu_redraw:
+    lea  rsi, [rip + s_clear]
+    mov  edx, s_clear_len
+    call .Lmenu_write
+    lea  rsi, [rip + s_title]
+    mov  edx, s_title_len
+    call .Lmenu_write
+
+    cmp  dword ptr [rip + menu_sel], 0
+    jne  1f
+    lea  rsi, [rip + s_mark]
+    jmp  2f
+1:  lea  rsi, [rip + s_blank]
+2:  mov  edx, 2
+    call .Lmenu_write
+    lea  rsi, [rip + s_o1]
+    mov  edx, s_o1_len
+    call .Lmenu_write
+
+    cmp  dword ptr [rip + menu_sel], 1
+    jne  3f
+    lea  rsi, [rip + s_mark]
+    jmp  4f
+3:  lea  rsi, [rip + s_blank]
+4:  mov  edx, 2
+    call .Lmenu_write
+    lea  rsi, [rip + s_o2]
+    mov  edx, s_o2_len
+    call .Lmenu_write
+
+    cmp  dword ptr [rip + menu_sel], 2
+    jne  5f
+    lea  rsi, [rip + s_mark]
+    jmp  6f
+5:  lea  rsi, [rip + s_blank]
+6:  mov  edx, 2
+    call .Lmenu_write
+    lea  rsi, [rip + s_o3]
+    mov  edx, s_o3_len
+    call .Lmenu_write
+
 .Lmenu_read:
     xor  eax, eax
     xor  edi, edi
@@ -871,24 +939,96 @@ show_menu:
     mov  edx, 1
     syscall
     cmp  rax, 1
-    jne  .Lmenu_exit
+    jne  .Lmenu_quit
     mov  al, byte ptr [rip + menu_key]
+    cmp  al, 27
+    je   .Lmenu_esc
+    cmp  al, 13
+    je   .Lmenu_enter
+    cmp  al, 10
+    je   .Lmenu_enter
     cmp  al, '1'
     je   .Lmenu_30
     cmp  al, '2'
     je   .Lmenu_60
     cmp  al, '3'
-    je   .Lmenu_exit
+    je   .Lmenu_quit
     cmp  al, 'q'
-    je   .Lmenu_exit
+    je   .Lmenu_quit
     jmp  .Lmenu_read
+
+.Lmenu_esc:
+    xor  eax, eax
+    xor  edi, edi
+    lea  rsi, [rip + menu_key + 1]
+    mov  edx, 1
+    syscall
+    cmp  rax, 1
+    jne  .Lmenu_quit
+    cmp  byte ptr [rip + menu_key + 1], '['
+    jne  .Lmenu_read
+    xor  eax, eax
+    xor  edi, edi
+    lea  rsi, [rip + menu_key + 2]
+    mov  edx, 1
+    syscall
+    cmp  rax, 1
+    jne  .Lmenu_quit
+    mov  al, byte ptr [rip + menu_key + 2]
+    cmp  al, 'A'
+    je   .Lmenu_up
+    cmp  al, 'B'
+    je   .Lmenu_down
+    jmp  .Lmenu_read
+
+.Lmenu_up:
+    dec  dword ptr [rip + menu_sel]
+    jns  .Lmenu_redraw
+    mov  dword ptr [rip + menu_sel], 2
+    jmp  .Lmenu_redraw
+
+.Lmenu_down:
+    inc  dword ptr [rip + menu_sel]
+    cmp  dword ptr [rip + menu_sel], 3
+    jb   .Lmenu_redraw
+    mov  dword ptr [rip + menu_sel], 0
+    jmp  .Lmenu_redraw
+
+.Lmenu_enter:
+    mov  eax, dword ptr [rip + menu_sel]
+    test eax, eax
+    jz   .Lmenu_30
+    cmp  eax, 1
+    je   .Lmenu_60
+    jmp  .Lmenu_quit
+
 .Lmenu_30:
     mov  dword ptr [rip + g_fps], 30
-    ret
+    jmp  .Lmenu_restore_ret
 .Lmenu_60:
     mov  dword ptr [rip + g_fps], 60
-    ret
-.Lmenu_exit:
+    jmp  .Lmenu_restore_ret
+
+.Lmenu_quit:
+    call .Lmenu_restore
     mov  eax, SYS_exit
     xor  edi, edi
     syscall
+
+.Lmenu_restore_ret:
+    call .Lmenu_restore
+    ret
+
+.Lmenu_restore:
+    xor  edi, edi
+    mov  esi, 0x5402
+    lea  rdx, [rip + menu_term]
+    mov  eax, SYS_ioctl
+    syscall
+    ret
+
+.Lmenu_write:
+    mov  eax, SYS_write
+    mov  edi, 1
+    syscall
+    ret
