@@ -1,7 +1,3 @@
-# badapple.S —— Bad Apple!! 终端字符播放器（Linux x86_64）
-# 构建: bash tools/build_asm.sh linux
-# 参数: --fps 30|60  --start N  --limit N  --plain  --no-audio  --pcm FILE  --device NAME  --file BIN
-# 依赖: libasound2
 .intel_syntax noprefix
 .globl _start
 
@@ -24,7 +20,6 @@
 .equ SND_ACCESS_RW_INTERLEAVED, 3
 .equ SND_FORMAT_S16_LE,        2
 
-# ---------------------------------------------------------------- 只读
 .section .rodata
 def_path: .asciz "data/frames.bin"
 def_pcm:  .asciz "assets/audio.pcm"
@@ -61,7 +56,7 @@ s_nopcm_len = . - s_nopcm
 s_alsafail: .ascii "音频设备打不开，本次静音播放\n"
 s_alsafail_len = . - s_alsafail
 
-shade: .byte ' ','.','*','#'
+shade: .byte ' ','.','*',35
 
 anc_x:  .word 0,180,380,580,750,880,1000
 anc_rgb:
@@ -88,8 +83,6 @@ s_restore_len = . - s_restore
 s_splash: .ascii "\x1b[2J\x1b[H\x1b[38;2;244;223;182m  BAD APPLE!!\x1b[0m  terminal player\n\n  6572 frames   80x30   3:39\n  ------------------------------------\n  starting\n"
 s_splash_len = . - s_splash
 
-
-# ---------------------------------------------------------------- 可写
 .section .bss
 .align 64
 outbuf:  .skip 262144
@@ -128,11 +121,10 @@ g_interval: .skip 8
 g_t0:    .skip 8
 rate:    .skip 4
 
-# ---------------------------------------------------------------- 代码
 .section .text
 _start:
-    mov  r14, qword ptr [rsp]        # argc
-    lea  r15, [rsp + 8]              # argv
+    mov  r14, qword ptr [rsp]
+    lea  r15, [rsp + 8]
 
     lea  rax, [rip + def_path]
     mov  qword ptr [rip + g_path], rax
@@ -270,7 +262,6 @@ _start:
     mov  qword ptr [rip + g_path], rax
 .Lfile_ready:
 
-    # 打开并映射帧数据
     mov  eax, SYS_open
     mov  rdi, qword ptr [rip + g_path]
     xor  esi, esi
@@ -303,7 +294,6 @@ _start:
     mov  rdi, rbx
     syscall
 
-    # 校验 BADP v2
     cmp  dword ptr [rbp], 0x50444142
     jne  .Lerr_fmt
     cmp  word ptr [rbp + 4], 2
@@ -342,8 +332,6 @@ _start:
 
     call build_lut
 
-
-    # 收敛 start/end
     mov  eax, dword ptr [rip + g_start]
     cmp  eax, dword ptr [rip + g_count]
     jb   .Lrg_start
@@ -364,7 +352,6 @@ _start:
 
     call audio_init
 
-    # 帧间隔
     mov  ecx, dword ptr [rip + g_fps]
     test ecx, ecx
     jz   .Lno_timer
@@ -419,14 +406,14 @@ _start:
     mov  rax, qword ptr [rip + ts]
     mov  rcx, 1000000000
     imul rax, rcx
-    add  rax, qword ptr [rip + ts + 8]       # now
+    add  rax, qword ptr [rip + ts + 8]
     mov  ecx, dword ptr [rip + g_cur]
     sub  ecx, dword ptr [rip + g_start]
     inc  ecx
     mov  rdx, qword ptr [rip + g_interval]
     imul rdx, rcx
-    add  rdx, qword ptr [rip + g_t0]         # target
-    sub  rdx, rax                            # 还要等多久
+    add  rdx, qword ptr [rip + g_t0]
+    sub  rdx, rax
     jle  .Ladvance
     mov  rax, rdx
     xor  edx, edx
@@ -434,7 +421,7 @@ _start:
     div  rcx
     mov  qword ptr [rip + req], rax
     mov  qword ptr [rip + req + 8], rdx
-    mov  eax, 35                             # nanosleep（相对）
+    mov  eax, 35
     lea  rdi, [rip + req]
     xor  esi, esi
     syscall
@@ -526,7 +513,6 @@ _start:
     mov  edi, 1
     syscall
 
-# rdi=无符号数 -> 十进制写到 stdout
 emit_u64:
     push rbx
     lea  rbx, [rip + scratch + 32]
@@ -548,12 +534,10 @@ emit_u64:
     pop  rbx
     ret
 
-# ---------------------------------------------------------------- 渲染一帧
-# 输入 rbx = 帧起点；输出 r12 = 缓冲区末尾
 render_frame:
     lea  r12, [rip + outbuf]
     mov  r13d, -1
-    xor  r14d, r14d                  # y
+    xor  r14d, r14d
 .Lrow:
     cmp  r14d, dword ptr [rip + g_h]
     jae  .Lrow_done
@@ -570,7 +554,7 @@ render_frame:
     mov  byte ptr [r12 + 2], 'H'
     add  r12, 3
 
-    xor  r15d, r15d                  # x
+    xor  r15d, r15d
 .Lcol:
     cmp  r15d, dword ptr [rip + g_w]
     jae  .Lcol_done
@@ -639,9 +623,8 @@ render_frame:
 .Lrow_done:
     ret
 
-# ---------------------------------------------------------------- 伪彩色表
 build_lut:
-    xor  r8d, r8d                    # l
+    xor  r8d, r8d
 .Llut_l:
     cmp  r8d, 256
     jae  .Llut_done
@@ -650,9 +633,9 @@ build_lut:
     xor  edx, edx
     mov  ecx, 255
     div  ecx
-    mov  r9d, eax                    # t = l*1000/255
+    mov  r9d, eax
 
-    xor  r10d, r10d                  # 区间 a
+    xor  r10d, r10d
 .Llut_find:
     lea  eax, [r10 + 1]
     cmp  eax, 7
@@ -667,12 +650,12 @@ build_lut:
     mov  r10d, 5
 .Llut_found:
     lea  rcx, [rip + anc_x]
-    movzx esi, word ptr [rcx + r10*2]        # x0
-    movzx edi, word ptr [rcx + r10*2 + 2]    # x1
+    movzx esi, word ptr [rcx + r10*2]
+    movzx edi, word ptr [rcx + r10*2 + 2]
     mov  r11d, edi
-    sub  r11d, esi                           # dx
+    sub  r11d, esi
     mov  ecx, r9d
-    sub  ecx, esi                            # t - x0
+    sub  ecx, esi
     mov  eax, 4096
     test r11d, r11d
     jz   .Llut_kdone
@@ -681,17 +664,17 @@ build_lut:
     xor  edx, edx
     div  r11d
 .Llut_kdone:
-    mov  r11d, eax                           # k
+    mov  r11d, eax
 
-    xor  esi, esi                            # 通道 0..2
+    xor  esi, esi
 .Llut_c:
     cmp  esi, 3
     jae  .Llut_cdone
     lea  rcx, [rip + anc_rgb]
     lea  edi, [r10 + r10*2]
     add  edi, esi
-    movzx eax, byte ptr [rcx + rdi]          # c0
-    movzx edx, byte ptr [rcx + rdi + 3]      # c1
+    movzx eax, byte ptr [rcx + rdi]
+    movzx edx, byte ptr [rcx + rdi + 3]
     sub  edx, eax
     imul edx, r11d
     sar  edx, 12
@@ -716,9 +699,8 @@ build_lut:
 .Llut_done:
     ret
 
-# ---------------------------------------------------------------- 工具
 emit_u8:
-    # eax -> 十进制追加到 r12
+
     lea  r10, [rip + scratch + 8]
     mov  ecx, 10
     test eax, eax
@@ -783,7 +765,6 @@ atoi:
 .Latoi_done:
     ret
 
-# ---------------------------------------------------------------- 音频
 audio_init:
     sub  rsp, 8
     cmp  dword ptr [rip + g_noaudio], 0
@@ -869,7 +850,6 @@ audio_init:
     js   .Lai_fail
     mov  dword ptr [rip + g_audio_on], 1
 
-    # 从 --start 对应的音频位置开始
     mov  ecx, dword ptr [rip + g_fps]
     test ecx, ecx
     jz   .Lai_ret
@@ -907,7 +887,6 @@ audio_init:
     add  rsp, 8
     ret
 
-# 每帧推 24000/fps 个单声道采样（阻塞写，节奏由声卡决定）
 audio_pump:
     sub  rsp, 8
     cmp  dword ptr [rip + g_audio_on], 0
@@ -918,7 +897,7 @@ audio_pump:
     mov  eax, 24000
     xor  edx, edx
     div  ecx
-    mov  r12d, eax                   # 每视频帧推 24000/fps 个采样
+    mov  r12d, eax
 .Lap_loop:
     test r12d, r12d
     jz   .Lap_ret
@@ -938,7 +917,7 @@ audio_pump:
     sub  r12d, eax
     jmp  .Lap_loop
 .Lap_err:
-    cmp  eax, -32                    # -EPIPE 欠载
+    cmp  eax, -32
     jne  .Lap_stop
     mov  rdi, qword ptr [rip + g_pcmhnd]
     call snd_pcm_prepare@PLT

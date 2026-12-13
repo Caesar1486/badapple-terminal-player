@@ -1,6 +1,3 @@
-# frames_pack — 裸灰度帧序列打包成 BADP v2（Windows x64）
-# 用法: frames_pack.exe <裸灰度> <输出> <宽> <高> <帧数>
-# 退出码: 0 成功；非 0 为参数、IO 或格式错误
     .text
     .globl tool_main
 tool_main:
@@ -21,13 +18,13 @@ tool_main:
 
     mov  argvtab+24(%rip), %rcx
     call atoi
-    mov  %eax, -44(%rbp)       # 宽
+    mov  %eax, -44(%rbp)
     mov  argvtab+32(%rip), %rcx
     call atoi
-    mov  %eax, -48(%rbp)       # 高
+    mov  %eax, -48(%rbp)
     mov  argvtab+40(%rip), %rcx
     call atoi
-    mov  %eax, -52(%rbp)       # 帧数
+    mov  %eax, -52(%rbp)
 
     mov  -44(%rbp), %eax
     imul -48(%rbp), %eax

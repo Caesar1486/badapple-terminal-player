@@ -1,7 +1,3 @@
-# badapple.S —— Bad Apple!! 终端字符播放器（Windows x64）
-# 构建: bash tools/build_asm.sh windows（as + x86_64-w64-mingw32-ld）
-# 参数: 环境变量 BADAPPLE_FPS / BADAPPLE_START / BADAPPLE_LIMIT / BADAPPLE_PLAIN / BADAPPLE_FILE / BADAPPLE_PCM
-# 依赖: kernel32、winmm
 .intel_syntax noprefix
 .globl _start
 
@@ -16,7 +12,7 @@ env_pcm:   .asciz "BADAPPLE_PCM"
 def_pcm:   .asciz "assets\\audio.pcm"
 def_frames60: .asciz "data\\frames60.bin"
 
-shade: .byte ' ','.','*','#'
+shade: .byte ' ','.','*',35
 esc_col: .byte 27,'[','3','8',';','2',';',0
 s_clear: .byte 27,'[','2','J',27,'[','H'
 s_clear_len = . - s_clear
@@ -113,13 +109,12 @@ file_set: .skip 4
 .section .text
 _start:
     and  rsp, -16
-    sub  rsp, 32                      # 影子空间 + 对齐
+    sub  rsp, 32
 
-    # stdout
     mov  ecx, -11
     call qword ptr [rip + __imp_GetStdHandle]
     mov  qword ptr [rip + hout], rax
-    # 打开 VT 处理
+
     mov  rcx, rax
     lea  rdx, [rip + mode]
     call qword ptr [rip + __imp_GetConsoleMode]
@@ -131,14 +126,12 @@ _start:
     call qword ptr [rip + __imp_SetConsoleMode]
 1:
 
-    # 默认参数
     lea  rax, [rip + def_path]
     mov  qword ptr [rip + pathbuf], rax
     mov  dword ptr [rip + g_fps], 30
     mov  dword ptr [rip + g_start], 0
     mov  dword ptr [rip + g_limit], 0x7fffffff
 
-    # 环境变量覆盖
     lea  rcx, [rip + env_file]
     lea  rdx, [rip + pathbuf + 8]
     mov  r8d, 500
@@ -206,13 +199,12 @@ _start:
     mov  qword ptr [rip + pathbuf], rax
 8:
 
-    # 打开文件
     mov  rcx, qword ptr [rip + pathbuf]
-    mov  edx, 0x80000000              # GENERIC_READ
-    mov  r8d, 1                       # FILE_SHARE_READ
+    mov  edx, 0x80000000
+    mov  r8d, 1
     xor  r9d, r9d
-    mov  qword ptr [rsp + 32], 3      # OPEN_EXISTING
-    mov  qword ptr [rsp + 40], 0x80   # FILE_ATTRIBUTE_NORMAL
+    mov  qword ptr [rsp + 32], 3
+    mov  qword ptr [rsp + 40], 0x80
     mov  qword ptr [rsp + 48], 0
     call qword ptr [rip + __imp_CreateFileA]
     cmp  rax, -1
@@ -222,14 +214,13 @@ _start:
     mov  rcx, rax
     lea  rdx, [rip + sizebuf]
     call qword ptr [rip + __imp_GetFileSizeEx]
-    mov  rsi, qword ptr [rip + sizebuf]   # 文件长度
+    mov  rsi, qword ptr [rip + sizebuf]
     mov  qword ptr [rip + g_size], rsi
 
-    # 分配并读入
     xor  ecx, ecx
     mov  rdx, rsi
-    mov  r8d, 0x3000                  # MEM_COMMIT|MEM_RESERVE
-    mov  r9d, 4                       # PAGE_READWRITE
+    mov  r8d, 0x3000
+    mov  r9d, 4
     call qword ptr [rip + __imp_VirtualAlloc]
     test rax, rax
     jz   done
@@ -244,7 +235,6 @@ _start:
 
     mov  rbx, qword ptr [rip + g_base]
 
-    # 校验
     cmp  dword ptr [rbx], 0x50444142
     jne  err_fmt
     cmp  word ptr [rbx + 4], 2
@@ -283,8 +273,6 @@ _start:
 
     call build_lut
 
-
-    # start/end
     mov  eax, dword ptr [rip + g_start]
     cmp  eax, dword ptr [rip + g_count]
     jb   7f
@@ -300,10 +288,9 @@ _start:
 
     call audio_init
 
-    # 频率
     lea  rcx, [rip + freq]
     call qword ptr [rip + __imp_QueryPerformanceFrequency]
-    # 间隔 = freq / fps
+
     mov  eax, dword ptr [rip + g_fps]
     test eax, eax
     jz   9f
@@ -347,22 +334,21 @@ play_loop:
     mov  qword ptr [rsp + 32], 0
     call qword ptr [rip + __imp_WriteFile]
 
-    # 定时
     cmp  dword ptr [rip + g_fps], 0
     je   advance
     lea  rcx, [rip + cnt]
     call qword ptr [rip + __imp_QueryPerformanceCounter]
     mov  rax, qword ptr [rip + cnt]
     sub  rax, qword ptr [rip + t0]
-    # 目标 = (cur-start+1)*interval
+
     mov  ecx, dword ptr [rip + g_cur]
     sub  ecx, dword ptr [rip + g_start]
     inc  ecx
     mov  rdx, qword ptr [rip + interval]
     imul rdx, rcx
-    sub  rdx, rax                     # 还差多少 tick
+    sub  rdx, rax
     jle  advance
-    # ms = ticks * 1000 / freq
+
     imul rdx, rdx, 1000
     mov  rax, rdx
     xor  edx, edx
@@ -441,7 +427,7 @@ err_exit1:
     mov  ecx, 1
     call qword ptr [rip + __imp_ExitProcess]
 
-err_str:                            # rcx=串 rdx=长度 -> stderr
+err_str:
     push rbp
     mov  rbp, rsp
     sub  rsp, 0x60
@@ -458,7 +444,7 @@ err_str:                            # rcx=串 rdx=长度 -> stderr
     leave
     ret
 
-err_num:                            # rcx=无符号数 -> stderr
+err_num:
     push rbp
     mov  rbp, rsp
     sub  rsp, 0x40
@@ -480,7 +466,6 @@ err_num:                            # rcx=无符号数 -> stderr
     leave
     ret
 
-# ---------------------------------------------------------------- 渲染
 render_frame:
     lea  r12, [rip + outbuf]
     mov  r13d, -1
@@ -571,7 +556,6 @@ colp_done:
 row_done:
     ret
 
-# ---------------------------------------------------------------- 色表
 build_lut:
     xor  r8d, r8d
 lut_l:
@@ -646,7 +630,6 @@ lut_cdone:
 lut_done:
     ret
 
-# ---------------------------------------------------------------- 工具
 emit_u32:
     lea  r10, [rip + scratch + 8]
     mov  ecx, 10
@@ -690,9 +673,6 @@ atoil:
 atoid:
     ret
 
-
-# ---------------------------------------------------------------- 音频
-# 整条音轨一次性交给 waveOut，画面按自己的节奏跑。
 audio_init:
     cmp  dword ptr [rip + g_fps], 0
     je   .La_out0
@@ -746,7 +726,6 @@ audio_init:
     mov  qword ptr [rsp + 32], 0
     call qword ptr [rip + __imp_ReadFile]
 
-    # 从第 start 帧开始放，音频也跳过对应字节
     mov  eax, dword ptr [rip + g_start]
     test eax, eax
     jz   .La_fmt
@@ -825,7 +804,7 @@ audio_init:
 
 show_menu:
     sub  rsp, 40
-    # 控制台输入切原始模式，方向键作为 VT 序列逐字节到达
+
     mov  ecx, -10
     call qword ptr [rip + __imp_GetStdHandle]
     mov  qword ptr [rip + hin], rax
@@ -836,8 +815,8 @@ show_menu:
     jz   1f
     mov  eax, dword ptr [rip + inmode]
     mov  dword ptr [rip + old_inmode], eax
-    and  eax, -7                      # 关 ENABLE_LINE_INPUT|ENABLE_ECHO_INPUT
-    or   eax, 0x200                   # 开 ENABLE_VIRTUAL_TERMINAL_INPUT
+    and  eax, -7
+    or   eax, 0x200
     mov  edx, eax
     mov  rcx, qword ptr [rip + hin]
     call qword ptr [rip + __imp_SetConsoleMode]

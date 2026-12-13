@@ -1,6 +1,3 @@
-# frames_check — 播放器 plain 文本与 BADP v2 帧数据逐字符对照，行尾空格忽略（Windows x64）
-# 用法: frames_check.exe <输出.txt> <帧文件> <起始帧> <帧数>
-# 输出: 一致打印 OK 并退出 0；不一致打印帧序号、行号、列号和两个字符，退出 1
     .text
     .globl tool_main
 tool_main:
@@ -8,7 +5,7 @@ tool_main:
     mov  %rsp, %rbp
     sub  $0x1e0, %rsp
     cld
-    movl $0, -96(%rbp)              # 当前帧偏移
+    movl $0, -96(%rbp)
     mov  argc(%rip), %eax
     cmp  $5, %eax
     jl   fail_args
@@ -19,7 +16,7 @@ tool_main:
     call read_all
     test %rax, %rax
     jz   fail_text
-    mov  %rdx, -16(%rbp)          # 文本缓冲
+    mov  %rdx, -16(%rbp)
 
     mov  argvtab+16(%rip), %rcx
     mov  %rcx, -48(%rbp)
@@ -27,29 +24,28 @@ tool_main:
     call read_all
     test %rax, %rax
     jz   fail_frames
-    mov  %rdx, -24(%rbp)          # 帧文件
+    mov  %rdx, -24(%rbp)
 
     mov  (%rdx), %eax
     cmp  $0x50444142, %eax
     jne  fail_head
     movzwl 6(%rdx), %eax
-    mov  %eax, -28(%rbp)          # 宽
+    mov  %eax, -28(%rbp)
     movzwl 8(%rdx), %eax
-    mov  %eax, -32(%rbp)          # 高
+    mov  %eax, -32(%rbp)
     mov  -28(%rbp), %eax
     imul -32(%rbp), %eax
-    mov  %eax, -36(%rbp)          # 每帧字节
+    mov  %eax, -36(%rbp)
 
     mov  argvtab+24(%rip), %rcx
     call atoi
-    mov  %eax, -112(%rbp)          # 起始帧
+    mov  %eax, -112(%rbp)
     mov  argvtab+32(%rip), %rcx
     call atoi
-    mov  %eax, -116(%rbp)          # 帧数
+    mov  %eax, -116(%rbp)
     test %eax, %eax
     jz   fail_args
 
-    # 当前帧指针 = 帧文件 + 14 + 起始帧 * 每帧字节
     mov  -24(%rbp), %r8
     add  $14, %r8
     mov  -112(%rbp), %eax
@@ -59,18 +55,17 @@ tool_main:
     add  %rax, %r8
     mov  %r8, -56(%rbp)
     mov  -16(%rbp), %rax
-    mov  %rax, -64(%rbp)          # 文本游标
+    mov  %rax, -64(%rbp)
 
 frame_loop:
     cmpl $0, -116(%rbp)
     je   done
-    movl $0, -72(%rbp)            # y
+    movl $0, -72(%rbp)
 row_loop:
     mov  -72(%rbp), %eax
     cmp  -32(%rbp), %eax
     jge  frame_end
 
-    # 行首指针 = 当前帧 + y * 宽
     mov  -56(%rbp), %r8
     mov  -72(%rbp), %eax
     mov  -28(%rbp), %ecx
@@ -103,7 +98,7 @@ etrim:
     dec  %eax
     jmp  etrim
 eready:
-    mov  %eax, -76(%rbp)          # 期望宽
+    mov  %eax, -76(%rbp)
 
     mov  -64(%rbp), %rsi
     xor  %edx, %edx
@@ -127,7 +122,7 @@ atrim:
     dec  %eax
     jmp  atrim
 aready:
-    mov  %eax, -80(%rbp)          # 实际宽
+    mov  %eax, -80(%rbp)
     mov  -76(%rbp), %r10d
     cmp  %eax, %r10d
     jne  fail_len
@@ -169,7 +164,6 @@ done:
     leave
     ret
 
-# 行宽不符：-76 期望 -80 实际 -72 行号
 fail_len:
     lea  -320(%rbp), %rdi
     lea  s_frame(%rip), %rsi
@@ -191,7 +185,6 @@ fail_len:
     call app_dec
     jmp  fail_nl
 
-# 字符不符：rdi 期望行 r8 列 -64 实际行
 fail_char:
     mov  %r8d, -92(%rbp)
     lea  -320(%rbp), %rdi
@@ -261,7 +254,6 @@ fail_msg:
     call err_out
     jmp  fail_exit
 
-# rsi 源（零结尾）-> rdi 前进
 app_str:
     movzbl (%rsi), %eax
     test %al, %al
@@ -273,7 +265,6 @@ app_str:
 as_str_end:
     ret
 
-# eax 无符号十进制 -> rdi 前进
 app_dec:
     mov  %eax, %r8d
     mov  $1000000000, %r9d
@@ -312,7 +303,7 @@ ad5:
     .include "entry.inc"
 
     .section .rodata
-chars:      .ascii " .*#"
+chars:      .byte 32,46,42,35
 msg_ok:     .asciz "OK\n"
 msg_args:   .asciz "FAIL usage: frames_check <out.txt> <frames.bin> <start> <count>\n"
 msg_io:     .asciz "FAIL cannot open text file\n"

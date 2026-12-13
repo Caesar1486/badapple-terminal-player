@@ -19,8 +19,9 @@ case "${1:-linux}" in
     fi
     : "${ANDROID_NDK:?设置 ANDROID_NDK 指向 NDK 目录}"
     CC="$ANDROID_NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android26-clang"
-    "$CC" -nostdlib -fPIE -pie -O2 -DWITH_AUDIO=1 \
-       -o build/badapple_arm64 asm/aarch64/badapple.S -laaudio
+    sed 's/^\.set WITH_AUDIO, 0$/.set WITH_AUDIO, 1/' asm/aarch64/badapple.S > build/badapple_audio.s
+    "$CC" -nostdlib -fPIE -pie -O2 \
+       -o build/badapple_arm64 build/badapple_audio.s -laaudio
     echo "build/badapple_arm64"
     ;;
   android-static)

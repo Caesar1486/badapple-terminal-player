@@ -1,6 +1,3 @@
-# frames60 — 把 BADP v2 帧文件每帧复制一份，生成 60fps 副本（Windows x64）
-# 用法: frames60.exe [输入] [输出]，默认 data/frames.bin -> data/frames60.bin
-# 退出码: 0 成功；非 0 为参数、IO 或格式错误
     .text
     .globl tool_main
 tool_main:
@@ -29,12 +26,12 @@ have_in:
     movzwl 6(%rsi), %r8d
     movzwl 8(%rsi), %r9d
     imul %r9d, %r8d
-    mov  %r8d, -28(%rbp)       # 每帧字节
-    mov  10(%rsi), %r10d       # 帧数
+    mov  %r8d, -28(%rbp)
+    mov  10(%rsi), %r10d
     test %r10d, %r10d
     jz   bad_head
-    mov  %r10d, -72(%rbp)      # 帧数另存
-    mov  %rsi, -80(%rbp)       # 帧数据起点
+    mov  %r10d, -72(%rbp)
+    mov  %rsi, -80(%rbp)
 
     mov  %r10d, %eax
     imul %r8d, %eax
@@ -57,7 +54,7 @@ have_in:
     add  $14, %rdi
     add  $14, %rsi
     mov  %r10d, -32(%rbp)
-    # 校验：读到的字节数应等于 14 + 帧数 * 每帧字节
+
     mov  -28(%rbp), %ecx
     mov  -72(%rbp), %eax
     imul %ecx, %eax

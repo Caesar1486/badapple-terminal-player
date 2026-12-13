@@ -1,14 +1,12 @@
-# Windows x64 入口与公共 IO：_start 解析命令行后调用 tool_main
-# 提供 argc、argvtab、read_all / read_exact / write_all / write_exact / atoi / err_out / err_num / alloc
     .text
     .globl _start
 _start:
     sub  $0x28, %rsp
     call *__imp_GetCommandLineA(%rip)
     lea  argvtab(%rip), %r11
-    mov  %rax, (%r11)          # argv[0] = 命令行起点（程序路径）
+    mov  %rax, (%r11)
     add  $8, %r11
-    movq $1, argc(%rip)        # argc 含程序名，与常规 argv 一致
+    movq $1, argc(%rip)
     mov  %rax, %rdx
     cmpb $'"', (%rdx)
     jne  skip_prog
@@ -39,7 +37,7 @@ loop_arg:
     cmpb $'"', %al
     jne  plain_arg
     inc  %rdx
-    mov  %rdx, %rcx            # 引号内起点
+    mov  %rdx, %rcx
 quot_scan:
     movzbl (%rdx), %eax
     test %al, %al
@@ -88,22 +86,22 @@ parse_done:
     call *__imp_ExitProcess(%rip)
     hlt
 
-read_all:                       # rcx=路径 -> rax=长度 rdx=缓冲；失败 rax=0
+read_all:
     push %rbp
     mov  %rsp, %rbp
     sub  $0x80, %rsp
     mov  %rcx, -8(%rbp)
     mov  -8(%rbp), %rcx
-    mov  $0x80000000, %edx       # GENERIC_READ
-    mov  $1, %r8d                # FILE_SHARE_READ
+    mov  $0x80000000, %edx
+    mov  $1, %r8d
     xor  %r9d, %r9d
-    movq $3, 0x20(%rsp)          # OPEN_EXISTING
-    movq $0x80, 0x28(%rsp)       # FILE_ATTRIBUTE_NORMAL
+    movq $3, 0x20(%rsp)
+    movq $0x80, 0x28(%rsp)
     movq $0, 0x30(%rsp)
     call *__imp_CreateFileA(%rip)
     cmp  $-1, %rax
     je   ra_fail_create
-    mov  %rax, -16(%rbp)         # 句柄
+    mov  %rax, -16(%rbp)
     mov  %rax, %rcx
     lea  -48(%rbp), %rdx
     call *__imp_GetFileSizeEx(%rip)
@@ -114,13 +112,13 @@ read_all:                       # rcx=路径 -> rax=长度 rdx=缓冲；失败 r
     jz   ra_fail_size
     xor  %ecx, %ecx
     mov  %r8, %rdx
-    mov  $0x3000, %r8d           # MEM_COMMIT|MEM_RESERVE
-    mov  $4, %r9d                # PAGE_READWRITE
+    mov  $0x3000, %r8d
+    mov  $4, %r9d
     call *__imp_VirtualAlloc(%rip)
     test %rax, %rax
     jz   ra_fail_alloc
-    mov  %rax, -24(%rbp)         # 缓冲
-    movq $0, -32(%rbp)           # 已读
+    mov  %rax, -24(%rbp)
+    movq $0, -32(%rbp)
 ra_loop:
     mov  -32(%rbp), %rax
     cmp  -48(%rbp), %rax
@@ -176,7 +174,7 @@ ra_fail_read:
     leave
     ret
 
-alloc:                          # rcx=字节数 -> rax=缓冲（失败 0）
+alloc:
     sub  $0x28, %rsp
     mov  %rcx, %rdx
     xor  %ecx, %ecx
@@ -190,7 +188,7 @@ alloc:                          # rcx=字节数 -> rax=缓冲（失败 0）
 al_ok:
     ret
 
-read_exact:                     # rcx=句柄 rdx=缓冲 r8=长度 -> eax=1 全部读到
+read_exact:
     push %rbp
     mov  %rsp, %rbp
     sub  $0x80, %rsp
@@ -234,7 +232,7 @@ re_out:
     leave
     ret
 
-write_exact:                    # rcx=句柄 rdx=缓冲 r8=长度 -> eax=1 全部写出
+write_exact:
     push %rbp
     mov  %rsp, %rbp
     sub  $0x80, %rsp
@@ -272,7 +270,7 @@ we_fail:
     leave
     ret
 
-write_all:                      # rcx=路径 rdx=数据 r8=长度 -> eax=1 成功
+write_all:
     push %rbp
     mov  %rsp, %rbp
     sub  $0x80, %rsp
@@ -305,7 +303,7 @@ wa_fail:
     leave
     ret
 
-atoi:                           # rcx=串 -> eax
+atoi:
     xor  %eax, %eax
     xor  %r8d, %r8d
 a1: movzbl (%rcx), %r8d
@@ -320,7 +318,7 @@ a1: movzbl (%rcx), %r8d
     jmp  a1
 a2: ret
 
-err_num:                        # rcx=无符号数 -> 写 stderr 十进制
+err_num:
     push %rbp
     mov  %rsp, %rbp
     sub  $0x60, %rsp
@@ -341,7 +339,7 @@ en_loop:
     leave
     ret
 
-err_out:                        # rcx=ANSI 串 -> 写 stderr
+err_out:
     push %rbp
     mov  %rsp, %rbp
     sub  $0x60, %rsp
