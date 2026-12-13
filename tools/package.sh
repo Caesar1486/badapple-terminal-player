@@ -21,7 +21,9 @@ linux_note() {
 cat <<EOF
 Bad Apple!! 终端播放器 · Linux x86_64 · $1fps · 纯汇编
 
-直接运行：
+直接运行，先出菜单：
+  ./badapple_asm
+要跳过菜单直接播 $1fps：
   ./badapple_asm --fps $1
 
 默认读 data/frames.bin 和 assets 里的音轨（30fps 用 audio_30.pcm，60fps 用 audio_60.pcm）。
@@ -43,7 +45,9 @@ cat <<EOF
 Bad Apple!! 终端播放器 · 安卓 arm64（Termux）· $1fps · 纯汇编
 
   chmod +x badapple_arm64
-  ./badapple_arm64 --fps $1
+  ./badapple_arm64
+先出菜单，1 播 30 帧，2 播 60 帧，3 退出。
+要跳过菜单直接播 $1fps：./badapple_arm64 --fps $1
 
 默认读 data/frames.bin 和 assets 里的音轨。需要 Android 8 以上（走 AAudio 出声），
 不需要 root，不需要装任何依赖。
@@ -60,7 +64,7 @@ windows_note() {
 cat <<EOF
 Bad Apple!! 终端播放器 · Windows 10/11 x64 · $1fps · 纯汇编
 
-双击或在 cmd / PowerShell 里运行：
+双击或在 cmd / PowerShell 里运行，先出菜单：
   badapple.exe
 
 这个包默认 $1fps；换帧率就设环境变量：

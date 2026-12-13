@@ -15,36 +15,36 @@
 
 ```bash
 # 30 帧
-curl -LO https://github.com/Caesar1486/badapple-terminal-player/releases/download/v6/badapple-linux-x86_64-30fps.tar.gz
-tar xzf badapple-linux-x86_64-30fps.tar.gz && ./badapple_asm --fps 30
+curl -LO https://github.com/Caesar1486/badapple-terminal-player/releases/download/v7/badapple-linux-x86_64-30fps.tar.gz
+tar xzf badapple-linux-x86_64-30fps.tar.gz && ./badapple_asm            # 出菜单，按 1
 
 # 60 帧
-curl -LO https://github.com/Caesar1486/badapple-terminal-player/releases/download/v6/badapple-linux-x86_64-60fps.tar.gz
-tar xzf badapple-linux-x86_64-60fps.tar.gz && ./badapple_asm --fps 60
+curl -LO https://github.com/Caesar1486/badapple-terminal-player/releases/download/v7/badapple-linux-x86_64-60fps.tar.gz
+tar xzf badapple-linux-x86_64-60fps.tar.gz && ./badapple_asm            # 出菜单，按 2
 ```
 
 **安卓（Termux，arm64）**
 
 ```bash
 # 30 帧
-curl -LO https://github.com/Caesar1486/badapple-terminal-player/releases/download/v6/badapple-android-arm64-30fps.tar.gz
-tar xzf badapple-android-arm64-30fps.tar.gz && chmod +x badapple_arm64 && ./badapple_arm64 --fps 30
+curl -LO https://github.com/Caesar1486/badapple-terminal-player/releases/download/v7/badapple-android-arm64-30fps.tar.gz
+tar xzf badapple-android-arm64-30fps.tar.gz && chmod +x badapple_arm64 && ./badapple_arm64         # 出菜单，按 1
 
 # 60 帧
-curl -LO https://github.com/Caesar1486/badapple-terminal-player/releases/download/v6/badapple-android-arm64-60fps.tar.gz
-tar xzf badapple-android-arm64-60fps.tar.gz && chmod +x badapple_arm64 && ./badapple_arm64 --fps 60
+curl -LO https://github.com/Caesar1486/badapple-terminal-player/releases/download/v7/badapple-android-arm64-60fps.tar.gz
+tar xzf badapple-android-arm64-60fps.tar.gz && chmod +x badapple_arm64 && ./badapple_arm64         # 出菜单，按 2
 ```
 
 **Windows 10/11 x64**
 
 ```powershell
 # 30 帧
-curl.exe -LO https://github.com/Caesar1486/badapple-terminal-player/releases/download/v6/badapple-windows-x64-30fps.zip
-tar -xf badapple-windows-x64-30fps.zip && .\badapple.exe
+curl.exe -LO https://github.com/Caesar1486/badapple-terminal-player/releases/download/v7/badapple-windows-x64-30fps.zip
+tar -xf badapple-windows-x64-30fps.zip && .\badapple.exe            # 出菜单，按 1
 
 # 60 帧
-curl.exe -LO https://github.com/Caesar1486/badapple-terminal-player/releases/download/v6/badapple-windows-x64-60fps.zip
-tar -xf badapple-windows-x64-60fps.zip; $env:BADAPPLE_FPS=60; .\badapple.exe
+curl.exe -LO https://github.com/Caesar1486/badapple-terminal-player/releases/download/v7/badapple-windows-x64-60fps.zip
+tar -xf badapple-windows-x64-60fps.zip; $env:BADAPPLE_FPS=60; .\badapple.exe            # 出菜单，按 2
 ```
 
 ## 环境要求
