@@ -1,7 +1,7 @@
-# Bad Apple!! 终端字符播放器（纯汇编）
+# Bad Apple!! 终端字符播放器
 
 6572 帧、80×30 的字符画，按 30 或 60 帧每秒打进终端，带真彩色和原曲。
-三个平台各一个 `.S` 文件，单文件、无 C 运行时。
+三个平台各一个 `.S` 文件，直接调系统接口。
 
 ![License](https://img.shields.io/badge/license-MIT-blue.svg)
 ![Language](https://img.shields.io/badge/asm-x86__64%20%7C%20aarch64-lightgrey.svg)
@@ -51,9 +51,9 @@ tar -xf badapple-windows-x64-60fps.zip && .\badapple.exe            # 出菜单�
 
 | 平台 | 系统 | 依赖 | 声音 | 终端 |
 | --- | --- | --- | --- | --- |
-| Linux x86_64 | 主流发行版，glibc | `libasound2` | ALSA，直推 PCM | ≥ 80 列，UTF-8，24 位色 |
-| 安卓 arm64 | Android 8+，Termux | 无 | AAudio | ≥ 80 列，缩小字体 |
-| Windows x64 | Windows 10 / 11 | 无 | waveOut（winmm） | ≥ 80 列，支持 VT |
+| Linux x86_64 | glibc ≥ 2.17（CentOS 7 / Ubuntu 16.04 起） | `libasound2` | ALSA，直推 PCM | ≥ 80 列，UTF-8，24 位色 |
+| 安卓 arm64 | Android 8.0+ 有声；更老的系统用 static 版看画面 | 无 | AAudio | ≥ 80 列，缩小字体 |
+| Windows x64 | Windows 10 1809+ / 11 | 无 | waveOut（winmm） | ≥ 80 列，支持 VT |
 
 列宽不够会折行。Linux 用 `tput cols` 看列数。
 

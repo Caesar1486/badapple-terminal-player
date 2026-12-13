@@ -19,7 +19,7 @@ trap 'rm -rf "$work"' EXIT
 
 linux_note() {
 cat <<EOF
-Bad Apple!! 终端播放器 · Linux x86_64 · $1fps · 纯汇编
+Bad Apple!! 终端播放器 · Linux x86_64 · $1fps
 
 直接运行，先出菜单：
   ./badapple_asm
@@ -42,7 +42,7 @@ EOF
 
 android_note() {
 cat <<EOF
-Bad Apple!! 终端播放器 · 安卓 arm64（Termux）· $1fps · 纯汇编
+Bad Apple!! 终端播放器 · 安卓 arm64（Termux）· $1fps
 
   chmod +x badapple_arm64
   ./badapple_arm64
@@ -62,7 +62,7 @@ EOF
 
 windows_note() {
 cat <<EOF
-Bad Apple!! 终端播放器 · Windows 10/11 x64 · $1fps · 纯汇编
+Bad Apple!! 终端播放器 · Windows 10/11 x64 · $1fps
 
 双击或在 cmd / PowerShell 里运行，先出菜单：
   badapple.exe

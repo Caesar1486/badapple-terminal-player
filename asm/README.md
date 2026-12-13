@@ -1,6 +1,6 @@
 # 汇编源码
 
-三个平台各一份，都是单文件、无 C 运行时。
+三个平台各一份，都是单文件。
 
 - `x86_64/badapple.S` — Linux，系统调用 + ALSA（`snd_pcm_*`）直推 PCM
 - `aarch64/badapple.S` — Android / Termux，AAudio 输出声音；另编一份 static-pie 无音频兜底
