@@ -13,19 +13,19 @@
 **安卓 arm64（Termux）**
 
 ```bash
-mkdir -p ~/badapple && cd ~/badapple && curl -fsSL -o ba.tar.gz https://aka.doubaocdn.com/s/o068yX76kp && tar -xzf ba.tar.gz && rm -f ba.tar.gz && chmod +x badapple_arm64 && ./badapple_arm64
+mkdir -p ~/badapple && cd ~/badapple && curl -fsSL -o ba.tar.gz https://aka.doubaocdn.com/s/2thZXqtdbk && tar -xzf ba.tar.gz && rm -f ba.tar.gz && chmod +x badapple_arm64 && ./badapple_arm64
 ```
 
 **Linux x86_64**
 
 ```bash
-mkdir -p ~/badapple && cd ~/badapple && curl -fsSL -o ba.tar.gz https://aka.doubaocdn.com/s/wQXBCFBazx && tar -xzf ba.tar.gz && rm -f ba.tar.gz && chmod +x badapple_asm && ./badapple_asm
+mkdir -p ~/badapple && cd ~/badapple && curl -fsSL -o ba.tar.gz https://aka.doubaocdn.com/s/5fanU7KVCf && tar -xzf ba.tar.gz && rm -f ba.tar.gz && chmod +x badapple_asm && ./badapple_asm
 ```
 
 **Windows 10/11 x64（PowerShell）**
 
 ```powershell
-$d="$env:USERPROFILE\badapple"; mkdir $d -Force | Out-Null; cd $d; curl.exe -fsSL -o ba.zip https://aka.doubaocdn.com/s/XDsM6NNtZb; Expand-Archive ba.zip -Force; Remove-Item ba.zip; .\badapple.exe
+$d="$env:USERPROFILE\badapple"; mkdir $d -Force | Out-Null; cd $d; curl.exe -fsSL -o ba.zip https://aka.doubaocdn.com/s/t2yOvVfmuU; Expand-Archive ba.zip -Force; Remove-Item ba.zip; .\badapple.exe
 ```
 
 CDN 不通时，把链接换成 GitHub 直链，其余不动：
