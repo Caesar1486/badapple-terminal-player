@@ -92,17 +92,17 @@ set_buf:                        # rcx=缓冲
     mov  %rcx, curaddr(%rip)
     ret
 
-read_all:                       # rcx=路径 -> rax=长度 rdx=缓冲
+read_all:                       # rcx=路径 -> rax=长度 rdx=缓冲；失败 rax=0
     push %rbp
     mov  %rsp, %rbp
     sub  $0x80, %rsp
     mov  %rcx, -8(%rbp)
     mov  -8(%rbp), %rcx
-    mov  $0x80000000, %edx
-    mov  $1, %r8d
+    mov  $0x80000000, %edx       # GENERIC_READ
+    mov  $1, %r8d                # FILE_SHARE_READ
     xor  %r9d, %r9d
-    movq $3, 0x20(%rsp)
-    movq $0x80, 0x28(%rsp)
+    movq $3, 0x20(%rsp)          # OPEN_EXISTING
+    movq $0x80, 0x28(%rsp)       # FILE_ATTRIBUTE_NORMAL
     movq $0, 0x30(%rsp)
     call *__imp_CreateFileA(%rip)
     cmp  $-1, %rax
@@ -115,16 +115,27 @@ ra_loop:
     mov  -16(%rbp), %rcx
     mov  -24(%rbp), %rdx
     add  -32(%rbp), %rdx
-    mov  $0x40000000, %r8d
+    mov  $0x800000, %r8d         # 每块 8MB
     lea  -40(%rbp), %r9
     movq $0, 0x20(%rsp)
     call *__imp_ReadFile(%rip)
     test %eax, %eax
     jz   ra_fail_read
-    mov  -40(%rbp), %rax
-    add  %rax, -32(%rbp)
-    test %rax, %rax
-    jnz  ra_loop
+    mov  -40(%rbp), %eax
+    test %eax, %eax
+    jz   ra_done
+    mov  -32(%rbp), %rdx
+    add  %rax, %rdx
+    mov  %rdx, -32(%rbp)
+    cmp  $41943040, %rdx         # 缓冲上限 40MB
+    jbe  ra_loop
+    mov  -16(%rbp), %rcx
+    call *__imp_CloseHandle(%rip)
+    movl $65535, last_err(%rip)
+    xor  %eax, %eax
+    leave
+    ret
+ra_done:
     mov  -16(%rbp), %rcx
     call *__imp_CloseHandle(%rip)
     mov  -32(%rbp), %rax
@@ -139,7 +150,6 @@ ra_fail_create:
     ret
 ra_fail_read:
     call *__imp_GetLastError(%rip)
-    add  $900000, %eax
     mov  %eax, last_err(%rip)
     xor  %eax, %eax
     leave
