@@ -4,10 +4,11 @@
     .text
     .globl _start
 _start:
-    movq 16(%rsp), %rdi
-    testq %rdi, %rdi
-    jnz  1f
+    movq  (%rsp), %rax
     leaq  d_in(%rip), %rdi
+    cmpq  $2, %rax
+    jl    1f
+    movq  16(%rsp), %rdi
 1:  movq  %rdi, %r12
     xorl  %esi, %esi
     movl  $2, %eax              # open(in, O_RDONLY)
@@ -69,10 +70,11 @@ _start:
     decl  %ecx
     jnz   4b
 
-    movq  24(%rsp), %rdi
-    testq %rdi, %rdi
-    jnz   5f
+    movq  (%rsp), %rax
     leaq  d_out(%rip), %rdi
+    cmpq  $3, %rax
+    jl    5f
+    movq  24(%rsp), %rdi
 5:  movq  %rdi, %r12
     movl  $577, %esi            # O_WRONLY|O_CREAT|O_TRUNC
     movl  $2, %eax

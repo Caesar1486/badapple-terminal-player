@@ -19,7 +19,7 @@ if command -v ffmpeg >/dev/null; then
 else
   [ -f assets/audio.pcm ] && ok "assets/audio.pcm（沿用已有）" || skp "没有 ffmpeg 也没有音轨"
 fi
-bash tools/build_tools.sh linux >/dev/null 2>&1 && build/frames60 >/dev/null 2>&1 \
+bash tools/build_tools.sh linux >/dev/null 2>&1 && ./build/frames60 >/dev/null 2>&1 \
   && ok "data/frames60.bin" || bad "frames60 生成"
 
 echo "== 汇编工具（三平台） =="
@@ -64,7 +64,7 @@ if bash tools/build_asm.sh linux >/dev/null 2>&1; then
     ff=data/frames.bin; [ "$fps" = 60 ] && ff=data/frames60.bin
     o=$(mktemp); ./build/badapple_asm --file "$ff" --plain --no-audio --fps "$fps" \
       --start 500 --limit 61 >"$o" 2>/dev/null
-    build/frames_check "$o" "$ff" 500 61 >/dev/null && ok "画面 ${fps}fps 61 帧" || bad "画面 ${fps}fps"
+    ./build/frames_check "$o" "$ff" 500 61 >/dev/null && ok "画面 ${fps}fps 61 帧" || bad "画面 ${fps}fps"
     rm -f "$o"
     if [ -f "assets/audio.pcm" ]; then
       tmp=$(mktemp -d)
@@ -102,7 +102,7 @@ if [ -n "$ndk" ] && ANDROID_NDK="$ndk" bash tools/build_asm.sh android >/dev/nul
         ff=data/frames.bin; [ "$fps" = 60 ] && ff=data/frames60.bin
         o=$(mktemp); "$qemu" build/badapple_arm64_static --file "$ff" --plain --no-audio --fps "$fps" \
           --start 500 --limit 61 >"$o" 2>/dev/null
-        build/frames_check "$o" "$ff" 500 61 >/dev/null \
+        ./build/frames_check "$o" "$ff" 500 61 >/dev/null \
           && ok "画面 ${fps}fps（qemu 静态版）" || bad "安卓 ${fps}fps 画面"
         rm -f "$o"
       done
@@ -136,7 +136,7 @@ EOF
         BADAPPLE_PLAIN=1 BADAPPLE_FPS=30 BADAPPLE_START=500 BADAPPLE_LIMIT=61 \
         timeout 300 "$WINE64" badapple.exe > out.txt 2>/dev/null )
       sz=$(stat -c%s "$wt/out.raw")
-      build/frames_check "$wt/out.txt" data/frames.bin 500 61 >/dev/null \
+      ./build/frames_check "$wt/out.txt" data/frames.bin 500 61 >/dev/null \
         && dd if=assets/audio.pcm bs=1 skip=800000 count=$sz 2>/dev/null | cmp -s - "$wt/out.raw" \
         && ok "wine 画面 61 帧 + 音频字节" || bad "wine 运行"
       rm -rf "$wt"

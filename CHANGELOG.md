@@ -3,10 +3,25 @@
 本项目遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 规范，
 版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [0.3.3] - 2026-12-13
+
+### Changed
+- Windows 帧工具不再经 CRT：`_start` 直连 kernel32，参数由 `GetCommandLineA` 自行切分，`argc` 含程序名，与常规 argv 一致。
+- Windows 读文件改为 8MB 分块读取并带 40MB 缓冲上限，越界直接报错；建文件/读文件失败分别回传系统错误码。
+- `frames_check` 的行指针改为 64 位运算，文本游标按行尾换行推进，行尾空格仍忽略；比较不再逐段重扫，61 帧跑完约 3 秒。
+
+### Fixed
+- `frames60` 在 Linux / aarch64 上按 `argc` 判断参数：无参数时走默认路径，不再把环境区指针当成输入文件名。
+- `tools/selftest.sh` 改用以 `./` 开头的产物路径，`frames60 生成` 一项恢复为真实通过。
+
+### Verified
+- Windows（GitHub Actions `windows-latest` + msys2，真编真跑）：`frames60` 输出与 `data/frames60.bin` 逐字节一致（31,545,614 字节）；`frames_pack` 输出与 `data/frames.bin` 逐字节一致（15,772,814 字节）；`frames_check` 正例 `OK`、起始帧错位 `FAIL`；播放器 `BADAPPLE_PLAIN=1` 的文本与 Linux 版哈希一致。
+- Linux x86_64、aarch64（qemu）三件套仍为逐字节一致。
+
 ## [0.3.2] - 2026-12-13
 
 ### Added
-- 帧工具补齐另外两个平台：`asm/tools/aarch64/*.S`（安卓，NDK clang + 直连 syscall）、`asm/tools/win64/*.S`（Windows，kernel32 + mingw CRT），参数与输出跟 x86_64 版一致。
+- 帧工具补齐另外两个平台：`asm/tools/aarch64/*.S`（安卓，NDK clang + 直连 syscall）、`asm/tools/win64/*.S`（Windows，kernel32 直连调用），参数与输出跟 x86_64 版一致。
 - `tools/build_tools.sh` 支持 `linux|android|windows|all` 四个目标，按平台分目录产出。
 
 ### Changed

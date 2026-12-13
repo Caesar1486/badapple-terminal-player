@@ -104,12 +104,12 @@ bash tools/extract_frames.sh "frames/%04d.png"    # PNG 序列 → data/frames.b
 两条命令都会顺带生成 `data/frames60.bin`。
 
 工具本身按平台分开放：`asm/tools/*.S`（Linux x86_64，`as`+`ld`）、
-`asm/tools/aarch64/*.S`（安卓 Termux，NDK clang）、`asm/tools/win64/*.S`（Windows，kernel32 + mingw）。
+`asm/tools/aarch64/*.S`（安卓 Termux，NDK clang）、`asm/tools/win64/*.S`（Windows x64，`as`+`ld` 直连 kernel32）。
 
 ```bash
 bash tools/build_tools.sh linux      # 三个工具 → build/
 bash tools/build_tools.sh android    # → build/tools/aarch64/（需要 ANDROID_NDK_HOME）
-bash tools/build_tools.sh windows    # → build/tools/win64/（需要 mingw）
+bash tools/build_tools.sh windows    # → build/tools/win64/（需要 x86_64-w64-mingw32-ld）
 ```
 
 三个平台的三件套是同名的 `frames60`、`frames_pack`、`frames_check`，参数一致，输出也一致。
@@ -132,9 +132,9 @@ Linux 跑 30/60 两档 61 帧，跟帧文件逐字符对照；Linux 再验两档
 | Linux 60fps 61 帧 | 1.016s，1830 行，0 差异 |
 | 安卓 30fps（qemu，静态版） | 1830 行，行宽/字符集通过；80×24 与 80×48 两种终端重排后均不越界 |
 | 安卓 60fps（qemu，静态版） | 1830 行，行宽/字符集通过 |
-| Windows 30fps（wine） | 1830 行，0 差异；waveOut 输出与音轨逐字节相同 |
-| Windows 60fps（wine） | 同上，按 60fps 的采样块核对 |
-| 自检脚本 | PASS 12 / FAIL 0 / SKIP 1（无 Windows 交叉链接器时） |
+| Windows x64 三件套（Actions windows-latest） | `frames60` 输出与 `data/frames60.bin` 逐字节一致（31,545,614 字节）；`frames_pack` 回环逐字节一致；`frames_check` 正例 OK、负例 FAIL |
+| Windows 播放器文本（同上） | `BADAPPLE_PLAIN=1` 输出 1830 行，sha256 与 Linux 版相同 |
+| 自检脚本 | PASS 11 / FAIL 0 / SKIP 2（本机无 NDK 与 mingw 链接器时） |
 
 ## 数据格式
 

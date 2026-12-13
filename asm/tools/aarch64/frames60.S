@@ -3,10 +3,12 @@
     .text
     .globl _start
 _start:
-    ldr  x1, [sp, #16]
-    cbnz x1, 1f
+    ldr  x9, [sp]              // argc
     adrp x1, d_in
     add  x1, x1, :lo12:d_in
+    cmp  x9, #2
+    b.lt 1f
+    ldr  x1, [sp, #16]
 1:  mov  x0, #-100
     mov  x2, #0
     mov  x3, #0
@@ -70,10 +72,12 @@ _start:
     subs w27, w27, #1
     b.ne 4b
 
-    ldr  x1, [sp, #24]
-    cmp  x1, #0
-    b.eq 5f
-    mov  x28, x1
+    ldr  x9, [sp]              // argc
+    adrp x28, d_out
+    add  x28, x28, :lo12:d_out
+    cmp  x9, #3
+    b.lt 6f
+    ldr  x28, [sp, #24]
     b    6f
 5:  adrp x28, d_out
     add  x28, x28, :lo12:d_out

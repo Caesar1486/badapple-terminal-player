@@ -54,6 +54,7 @@ tool_main:
     imul -48(%rbp), %eax
     imul -52(%rbp), %eax
     mov  %eax, %ecx
+    cld
     rep movsb
 
     mov  argvtab+16(%rip), %rcx
