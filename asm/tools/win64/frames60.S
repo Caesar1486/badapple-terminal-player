@@ -121,9 +121,15 @@ read_all:
     movq $3, 0x20(%rsp)
     movq $0, 0x28(%rsp)
     movq $0, 0x30(%rsp)
+    mov  %rcx, -48(%rbp)
+    lea  m_cf(%rip), %rcx
+    call puts_z
+    mov  -48(%rbp), %rcx
     call CreateFileA
     cmp  $-1, %rax
     je   cf_fail
+    lea  m_cfok(%rip), %rcx
+    call puts_z
     mov  %rax, -16(%rbp)
     lea  inbuf(%rip), %rdx
     mov  %rdx, -24(%rbp)
@@ -136,6 +142,8 @@ ra_loop:
     mov  $0x40000000, %r8d
     lea  -40(%rbp), %r9
     movq $0, 0x20(%rsp)
+    lea  m_rf(%rip), %rcx
+    call puts_z
     call ReadFile
     test %eax, %eax
     jz   rf_fail
