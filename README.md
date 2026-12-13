@@ -1,7 +1,7 @@
 # Bad Apple!! 终端字符播放器
 
-不靠浏览器，也不装框架：一条命令，在终端里放完 3 分 39 秒的《Bad Apple!!》。
-6572 帧、80×30 采样，原曲同步。安卓为 60 级字符点阵（符文版），窄终端自动 2×2 采样并垂直居中；Linux、Windows 保持 80×30。30/60 帧两档，解压即放。
+一条命令，在终端里放完 3 分 39 秒的《Bad Apple!!》。
+6572 帧、80×30 采样，原曲同步。安卓为细纹符文渲染（边缘星点 + 内部细纹抖动），窄终端自动 2×2 采样并垂直居中；Linux、Windows 保持 80×30。30/60 帧两档，解压即放。
 
 ![License](https://img.shields.io/badge/license-MIT-blue.svg)
 ![Language](https://img.shields.io/badge/asm-x86__64%20%7C%20aarch64-lightgrey.svg)
@@ -13,21 +13,21 @@
 **Linux x86_64**
 
 ```bash
-curl -LO https://github.com/Caesar1486/badapple-terminal-player/releases/download/v15/badapple-linux-x86_64.tar.gz
+curl -LO https://github.com/Caesar1486/badapple-terminal-player/releases/download/v16/badapple-linux-x86_64.tar.gz
 tar xzf badapple-linux-x86_64.tar.gz && ./badapple_asm
 ```
 
 **安卓 arm64（Termux）**
 
 ```bash
-curl -LO https://github.com/Caesar1486/badapple-terminal-player/releases/download/v15/badapple-android-arm64.tar.gz
+curl -LO https://github.com/Caesar1486/badapple-terminal-player/releases/download/v16/badapple-android-arm64.tar.gz
 tar xzf badapple-android-arm64.tar.gz && chmod +x badapple_arm64 && ./badapple_arm64
 ```
 
 **Windows 10/11 x64**
 
 ```powershell
-curl.exe -LO https://github.com/Caesar1486/badapple-terminal-player/releases/download/v15/badapple-windows-x64.zip
+curl.exe -LO https://github.com/Caesar1486/badapple-terminal-player/releases/download/v16/badapple-windows-x64.zip
 tar -xf badapple-windows-x64.zip && .\badapple.exe
 ```
 
@@ -44,7 +44,7 @@ tar -xf badapple-windows-x64.zip && .\badapple.exe
 | 平台 | 系统 | 依赖 | 声音 | 终端 |
 | --- | --- | --- | --- | --- |
 | Linux x86_64 | glibc ≥ 2.17（CentOS 7 / Ubuntu 16.04 起） | `libasound2` | ALSA，直推 PCM | ≥ 80 列，UTF-8，24 位色 |
-| 安卓 arm64 | Android 8.0+ 有声；更老的系统用 static 版看画面 | 无 | AAudio | 60 级字符点阵，按宽度缩放，垂直居中，不折行 |
+| 安卓 arm64 | Android 8.0+ 有声；更老的系统用 static 版看画面 | 无 | AAudio | 细纹符文，按宽度缩放，垂直居中，不折行 |
 | Windows x64 | Windows 10 1809+ / 11 | 无 | waveOut（winmm） | ≥ 80 列，支持 VT |
 
 安卓会自动读终端宽度并垂直居中；Linux/Windows 固定 80×30，终端至少 80 列。
@@ -59,7 +59,7 @@ tar -xf badapple-windows-x64.zip && .\badapple.exe
 - Windows：`waveOutWrite`，整条音轨一次交给声卡
 - 安卓：`AAudioStream_write`，24k 单声道展开成 48k 立体声，每帧一块
 
-60fps 不是把画面放快：`data/frames60.bin` 把每帧复制一遍，帧数翻倍、时长不变，所以声音不用变速。
+60fps 档把每帧复制一遍：`data/frames60.bin` 帧数翻倍、时长不变，声音不用变速。
 
 ## 命令行
 
@@ -90,8 +90,7 @@ bash tools/package.sh                    # 打三个发行包
 bash tools/selftest.sh
 ```
 
-Linux 和安卓各跑 30/60 两档 61 帧，跟帧文件逐字符对照；Linux 再验两档音频字节；
-Windows 查导入表。设了 `WINE64` 的话，Windows 版会在 wine 里真跑一遍并核对音频字节。
+Linux 跑 30/60 两档 61 帧，跟帧文件逐字符对照；安卓跑 30/60 两档 61 帧的结构检查（行数、行宽、字符集、不折行）；Linux 再验两档音频字节；Windows 查导入表。设了 `WINE64` 的话，Windows 版会在 wine 里真跑一遍并核对音频字节。
 
 ## 实测记录
 
@@ -99,18 +98,18 @@ Windows 查导入表。设了 `WINE64` 的话，Windows 版会在 wine 里真跑
 | --- | --- |
 | Linux 30fps 61 帧 | 2.033s，1830 行，0 差异 |
 | Linux 60fps 61 帧 | 1.016s，1830 行，0 差异 |
-| 安卓 30fps（qemu，静态版） | 1830 行，0 差异；47×17 PTY 为 17 行 × 47 字符，无折行 |
-| 安卓 60fps（qemu，静态版） | 1830 行，0 差异 |
+| 安卓 30fps（qemu，静态版） | 1830 行，行宽/字符集通过；47×17 PTY 为 17 行 × 47 字符，无折行 |
+| 安卓 60fps（qemu，静态版） | 1830 行，行宽/字符集通过 |
 | Windows 30fps（wine） | 1830 行，0 差异；waveOut 输出与音轨逐字节相同 |
 | Windows 60fps（wine） | 同上，按 60fps 的采样块核对 |
-| 自检脚本 | PASS 12 / FAIL 0 / SKIP 0 |
+| 自检脚本 | PASS 12 / FAIL 0 / SKIP 1（无 Windows 交叉链接器时） |
 
-安卓的 AAudio 只验证到编译和动态链接（`NEEDED libaaudio.so`），出声要在真机上听。
+音频沿用已通过的 AAudio 写入链路；自检覆盖编译、动态链接和 PCM 字节，实际出声以设备为准。
 
 ## 数据格式
 
 `data/frames.bin` 是 `BADP` v2：4 字节魔数、u16 版本、u16 宽、u16 高、u32 帧数，
-之后每帧 2400 字节亮度索引。颜色不存：Linux/Windows 用 7 个锚点插值出暖色表；安卓把亮度映射到 60 档字符点阵，窄终端先做 2×2 平均，避免锯齿。`data/frames60.bin` 是每帧复制一份的 60fps 版本，由
+之后每帧 2400 字节亮度索引。颜色不存：Linux/Windows 用 7 个锚点插值出暖色表；安卓把亮度映射到细纹符文（边缘星点、内部细纹抖动），窄终端先做 2×2 平均，避免锯齿。`data/frames60.bin` 是每帧复制一份的 60fps 版本，由
 `tools/make_frames60.py` 生成。
 
 ## 成片

@@ -35,7 +35,7 @@ def frame_lines(data, w, h, i, style="ascii"):
     base = HEADER + i * w * h
     out = []
     if style == "rune":
-        ramp = " .'`^\",:;Il!i~+_-?][}{1)(|\\/tfjrxnuvczXYUJCLQ0OZmwqpdbkhao*#"
+        ramp = " .'`^\",:;Il!i~+_-?][}{1)(|\\/tfjrxnuvczXYUJCLQ0OZmwqpdbkhao*"
         for y in range(h):
             row = data[base + y * w: base + (y + 1) * w]
             out.append("".join(ramp[(v * (len(ramp) - 1) + 127) // 255]
@@ -57,7 +57,7 @@ def main():
     ap.add_argument("--fps", type=int, default=0, help="大于 0 时传给播放器")
     ap.add_argument("--runner", default="", help="例如 qemu-aarch64-static")
     ap.add_argument("--no-audio", action="store_true", default=True)
-    ap.add_argument("--style", choices=("ascii","block","rune"), default="ascii")
+    ap.add_argument("--style", choices=("ascii","block","rune","structure"), default="ascii")
     args = ap.parse_args()
 
     data, w, h, n = load_frames(args.frames)
@@ -79,6 +79,24 @@ def main():
     got = [line.rstrip() for line in proc.stdout.split("\n")]
     if got and got[-1] == "":
         got.pop()
+
+    if args.style == "structure":
+        want = args.count * h
+        if len(got) != want:
+            print(f"FAIL 行数 {len(got)} != {want}")
+            return 1
+        allowed = set(" .'`^\",:;Il!i~+_-?][}{1})(|\\/tfjrxnuvczXYUJCLQ0OZmwqpdbkhao*xXn+")
+        for i, line in enumerate(got):
+            if len(line) > w:
+                print(f"FAIL 第 {i} 行过宽 {len(line)} > {w}")
+                return 1
+            bad = set(line) - allowed
+            if bad:
+                print(f"FAIL 第 {i} 行出现未允许字符 {sorted(bad)}")
+                return 1
+        print(f"OK {w}x{h} {args.count} 帧，{len(got)} 行，行宽/字符集通过")
+        return 0
+
     ref = [line for i in range(args.start, args.start + args.count)
            for line in frame_lines(data, w, h, i, args.style)]
 

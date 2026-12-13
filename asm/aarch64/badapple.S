@@ -1,7 +1,7 @@
 // badapple.S —— 纯汇编 Bad Apple!! 终端播放器（aarch64 / Android / Termux）
 //
 // 直接走 Linux 系统调用，不链接 bionic、不用 libc，静态 PIE。
-// 画面：读 data/frames.bin（BADP v2），从原版影绘逐帧生成的 80x30 字符画。
+// 画面：读 data/frames.bin（BADP v2），按 80x30 从视频逐帧采样。
 // 音频：AAudio 48k 立体声，子进程推 24k 单声道 PCM，阻塞不拖画面。
 //
 // 汇编+链接（NDK）:
@@ -66,25 +66,43 @@ def_pcm:   .asciz "assets/audio.pcm"
 def_frames60: .asciz "data/frames60.bin"
 
     .section .rodata
+gh1:
+    .ascii "xXnx"
+gh2:
+    .ascii "nt+n"
+gh3:
+    .ascii "+t:+"
+gh4:
+    .ascii ":.-:"
+gh5:
+    .ascii ".`'."
 glyph_lut:
     .byte 32,32,32,46,46,46,46,39,39,39,39,96,96,96,96,96
-    .byte 94,94,94,94,34,34,34,34,44,44,44,44,44,58,58,58
-    .byte 58,59,59,59,59,73,73,73,73,73,108,108,108,108,33,33
-    .byte 33,33,105,105,105,105,105,126,126,126,126,43,43,43,43,95
-    .byte 95,95,95,45,45,45,45,45,63,63,63,63,93,93,93,93
-    .byte 91,91,91,91,91,125,125,125,125,123,123,123,123,49,49,49
-    .byte 49,49,41,41,41,41,40,40,40,40,124,124,124,124,124,92
-    .byte 92,92,92,47,47,47,47,116,116,116,116,116,102,102,102,102
-    .byte 106,106,106,106,114,114,114,114,114,120,120,120,120,110,110,110
-    .byte 110,117,117,117,117,117,118,118,118,118,99,99,99,99,122,122
-    .byte 122,122,122,88,88,88,88,89,89,89,89,85,85,85,85,85
-    .byte 74,74,74,74,67,67,67,67,76,76,76,76,76,81,81,81
-    .byte 81,48,48,48,48,79,79,79,79,90,90,90,90,90,109,109
-    .byte 109,109,119,119,119,119,113,113,113,113,113,112,112,112,112,100
-    .byte 100,100,100,98,98,98,98,98,107,107,107,107,104,104,104,104
-    .byte 97,97,97,97,97,111,111,111,111,42,42,42,42,35,35,35
+    .byte 94,94,94,94,34,34,34,34,34,44,44,44,44,58,58,58
+    .byte 58,59,59,59,59,59,73,73,73,73,108,108,108,108,108,33
+    .byte 33,33,33,105,105,105,105,126,126,126,126,126,43,43,43,43
+    .byte 95,95,95,95,95,45,45,45,45,63,63,63,63,93,93,93
+    .byte 93,93,91,91,91,91,125,125,125,125,125,123,123,123,123,49
+    .byte 49,49,49,41,41,41,41,41,40,40,40,40,124,124,124,124
+    .byte 124,92,92,92,92,47,47,47,47,116,116,116,116,116,102,102
+    .byte 102,102,106,106,106,106,106,114,114,114,114,120,120,120,120,110
+    .byte 110,110,110,110,117,117,117,117,118,118,118,118,118,99,99,99
+    .byte 99,122,122,122,122,88,88,88,88,88,89,89,89,89,85,85
+    .byte 85,85,85,74,74,74,74,67,67,67,67,76,76,76,76,76
+    .byte 81,81,81,81,48,48,48,48,48,79,79,79,79,90,90,90
+    .byte 90,109,109,109,109,109,119,119,119,119,113,113,113,113,113,112
+    .byte 112,112,112,100,100,100,100,98,98,98,98,98,107,107,107,107
+    .byte 104,104,104,104,104,97,97,97,97,111,111,111,111,42,42,42
 color_lut:
     .byte 59,10,10, 122,31,31, 181,70,46, 217,130,74, 232,176,106, 242,217,168, 251,243,226
+hud_fill_col:
+    .ascii "\033[38;2;232;176;106m"
+hud_empty_col:
+    .ascii "\033[38;2;74;42;30m"
+hud_on:
+    .byte 0xE2,0x94,0x81
+hud_off:
+    .byte 0xE2,0x94,0x80
 esc_fg:
     .ascii "\033[38;2;251;243;226m"
 s_splash: .ascii "\x1b[2J\x1b[H\x1b[38;2;244;223;182m  BAD APPLE!!\x1b[0m  terminal player\n\n  6572 frames   80x30   3:39\n  ------------------------------------\n  starting\n"
@@ -95,9 +113,9 @@ s_title: .ascii "\x1b[38;2;251;243;226mBAD APPLE!!\x1b[0m\n终端字符播放器
 s_title_len = . - s_title
 s_mark:  .ascii "> "
 s_blank: .ascii "  "
-s_o1: .ascii "1) 30 fps  60 级符文\n"
+s_o1: .ascii "1) 30 fps  细纹符文\n"
 s_o1_len = . - s_o1
-s_o2: .ascii "2) 60 fps  60 级符文\n"
+s_o2: .ascii "2) 60 fps  细纹符文\n"
 s_o2_len = . - s_o2
 s_o3: .ascii "3) 退出\n"
 s_o3_len = . - s_o3
@@ -140,6 +158,7 @@ g_oh:       .skip 4
 g_top:      .skip 4
 g_smooth:   .skip 4
 winsize:    .skip 8
+g_lum:      .skip 2400
 g_colmap:   .skip 80
 g_src_chunk: .skip 4
 .align 6
@@ -480,6 +499,7 @@ play_loop:
     mov  x19, x3                 // 源帧
 
     bl   render_frame
+    bl   render_hud
 
     // 输出
     mov  x0, #1
@@ -566,10 +586,92 @@ done:
 
 // ---------------------------------------------------------------- 渲染
 // x19 = 帧数据；输出写到 outbuf，末尾放 x20
+// 先把整帧降采样成 80x30 的亮度格，梯度在格子上算
+build_lum:
+    stp  x29, x30, [sp, #-16]!
+    adrp x0, g_smooth
+    add  x0, x0, :lo12:g_smooth
+    ldr  w27, [x0]
+    mov  w22, #0
+bl_row:
+    adrp x0, g_oh
+    add  x0, x0, :lo12:g_oh
+    ldr  w0, [x0]
+    cmp  w22, w0
+    b.hs bl_done
+
+    adrp x0, g_rowmap
+    add  x0, x0, :lo12:g_rowmap
+    ldrb w26, [x0, w22, uxtw]
+    mov  w1, #80
+    mul  w1, w26, w1
+    adrp x0, g_cur
+    add  x0, x0, :lo12:g_cur
+    ldr  w2, [x0]
+    adrp x0, g_fsz
+    add  x0, x0, :lo12:g_fsz
+    ldr  w3, [x0]
+    mul  w2, w2, w3
+    add  w1, w1, w2
+    adrp x0, g_base
+    add  x0, x0, :lo12:g_base
+    ldr  x0, [x0]
+    add  x0, x0, #14
+    add  x19, x0, x1
+
+    add  x25, x19, #80
+    cmp  w26, #29
+    b.lo 1f
+    mov  x25, x19
+1:
+    mov  w23, #0
+bl_col:
+    adrp x0, g_ow
+    add  x0, x0, :lo12:g_ow
+    ldr  w0, [x0]
+    cmp  w23, w0
+    b.hs bl_next
+
+    adrp x0, g_colmap
+    add  x0, x0, :lo12:g_colmap
+    ldrb w1, [x0, w23, uxtw]
+    cbz  w27, 2f
+    add  w2, w1, #1
+    cmp  w2, #79
+    b.ls 3f
+    mov  w2, #79
+3:  ldrb w3, [x19, w1, uxtw]
+    ldrb w4, [x19, w2, uxtw]
+    ldrb w5, [x25, w1, uxtw]
+    ldrb w6, [x25, w2, uxtw]
+    add  w3, w3, w4
+    add  w5, w5, w6
+    add  w3, w3, w5
+    lsr  w24, w3, #2
+    b    4f
+2:  ldrb w24, [x19, w1, uxtw]
+4:
+    mov  w0, #80
+    mul  w0, w22, w0
+    add  w0, w0, w23
+    adrp x1, g_lum
+    add  x1, x1, :lo12:g_lum
+    strb w24, [x1, w0, uxtw]
+    add  w23, w23, #1
+    b    bl_col
+
+bl_next:
+    add  w22, w22, #1
+    b    bl_row
+bl_done:
+    ldp  x29, x30, [sp], #16
+    ret
+
 render_frame:
     stp  x29, x30, [sp, #-16]!
     adrp x20, outbuf
     add  x20, x20, :lo12:outbuf
+    bl   build_lum
 
     // 窄终端做 2x2 平均，宽终端逐像素采样
     adrp x0, g_smooth
@@ -622,6 +724,11 @@ rf_row_loop:
     b.lo 1f
     mov  x25, x19
 1:
+    mov  w0, #80
+    mul  w0, w22, w0
+    adrp x26, g_lum
+    add  x26, x26, :lo12:g_lum
+    add  x26, x26, w0, uxtw
     adrp x0, g_plain
     add  x0, x0, :lo12:g_plain
     ldr  w0, [x0]
@@ -656,30 +763,122 @@ rf_col_loop:
     cmp  w23, w0
     b.hs rf_col_done
 
-    adrp x0, g_colmap
-    add  x0, x0, :lo12:g_colmap
-    ldrb w1, [x0, w23, uxtw]
-    cbz  w27, rf_sample_one
-
-    // 2x2 平均，右/下越界时贴边
-    add  w2, w1, #1
-    cmp  w2, #79
-    b.ls 2f
-    mov  w2, #79
-2:  ldrb w3, [x19, w1, uxtw]
-    ldrb w4, [x19, w2, uxtw]
-    ldrb w5, [x25, w1, uxtw]
-    ldrb w6, [x25, w2, uxtw]
-    add  w3, w3, w4
-    add  w5, w5, w6
-    add  w3, w3, w5
-    lsr  w24, w3, #2
-    b    rf_emit_glyph
-
-rf_sample_one:
-    ldrb w24, [x19, w1, uxtw]
+    mov  w28, w23
+    ldrb w28, [x26, w28, uxtw]   // 格子亮度
 
 rf_emit_glyph:
+    // 左邻
+    cbz  w23, 40f
+    sub  w0, w23, #1
+    ldrb w4, [x26, w0, uxtw]
+    b    41f
+40: mov  w4, w28
+41:
+    // 右邻
+    add  w0, w23, #1
+    adrp x1, g_ow
+    add  x1, x1, :lo12:g_ow
+    ldr  w1, [x1]
+    cmp  w0, w1
+    b.hs 42f
+    ldrb w6, [x26, w0, uxtw]
+    b    43f
+42: mov  w6, w28
+43:
+    // 上邻
+    cbz  w22, 44f
+    sub  x1, x26, #80
+    ldrb w7, [x1, w23, uxtw]
+    b    45f
+44: mov  w7, w28
+45:
+    // 下邻
+    add  w0, w22, #1
+    adrp x1, g_oh
+    add  x1, x1, :lo12:g_oh
+    ldr  w1, [x1]
+    cmp  w0, w1
+    b.hs 46f
+    add  x1, x26, #80
+    ldrb w9, [x1, w23, uxtw]
+    b    47f
+46: mov  w9, w28
+47:
+    // 梯度 = 四邻最大差
+    sub  w0, w28, w4
+    cmp  w0, #0
+    cneg w0, w0, mi
+    sub  w1, w28, w6
+    cmp  w1, #0
+    cneg w1, w1, mi
+    cmp  w0, w1
+    csel w0, w0, w1, hs
+    sub  w1, w28, w7
+    cmp  w1, #0
+    cneg w1, w1, mi
+    cmp  w0, w1
+    csel w0, w0, w1, hs
+    sub  w1, w28, w9
+    cmp  w1, #0
+    cneg w1, w1, mi
+    cmp  w0, w1
+    csel w24, w0, w1, hs        // 梯度
+
+    // 强边缘用星点，内部用细纹抖动
+    cmp  w24, #45
+    b.lo 50f
+    cmp  w28, #110
+    b.lo 50f
+    cmp  w28, #180
+    b.lo 48f
+    mov  w24, #'*'
+    b    60f
+48: mov  w24, #'+'
+    b    60f
+50:
+    mov  w1, w23
+    mov  w2, #7
+    mul  w1, w1, w2
+    mov  w2, w22
+    mov  w3, #13
+    madd w1, w2, w3, w1
+    and  w1, w1, #3
+    cmp  w28, #195
+    b.lo 51f
+    adrp x0, gh1
+    add  x0, x0, :lo12:gh1
+    ldrb w24, [x0, w1, uxtw]
+    b    60f
+51: cmp  w28, #155
+    b.lo 52f
+    adrp x0, gh2
+    add  x0, x0, :lo12:gh2
+    ldrb w24, [x0, w1, uxtw]
+    b    60f
+52: cmp  w28, #115
+    b.lo 53f
+    adrp x0, gh3
+    add  x0, x0, :lo12:gh3
+    ldrb w24, [x0, w1, uxtw]
+    b    60f
+53: cmp  w28, #75
+    b.lo 54f
+    adrp x0, gh4
+    add  x0, x0, :lo12:gh4
+    ldrb w24, [x0, w1, uxtw]
+    b    60f
+54: cmp  w28, #35
+    b.lo 55f
+    adrp x0, gh5
+    add  x0, x0, :lo12:gh5
+    ldrb w24, [x0, w1, uxtw]
+    b    60f
+55: cmp  w28, #8
+    b.lo 56f
+    mov  w24, #'.'
+    b    60f
+56: mov  w24, #' '
+60:
     adrp x0, g_plain
     add  x0, x0, :lo12:g_plain
     ldr  w0, [x0]
@@ -687,7 +886,7 @@ rf_emit_glyph:
 
     // 亮度分 7 档暖色，换档才发一次颜色
     mov  w1, #7
-    mul  w1, w24, w1
+    mul  w1, w28, w1
     lsr  w1, w1, #8
     cmp  w1, w21
     b.eq rf_write_glyph
@@ -718,9 +917,7 @@ rf_emit_glyph:
     add  x20, x20, #1
 
 rf_write_glyph:
-    adrp x0, glyph_lut
-    add  x0, x0, :lo12:glyph_lut
-    ldrb w0, [x0, w24, uxtw]
+    mov  w0, w24
     strb w0, [x20]
     add  x20, x20, #1
     add  w23, w23, #1
@@ -730,10 +927,20 @@ rf_col_done:
     adrp x0, g_plain
     add  x0, x0, :lo12:g_plain
     ldr  w0, [x0]
-    cbz  w0, rf_next_row
+    cbz  w0, 1f
     mov  w0, #10
     strb w0, [x20]
     add  x20, x20, #1
+    b    rf_next_row
+1:
+    // 擦掉本行右侧的旧字符，避免上一帧残留
+    mov  w0, #27
+    strb w0, [x20]
+    mov  w0, #'['
+    strb w0, [x20, #1]
+    mov  w0, #'K'
+    strb w0, [x20, #2]
+    add  x20, x20, #3
 
 rf_next_row:
     add  w22, w22, #1
@@ -764,6 +971,129 @@ rf_rows_done:
 
 rf_ret:
     ldp  x29, x30, [sp], #16
+    ret
+
+// 画面下方一条细进度线：━ 已播 / ─ 未播
+render_hud:
+    stp  x29, x30, [sp, #-16]!
+    adrp x0, g_plain
+    add  x0, x0, :lo12:g_plain
+    ldr  w0, [x0]
+    cbnz w0, rh_ret
+
+    adrp x0, winsize
+    add  x0, x0, :lo12:winsize
+    ldrh w1, [x0]                // 终端行数
+    cbz  w1, rh_ret
+
+    adrp x0, g_top
+    add  x0, x0, :lo12:g_top
+    ldr  w2, [x0]
+    adrp x0, g_oh
+    add  x0, x0, :lo12:g_oh
+    ldr  w3, [x0]
+    add  w2, w2, w3
+    add  w2, w2, #2              // 画面下两行
+    cmp  w2, w1
+    b.hi rh_ret
+    cbz  w2, rh_ret
+
+    mov  w0, #27
+    strb w0, [x20]
+    mov  w0, #'['
+    strb w0, [x20, #1]
+    add  x20, x20, #2
+    mov  w0, w2
+    bl   emit_u32
+    mov  w0, #';'
+    strb w0, [x20]
+    mov  w0, #'1'
+    strb w0, [x20, #1]
+    mov  w0, #'H'
+    strb w0, [x20, #2]
+    add  x20, x20, #3
+
+    adrp x0, g_ow
+    add  x0, x0, :lo12:g_ow
+    ldr  w4, [x0]
+    sub  w4, w4, #1              // 留一列，防止行尾折行
+    cbz  w4, rh_ret
+    adrp x0, g_cur
+    add  x0, x0, :lo12:g_cur
+    ldr  w5, [x0]
+    adrp x0, g_count
+    add  x0, x0, :lo12:g_count
+    ldr  w6, [x0]
+    cbz  w6, rh_ret
+    mov  w7, w5
+    mul  w7, w7, w4
+    udiv w7, w7, w6
+    cmp  w7, w4
+    b.ls 1f
+    mov  w7, w4
+1:
+    adrp x0, hud_fill_col
+    add  x0, x0, :lo12:hud_fill_col
+    bl   copy19
+    mov  w8, #0
+2:  cmp  w8, w7
+    b.hs 3f
+    adrp x9, hud_on
+    add  x9, x9, :lo12:hud_on
+    ldr  w10, [x9]
+    str  w10, [x20]
+    add  x20, x20, #3
+    add  w8, w8, #1
+    b    2b
+3:
+    adrp x0, hud_empty_col
+    add  x0, x0, :lo12:hud_empty_col
+    bl   copy19
+    mov  w8, w7
+4:  cmp  w8, w4
+    b.hs 5f
+    adrp x9, hud_off
+    add  x9, x9, :lo12:hud_off
+    ldr  w10, [x9]
+    str  w10, [x20]
+    add  x20, x20, #3
+    add  w8, w8, #1
+    b    4b
+5:
+    mov  w0, #27
+    strb w0, [x20]
+    mov  w0, #'['
+    strb w0, [x20, #1]
+    mov  w0, #'9'
+    strb w0, [x20, #2]
+    mov  w0, #'9'
+    strb w0, [x20, #3]
+    mov  w0, #'9'
+    strb w0, [x20, #4]
+    mov  w0, #';'
+    strb w0, [x20, #5]
+    mov  w0, #'1'
+    strb w0, [x20, #6]
+    mov  w0, #'H'
+    strb w0, [x20, #7]
+    add  x20, x20, #8
+rh_ret:
+    ldp  x29, x30, [sp], #16
+    ret
+
+// 复制 19 字节颜色转义，x20 前进
+copy19:
+    ldr  x1, [x0]
+    str  x1, [x20]
+    ldr  x1, [x0, #8]
+    str  x1, [x20, #8]
+    ldrb w1, [x0, #16]
+    strb w1, [x20, #16]
+    ldrb w1, [x0, #17]
+    strb w1, [x20, #17]
+    ldrb w1, [x0, #18]
+    strb w1, [x20, #18]
+    add  x20, x20, #19
     ret
 
 // 终端多大就画多大：按列数等比缩放，垂直居中

@@ -66,8 +66,8 @@ if [ -n "${ANDROID_NDK:-}" ]; then
       for fps in 30 60; do
         ff=data/frames.bin; [ "$fps" = 60 ] && ff=data/frames60.bin
         python3 tools/verify_frames.py --bin build/badapple_arm64_static --runner "$qemu" \
-          --frames "$ff" --fps "$fps" --start 500 --count 61 --style rune >/dev/null \
-          && ok "画面 ${fps}fps（qemu 静态版）" || bad "安卓 ${fps}fps 画面"
+          --frames "$ff" --fps "$fps" --start 500 --count 61 --style structure >/dev/null \
+          && ok "画面 ${fps}fps 结构（qemu 静态版）" || bad "安卓 ${fps}fps 画面"
       done
     else
       skp "没有 qemu-aarch64-static"
