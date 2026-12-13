@@ -79,6 +79,8 @@ row_loop:
     mov  -72(%rbp), %eax
     imul -28(%rbp), %eax
     add  %rax, %rsi
+    lea  mk_E(%rip), %rcx
+    call err_out
     lea  ebuf(%rip), %rdi
     lea  chars(%rip), %r9
     xor  %ecx, %ecx
@@ -103,6 +105,8 @@ etrim:
 eready:
     mov  %eax, -76(%rbp)       # 期望宽
 
+    lea  mk_F(%rip), %rcx
+    call err_out
     mov  -64(%rbp), %rsi
     xor  %edx, %edx
 as_scan:
@@ -139,6 +143,8 @@ cmp_loop:
     jne  fail
     inc  %r8
     jmp  cmp_loop
+    lea  mk_G(%rip), %rcx
+    call err_out
 cmp_ok:
     mov  -80(%rbp), %rax
     add  %rsi, %rax
@@ -179,6 +185,9 @@ mk_A: .asciz "A\n"
 mk_B: .asciz "B\n"
 mk_C: .asciz "C\n"
 mk_D: .asciz "D\n"
+mk_E: .asciz "E\n"
+mk_F: .asciz "F\n"
+mk_G: .asciz "G\n"
     .bss
     .balign 4096
 txtbuf: .skip 41943040
