@@ -13,34 +13,31 @@
 **Linux x86_64**
 
 ```bash
-curl -LO https://github.com/Caesar1486/badapple-terminal-player/releases/download/v9/badapple-linux-x86_64.tar.gz
+curl -LO https://github.com/Caesar1486/badapple-terminal-player/releases/download/v10/badapple-linux-x86_64.tar.gz
 tar xzf badapple-linux-x86_64.tar.gz && ./badapple_asm
 ```
 
 **安卓 arm64（Termux）**
 
 ```bash
-curl -LO https://github.com/Caesar1486/badapple-terminal-player/releases/download/v9/badapple-android-arm64.tar.gz
+curl -LO https://github.com/Caesar1486/badapple-terminal-player/releases/download/v10/badapple-android-arm64.tar.gz
 tar xzf badapple-android-arm64.tar.gz && chmod +x badapple_arm64 && ./badapple_arm64
 ```
 
 **Windows 10/11 x64**
 
 ```powershell
-curl.exe -LO https://github.com/Caesar1486/badapple-terminal-player/releases/download/v9/badapple-windows-x64.zip
+curl.exe -LO https://github.com/Caesar1486/badapple-terminal-player/releases/download/v10/badapple-windows-x64.zip
 tar -xf badapple-windows-x64.zip && .\badapple.exe
 ```
 
-启动先出菜单：
+启动即播，默认 30 fps；要 60 fps 加一个参数：
 
-```
-Bad Apple!! terminal player
-> 1) 30 fps
-  2) 60 fps
-  3) quit
+```bash
+./badapple_asm --fps 60
 ```
 
-↑/↓ 选中，回车开播；也可以直接按 1 / 2 / 3。两档都是完整 3 分 39 秒，都有声音。带参数可以跳过菜单，直接进播放。
+两档都是完整 3 分 39 秒，都有声音。
 
 ## 环境要求
 
@@ -67,7 +64,7 @@ Bad Apple!! terminal player
 ## 命令行
 
 ```bash
-./badapple_asm --fps 60                   # 帧率，跳过菜单
+./badapple_asm --fps 60                   # 直接播 60 帧
 ./badapple_asm --start 3000 --limit 300   # 从第 3000 帧放 300 帧
 ./badapple_asm --plain                    # 只出字符，不出颜色
 ./badapple_asm --no-audio                 # 静音

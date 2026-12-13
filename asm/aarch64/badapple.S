@@ -60,16 +60,8 @@ def_pcm:   .asciz "assets/audio.pcm"
 def_frames60: .asciz "data/frames60.bin"
 
     .section .rodata
-s_title: .ascii "Bad Apple!! terminal player\n"
-s_title_len = . - s_title
-s_mark:  .ascii "> "
-s_blank: .ascii "  "
-s_o1: .ascii "1) 30 fps\n"
-s_o1_len = . - s_o1
-s_o2: .ascii "2) 60 fps\n"
-s_o2_len = . - s_o2
-s_o3: .ascii "3) quit\n"
-s_o3_len = . - s_o3
+s_menu: .ascii "\x1b[2J\x1b[HBad Apple!! terminal player\n\nEnter      = play 30 fps\n2 + Enter  = 60 fps\n3 + Enter  = quit\n\n> "
+s_menu_len = . - s_menu
 
 .section .bss
     .align 6
@@ -219,10 +211,6 @@ next_arg:
     b    parse_loop
 
 parse_done:
-    ldr  x9, [sp]
-    cmp  x9, #1
-    b.ne 8f
-    bl   show_menu
 8:
     adrp x3, g_file_set
     add  x3, x3, :lo12:g_file_set
@@ -951,224 +939,39 @@ audio_pump:
 #endif
 
 show_menu:
-    # 终端切原始模式，方向键即时到达
-    mov  x0, #0
-    mov  x1, #0x5401
-    adrp x2, menu_term
-    add  x2, x2, :lo12:menu_term
-    mov  x8, #SYS_ioctl
+    mov  x0, #1
+    adrp x1, s_menu
+    add  x1, x1, :lo12:s_menu
+    mov  x2, #s_menu_len
+    mov  x8, #SYS_write
     svc  #0
-    adrp x0, menu_term
-    add  x0, x0, :lo12:menu_term
-    adrp x1, menu_raw
-    add  x1, x1, :lo12:menu_raw
-    mov  x2, #0
-1:  ldr  x3, [x0, x2, lsl #3]
-    str  x3, [x1, x2, lsl #3]
-    add  x2, x2, #1
-    cmp  x2, #8
-    b.lo 1b
-    adrp x1, menu_raw
-    add  x1, x1, :lo12:menu_raw
-    ldr  w3, [x1, #12]
-    mov  w4, #10
-    bic  w3, w3, w4
-    str  w3, [x1, #12]
-    mov  w4, #1
-    strb w4, [x1, #23]
-    strb wzr, [x1, #22]
     mov  x0, #0
-    mov  x1, #0x5402
-    adrp x2, menu_raw
-    add  x2, x2, :lo12:menu_raw
-    mov  x8, #SYS_ioctl
-    svc  #0
-    adrp x3, menu_sel
-    add  x3, x3, :lo12:menu_sel
-    str  wzr, [x3]
-
-.Lmenu_redraw:
-    adrp x1, s_clear
-    add  x1, x1, :lo12:s_clear
-    mov  x2, #s_clear_len
-    bl   .Lmenu_wr
-    adrp x1, s_title
-    add  x1, x1, :lo12:s_title
-    mov  x2, #s_title_len
-    bl   .Lmenu_wr
-
-    adrp x3, menu_sel
-    add  x3, x3, :lo12:menu_sel
-    ldr  w4, [x3]
-    cmp  w4, #0
-    b.ne 1f
-    adrp x1, s_mark
-    add  x1, x1, :lo12:s_mark
-    b    2f
-1:  adrp x1, s_blank
-    add  x1, x1, :lo12:s_blank
-2:  mov  x2, #2
-    bl   .Lmenu_wr
-    adrp x1, s_o1
-    add  x1, x1, :lo12:s_o1
-    mov  x2, #s_o1_len
-    bl   .Lmenu_wr
-
-    adrp x3, menu_sel
-    add  x3, x3, :lo12:menu_sel
-    ldr  w4, [x3]
-    cmp  w4, #1
-    b.ne 3f
-    adrp x1, s_mark
-    add  x1, x1, :lo12:s_mark
-    b    4f
-3:  adrp x1, s_blank
-    add  x1, x1, :lo12:s_blank
-4:  mov  x2, #2
-    bl   .Lmenu_wr
-    adrp x1, s_o2
-    add  x1, x1, :lo12:s_o2
-    mov  x2, #s_o2_len
-    bl   .Lmenu_wr
-
-    adrp x3, menu_sel
-    add  x3, x3, :lo12:menu_sel
-    ldr  w4, [x3]
-    cmp  w4, #2
-    b.ne 5f
-    adrp x1, s_mark
-    add  x1, x1, :lo12:s_mark
-    b    6f
-5:  adrp x1, s_blank
-    add  x1, x1, :lo12:s_blank
-6:  mov  x2, #2
-    bl   .Lmenu_wr
-    adrp x1, s_o3
-    add  x1, x1, :lo12:s_o3
-    mov  x2, #s_o3_len
-    bl   .Lmenu_wr
-
-.Lmenu_read:
     adrp x1, menu_key
     add  x1, x1, :lo12:menu_key
-    bl   .Lmenu_getc
+    mov  x2, #16
+    mov  x8, #63
+    svc  #0
     cmp  x0, #1
-    b.ne .Lmenu_quit
+    b.lt 1f
     adrp x1, menu_key
     add  x1, x1, :lo12:menu_key
     ldrb w3, [x1]
-    cmp  w3, #27
-    b.eq .Lmenu_esc
-    cmp  w3, #13
-    b.eq .Lmenu_enter
-    cmp  w3, #10
-    b.eq .Lmenu_enter
-    cmp  w3, #'1'
-    b.eq .Lmenu_30
     cmp  w3, #'2'
-    b.eq .Lmenu_60
+    b.eq 2f
     cmp  w3, #'3'
-    b.eq .Lmenu_quit
+    b.eq 9f
     cmp  w3, #'q'
-    b.eq .Lmenu_quit
-    b    .Lmenu_read
-
-.Lmenu_esc:
-    adrp x1, menu_key+1
-    add  x1, x1, :lo12:menu_key+1
-    bl   .Lmenu_getc
-    cmp  x0, #1
-    b.ne .Lmenu_quit
-    adrp x1, menu_key
-    add  x1, x1, :lo12:menu_key
-    ldrb w3, [x1, #1]
-    cmp  w3, #'['
-    b.ne .Lmenu_read
-    adrp x1, menu_key+2
-    add  x1, x1, :lo12:menu_key+2
-    bl   .Lmenu_getc
-    cmp  x0, #1
-    b.ne .Lmenu_quit
-    adrp x1, menu_key
-    add  x1, x1, :lo12:menu_key
-    ldrb w3, [x1, #2]
-    cmp  w3, #'A'
-    b.eq .Lmenu_up
-    cmp  w3, #'B'
-    b.eq .Lmenu_down
-    b    .Lmenu_read
-
-.Lmenu_up:
-    adrp x3, menu_sel
-    add  x3, x3, :lo12:menu_sel
-    ldr  w4, [x3]
-    subs w4, w4, #1
-    b.pl 1f
-    mov  w4, #2
-1:  str  w4, [x3]
-    b    .Lmenu_redraw
-
-.Lmenu_down:
-    adrp x3, menu_sel
-    add  x3, x3, :lo12:menu_sel
-    ldr  w4, [x3]
-    add  w4, w4, #1
-    cmp  w4, #3
-    b.lo 1f
-    mov  w4, #0
-1:  str  w4, [x3]
-    b    .Lmenu_redraw
-
-.Lmenu_enter:
-    adrp x3, menu_sel
-    add  x3, x3, :lo12:menu_sel
-    ldr  w4, [x3]
-    cbz  w4, .Lmenu_30
-    cmp  w4, #1
-    b.eq .Lmenu_60
-    b    .Lmenu_quit
-
-.Lmenu_30:
-    adrp x3, g_fps
-    add  x3, x3, :lo12:g_fps
-    mov  w4, #30
-    str  w4, [x3]
-    b    .Lmenu_restore_ret
-.Lmenu_60:
-    adrp x3, g_fps
-    add  x3, x3, :lo12:g_fps
-    mov  w4, #60
-    str  w4, [x3]
-    b    .Lmenu_restore_ret
-
-.Lmenu_quit:
-    bl   .Lmenu_restore
-    mov  x0, #0
+    b.eq 9f
+1:  adrp x4, g_fps
+    add  x4, x4, :lo12:g_fps
+    mov  w5, #30
+    str  w5, [x4]
+    ret
+2:  adrp x4, g_fps
+    add  x4, x4, :lo12:g_fps
+    mov  w5, #60
+    str  w5, [x4]
+    ret
+9:  mov  x0, #0
     mov  x8, #SYS_exit
     svc  #0
-
-.Lmenu_restore_ret:
-    bl   .Lmenu_restore
-    ret
-
-.Lmenu_restore:
-    mov  x0, #0
-    mov  x1, #0x5402
-    adrp x2, menu_term
-    add  x2, x2, :lo12:menu_term
-    mov  x8, #SYS_ioctl
-    svc  #0
-    ret
-
-.Lmenu_wr:
-    mov  x0, #1
-    mov  x8, #SYS_write
-    svc  #0
-    ret
-
-.Lmenu_getc:
-    mov  x0, #0
-    mov  x2, #1
-    mov  x8, #63
-    svc  #0
-    ret

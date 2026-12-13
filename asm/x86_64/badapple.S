@@ -75,16 +75,8 @@ s_clear_len = . - s_clear
 s_restore: .byte 27,'[','0','m',10
 s_restore_len = . - s_restore
 
-s_title: .ascii "Bad Apple!! terminal player\n"
-s_title_len = . - s_title
-s_mark:  .ascii "> "
-s_blank: .ascii "  "
-s_o1: .ascii "1) 30 fps\n"
-s_o1_len = . - s_o1
-s_o2: .ascii "2) 60 fps\n"
-s_o2_len = . - s_o2
-s_o3: .ascii "3) quit\n"
-s_o3_len = . - s_o3
+s_menu: .ascii "\x1b[2J\x1b[HBad Apple!! terminal player\n\nEnter      = play 30 fps\n2 + Enter  = 60 fps\n3 + Enter  = quit\n\n> "
+s_menu_len = . - s_menu
 
 # ---------------------------------------------------------------- 可写
 .section .bss
@@ -252,9 +244,6 @@ _start:
     jmp  .Lparse
 .Lparse_done:
 
-    cmp  r14, 1
-    jne  .Lno_menu
-    call show_menu
 .Lno_menu:
     cmp  dword ptr [rip + g_file_set], 0
     jne  .Lfile_ready
@@ -871,164 +860,32 @@ audio_close:
 
 # ------------------------------------------------------------ 交互菜单
 show_menu:
-    # 保存终端设置，切到原始模式：方向键逐字节到达，不用等回车
-    xor  edi, edi
-    mov  esi, 0x5401
-    lea  rdx, [rip + menu_term]
-    mov  eax, SYS_ioctl
+    mov  eax, SYS_write
+    mov  edi, 1
+    lea  rsi, [rip + s_menu]
+    mov  edx, s_menu_len
     syscall
-    lea  rsi, [rip + menu_term]
-    lea  rdi, [rip + menu_raw]
-    mov  ecx, 8
-    rep  movsq
-    and  dword ptr [rip + menu_raw + 12], -11      # 关 ICANON|ECHO
-    mov  byte ptr [rip + menu_raw + 23], 1         # VMIN
-    mov  byte ptr [rip + menu_raw + 22], 0         # VTIME
-    xor  edi, edi
-    mov  esi, 0x5402
-    lea  rdx, [rip + menu_raw]
-    mov  eax, SYS_ioctl
-    syscall
-    mov  dword ptr [rip + menu_sel], 0
-
-.Lmenu_redraw:
-    lea  rsi, [rip + s_clear]
-    mov  edx, s_clear_len
-    call .Lmenu_write
-    lea  rsi, [rip + s_title]
-    mov  edx, s_title_len
-    call .Lmenu_write
-
-    cmp  dword ptr [rip + menu_sel], 0
-    jne  1f
-    lea  rsi, [rip + s_mark]
-    jmp  2f
-1:  lea  rsi, [rip + s_blank]
-2:  mov  edx, 2
-    call .Lmenu_write
-    lea  rsi, [rip + s_o1]
-    mov  edx, s_o1_len
-    call .Lmenu_write
-
-    cmp  dword ptr [rip + menu_sel], 1
-    jne  3f
-    lea  rsi, [rip + s_mark]
-    jmp  4f
-3:  lea  rsi, [rip + s_blank]
-4:  mov  edx, 2
-    call .Lmenu_write
-    lea  rsi, [rip + s_o2]
-    mov  edx, s_o2_len
-    call .Lmenu_write
-
-    cmp  dword ptr [rip + menu_sel], 2
-    jne  5f
-    lea  rsi, [rip + s_mark]
-    jmp  6f
-5:  lea  rsi, [rip + s_blank]
-6:  mov  edx, 2
-    call .Lmenu_write
-    lea  rsi, [rip + s_o3]
-    mov  edx, s_o3_len
-    call .Lmenu_write
-
-.Lmenu_read:
     xor  eax, eax
     xor  edi, edi
     lea  rsi, [rip + menu_key]
-    mov  edx, 1
+    mov  edx, 16
     syscall
-    cmp  rax, 1
-    jne  .Lmenu_quit
+    test rax, rax
+    jle  .Lmenu_30
     mov  al, byte ptr [rip + menu_key]
-    cmp  al, 27
-    je   .Lmenu_esc
-    cmp  al, 13
-    je   .Lmenu_enter
-    cmp  al, 10
-    je   .Lmenu_enter
-    cmp  al, '1'
-    je   .Lmenu_30
     cmp  al, '2'
     je   .Lmenu_60
     cmp  al, '3'
-    je   .Lmenu_quit
+    je   .Lmenu_exit
     cmp  al, 'q'
-    je   .Lmenu_quit
-    jmp  .Lmenu_read
-
-.Lmenu_esc:
-    xor  eax, eax
-    xor  edi, edi
-    lea  rsi, [rip + menu_key + 1]
-    mov  edx, 1
-    syscall
-    cmp  rax, 1
-    jne  .Lmenu_quit
-    cmp  byte ptr [rip + menu_key + 1], '['
-    jne  .Lmenu_read
-    xor  eax, eax
-    xor  edi, edi
-    lea  rsi, [rip + menu_key + 2]
-    mov  edx, 1
-    syscall
-    cmp  rax, 1
-    jne  .Lmenu_quit
-    mov  al, byte ptr [rip + menu_key + 2]
-    cmp  al, 'A'
-    je   .Lmenu_up
-    cmp  al, 'B'
-    je   .Lmenu_down
-    jmp  .Lmenu_read
-
-.Lmenu_up:
-    dec  dword ptr [rip + menu_sel]
-    jns  .Lmenu_redraw
-    mov  dword ptr [rip + menu_sel], 2
-    jmp  .Lmenu_redraw
-
-.Lmenu_down:
-    inc  dword ptr [rip + menu_sel]
-    cmp  dword ptr [rip + menu_sel], 3
-    jb   .Lmenu_redraw
-    mov  dword ptr [rip + menu_sel], 0
-    jmp  .Lmenu_redraw
-
-.Lmenu_enter:
-    mov  eax, dword ptr [rip + menu_sel]
-    test eax, eax
-    jz   .Lmenu_30
-    cmp  eax, 1
-    je   .Lmenu_60
-    jmp  .Lmenu_quit
-
+    je   .Lmenu_exit
 .Lmenu_30:
     mov  dword ptr [rip + g_fps], 30
-    jmp  .Lmenu_restore_ret
+    ret
 .Lmenu_60:
     mov  dword ptr [rip + g_fps], 60
-    jmp  .Lmenu_restore_ret
-
-.Lmenu_quit:
-    call .Lmenu_restore
+    ret
+.Lmenu_exit:
     mov  eax, SYS_exit
     xor  edi, edi
     syscall
-
-.Lmenu_restore_ret:
-    call .Lmenu_restore
-    ret
-
-.Lmenu_restore:
-    xor  edi, edi
-    mov  esi, 0x5402
-    lea  rdx, [rip + menu_term]
-    mov  eax, SYS_ioctl
-    syscall
-    ret
-
-.Lmenu_write:
-    mov  eax, SYS_write
-    mov  edi, 1
-    syscall
-    ret

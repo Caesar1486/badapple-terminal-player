@@ -21,16 +21,17 @@ linux_note() {
 cat <<EOF
 Bad Apple!! 终端播放器 · Linux x86_64
 
-直接运行，先出菜单：
+直接运行就是 30 fps，不用按任何键：
   ./badapple_asm
-↑/↓ 选，回车确认；也可以直接按 1 播 30 帧、2 播 60 帧、3 退出。
+要 60 fps：
+  ./badapple_asm --fps 60
 两档都是完整 3 分 39 秒，都有声音。
 
 包内 data/frames.bin 是 30 帧用，data/frames60.bin 是 60 帧用，assets/audio.pcm 是整首歌。
 没有声卡会自动静音，画面照常。
 
 常用参数：
-  --fps 60            跳过菜单直接播 60 帧
+  --fps 60            直接播 60 帧
   --start 3000        从第 3000 帧开始
   --limit 300         只放 300 帧
   --plain             只出字符，不出颜色
@@ -47,8 +48,8 @@ Bad Apple!! 终端播放器 · 安卓 arm64（Termux）
 
   chmod +x badapple_arm64
   ./badapple_arm64
-
-↑/↓ 选，回车确认；也可以直接按 1 播 30 帧、2 播 60 帧、3 退出。
+直接就是 30 fps，不用按任何键。要 60 fps：
+  ./badapple_arm64 --fps 60
 两档都是完整 3 分 39 秒，都有声音。
 
 包内 data/frames.bin 是 30 帧用，data/frames60.bin 是 60 帧用，assets/audio.pcm 是整首歌。
@@ -66,16 +67,15 @@ windows_note() {
 cat <<EOF
 Bad Apple!! 终端播放器 · Windows 10/11 x64
 
-双击或在 cmd / PowerShell 里运行，先出菜单：
+双击或在 cmd / PowerShell 里运行，直接就是 30 fps：
   badapple.exe
-↑/↓ 选，回车确认；也可以直接按 1 播 30 帧、2 播 60 帧、3 退出。
+要 60 fps，先设环境变量再运行：
+  set BADAPPLE_FPS=60
+  badapple.exe
 两档都是完整 3 分 39 秒，都有声音。
 
 包内 data\frames.bin 是 30 帧用，data\frames60.bin 是 60 帧用，assets\audio.pcm 是整首歌。
 
-跳过菜单就用环境变量：
-  set BADAPPLE_FPS=60
-  badapple.exe
 
 其它环境变量：
   BADAPPLE_START   起始帧

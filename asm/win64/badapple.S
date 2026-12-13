@@ -175,12 +175,6 @@ _start:
     mov  dword ptr [rip + g_plain], 1
 6:
 
-    cmp  dword ptr [rip + env_fps_set], 0
-    jne  7f
-    mov  ecx, -10
-    call qword ptr [rip + __imp_GetStdHandle]
-    mov  qword ptr [rip + hin], rax
-    call show_menu
 7:
     cmp  dword ptr [rip + file_set], 0
     jne  8f
