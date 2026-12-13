@@ -46,9 +46,10 @@ have_in:
     add  $14, %rsi
     mov  %r10d, -32(%rbp)
     # 校验：读到的字节数应等于 14 + 帧数 * 每帧字节
+    mov  -28(%rbp), %ecx
     mov  %r10d, %eax
-    imul -28(%rbp), %rax
-    add  $14, %rax
+    imul %ecx, %eax
+    add  $14, %eax
     cmp  -24(%rbp), %rax
     jne  bad_size
     mov  %r10d, %r11d
