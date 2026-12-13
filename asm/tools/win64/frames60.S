@@ -95,7 +95,7 @@ main:
 bad_read:
     lea  msg_read(%rip), %rcx
     call err_out
-    mov  $3, %eax
+    mov  errval(%rip), %eax
     leave
     ret
 bad_head:
@@ -152,6 +152,8 @@ ra_loop:
     leave
     ret
 ra_fail:
+    call GetLastError
+    mov  %eax, errval(%rip)
     xor  %eax, %eax
     leave
     ret
@@ -246,5 +248,6 @@ msg_head:  .asciz "frames60: 头不对或帧数为 0\n"
 msg_write: .asciz "frames60: 写不出去\n"
     .bss
     .balign 4096
+errval: .skip 4
 inbuf:  .skip 41943040
 outbuf: .skip 83886080
