@@ -50,6 +50,12 @@ jobs:
         run: MINGW_LIB=/mingw64/x86_64-w64-mingw32/lib bash tools/build_tools.sh windows
       - name: 产物
         run: ls -l build/tools/win64
+      - name: 差异定位
+        if: always()
+        run: |
+          cmp -l out60.bin data/frames60.bin 2>/dev/null | head -6 || true
+          od -An -tu1 -j 104064 -N 64 out60.bin || true
+          od -An -tu1 -j 104064 -N 64 data/frames60.bin || true
       - name: frames60 逐字节
         run: |
           set -e
