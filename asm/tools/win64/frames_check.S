@@ -42,17 +42,17 @@ tool_main:
 
     mov  argvtab+24(%rip), %rcx
     call atoi
-    mov  %eax, -40(%rbp)          # 起始帧
+    mov  %eax, -112(%rbp)          # 起始帧
     mov  argvtab+32(%rip), %rcx
     call atoi
-    mov  %eax, -44(%rbp)          # 帧数
+    mov  %eax, -116(%rbp)          # 帧数
     test %eax, %eax
     jz   fail_args
 
     # 当前帧指针 = 帧文件 + 14 + 起始帧 * 每帧字节
     mov  -24(%rbp), %r8
     add  $14, %r8
-    mov  -40(%rbp), %eax
+    mov  -112(%rbp), %eax
     mov  -36(%rbp), %ecx
     imul %ecx, %eax
     movslq %eax, %rax
@@ -62,7 +62,7 @@ tool_main:
     mov  %rax, -64(%rbp)          # 文本游标
 
 frame_loop:
-    cmpl $0, -44(%rbp)
+    cmpl $0, -116(%rbp)
     je   done
     movl $0, -72(%rbp)            # y
 row_loop:
@@ -159,7 +159,7 @@ frame_end:
     mov  -36(%rbp), %ecx
     add  %rcx, -56(%rbp)
     incl -96(%rbp)
-    decl -44(%rbp)
+    decl -116(%rbp)
     jmp  frame_loop
 
 done:
@@ -174,7 +174,7 @@ fail_len:
     lea  -320(%rbp), %rdi
     lea  s_frame(%rip), %rsi
     call app_str
-    mov  -40(%rbp), %eax
+    mov  -112(%rbp), %eax
     add  -96(%rbp), %eax
     call app_dec
     lea  s_row(%rip), %rsi
@@ -197,7 +197,7 @@ fail_char:
     lea  -320(%rbp), %rdi
     lea  s_frame(%rip), %rsi
     call app_str
-    mov  -40(%rbp), %eax
+    mov  -112(%rbp), %eax
     add  -96(%rbp), %eax
     call app_dec
     lea  s_row(%rip), %rsi

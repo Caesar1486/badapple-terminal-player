@@ -47,7 +47,7 @@ tool_main:
     test %rax, %rax
     jz   bad
     mov  %rax, %rdi
-    mov  %rax, -56(%rbp)
+    mov  %rax, -64(%rbp)
     movl $0x50444142, (%rdi)
     movw $2, 4(%rdi)
     mov  -44(%rbp), %eax
@@ -66,7 +66,7 @@ tool_main:
     rep movsb
 
     mov  argvtab+16(%rip), %rcx
-    mov  -56(%rbp), %rdx
+    mov  -64(%rbp), %rdx
     mov  -44(%rbp), %r8d
     imul -48(%rbp), %r8d
     imul -52(%rbp), %r8d
