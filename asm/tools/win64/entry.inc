@@ -1,5 +1,5 @@
 # Windows x64 入口与公共 IO（不经 CRT，_start 直连 kernel32）
-# 提供: g_argc(%rip)、argvtab(%rip)；子工具只需实现 tool_main
+# 提供 argc、argvtab 与公共读写例程；子工具只需实现 tool_main
     .text
     .globl _start
 _start:

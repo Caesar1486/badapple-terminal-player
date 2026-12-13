@@ -1,6 +1,6 @@
 # frames60 — 把 BADP 帧文件每帧复制一份，生成 60fps 用的副本。
 # 用法: frames60 [输入] [输出]   默认 data/frames.bin -> data/frames60.bin
-# 纯 syscall，x86_64，无 libc。
+# x86_64 直连 syscall。
     .text
     .globl _start
 _start:

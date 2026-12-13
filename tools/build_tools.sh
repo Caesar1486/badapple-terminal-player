@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 编译 asm/tools 下的辅助工具，三个平台各自一份，不经过 Python/C。
+# 编译 asm/tools 下的辅助工具，三个平台各自一份。
 # 用法: bash tools/build_tools.sh [linux|android|windows|all]
 set -uo pipefail
 cd "$(dirname "$0")/.."
