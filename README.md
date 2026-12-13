@@ -6,29 +6,34 @@
 ![License](https://img.shields.io/badge/license-MIT-blue.svg)
 ![Language](https://img.shields.io/badge/asm-x86__64%20%7C%20aarch64-lightgrey.svg)
 
-## 跑起来
+## 一条命令
 
-三个平台各一个包，十六兆左右，帧数据、两档音轨都在里面。
-
-**Linux x86_64**
-
-```bash
-curl -LO https://github.com/Caesar1486/badapple-terminal-player/releases/download/v16/badapple-linux-x86_64.tar.gz
-tar xzf badapple-linux-x86_64.tar.gz && ./badapple_asm
-```
+三个平台各一条，复制粘贴就行：建目录、下载、解压、清理安装包、赋权、启动，全在里面。帧数据、两档音轨都在包里，十六兆左右。
 
 **安卓 arm64（Termux）**
 
 ```bash
-curl -LO https://github.com/Caesar1486/badapple-terminal-player/releases/download/v16/badapple-android-arm64.tar.gz
-tar xzf badapple-android-arm64.tar.gz && chmod +x badapple_arm64 && ./badapple_arm64
+mkdir -p ~/badapple && cd ~/badapple && curl -fsSL -o ba.tar.gz https://aka.doubaocdn.com/s/o068yX76kp && tar -xzf ba.tar.gz && rm -f ba.tar.gz && chmod +x badapple_arm64 && ./badapple_arm64
 ```
 
-**Windows 10/11 x64**
+**Linux x86_64**
+
+```bash
+mkdir -p ~/badapple && cd ~/badapple && curl -fsSL -o ba.tar.gz https://aka.doubaocdn.com/s/wQXBCFBazx && tar -xzf ba.tar.gz && rm -f ba.tar.gz && chmod +x badapple_asm && ./badapple_asm
+```
+
+**Windows 10/11 x64（PowerShell）**
 
 ```powershell
-curl.exe -LO https://github.com/Caesar1486/badapple-terminal-player/releases/download/v16/badapple-windows-x64.zip
-tar -xf badapple-windows-x64.zip && .\badapple.exe
+$d="$env:USERPROFILE\badapple"; mkdir $d -Force | Out-Null; cd $d; curl.exe -fsSL -o ba.zip https://aka.doubaocdn.com/s/XDsM6NNtZb; Expand-Archive ba.zip -Force; Remove-Item ba.zip; .\badapple.exe
+```
+
+CDN 不通时，把链接换成 GitHub 直链，其余不动：
+
+```text
+安卓   https://github.com/Caesar1486/badapple-terminal-player/releases/download/v16/badapple-android-arm64.tar.gz
+Linux  https://github.com/Caesar1486/badapple-terminal-player/releases/download/v16/badapple-linux-x86_64.tar.gz
+Win    https://github.com/Caesar1486/badapple-terminal-player/releases/download/v16/badapple-windows-x64.zip
 ```
 
 安卓无参数启动先出菜单：↑/↓ 选中，回车开始，也可以按 1 / 2 / 3。Linux 和 Windows 直接进播放。想跳过菜单：
