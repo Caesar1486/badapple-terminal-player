@@ -10,11 +10,6 @@ main:
     mov  %rdx, -16(%rbp)        # argv
 
     mov  -16(%rbp), %rax
-    lea  tag(%rip), %rcx
-    call puts_z
-    mov  -16(%rbp), %rax
-    mov  8(%rax), %rcx
-    call puts_z
     mov  -16(%rbp), %rax
     cmpq $2, -8(%rbp)
     jl   1f
@@ -116,20 +111,14 @@ read_all:
     sub  $0x80, %rsp
     mov  %rcx, -8(%rbp)
     mov  $0x80000000, %edx
-    xor  %r8d, %r8d
+    mov  $3, %r8d
     xor  %r9d, %r9d
     movq $3, 0x20(%rsp)
-    movq $0, 0x28(%rsp)
+    movq $0x80, 0x28(%rsp)
     movq $0, 0x30(%rsp)
-    mov  %rcx, -48(%rbp)
-    lea  m_cf(%rip), %rcx
-    call puts_z
-    mov  -48(%rbp), %rcx
     call CreateFileA
     cmp  $-1, %rax
     je   cf_fail
-    lea  m_cfok(%rip), %rcx
-    call puts_z
     mov  %rax, -16(%rbp)
     lea  inbuf(%rip), %rdx
     mov  %rdx, -24(%rbp)
@@ -142,8 +131,6 @@ ra_loop:
     mov  $0x40000000, %r8d
     lea  -40(%rbp), %r9
     movq $0, 0x20(%rsp)
-    lea  m_rf(%rip), %rcx
-    call puts_z
     call ReadFile
     test %eax, %eax
     jz   rf_fail
@@ -249,10 +236,6 @@ eo_go:
     .section .rodata
 d_in:  .asciz "data\\frames.bin"
 d_out: .asciz "data\\frames60.bin"
-m_cf:      .asciz "[CreateFileA]"
-m_cfok:    .asciz "[CreateFileA ok]"
-m_rf:      .asciz "[ReadFile]"
-tag:       .asciz "argv1="
 msg_read:  .asciz "frames60: 打不开输入\n"
 msg_head:  .asciz "frames60: 头不对或帧数为 0\n"
 msg_write: .asciz "frames60: 写不出去\n"
