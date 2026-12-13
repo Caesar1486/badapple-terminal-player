@@ -13,6 +13,7 @@ GRAY = (176, 180, 196)
 FAINT = (130, 134, 152)
 
 CUT = "build/cut"
+SRC = "/home/user/Doubao/chats/38459872431569922/badapple-full-30fps.mp4"
 
 
 def enhance_frame(path):
@@ -42,7 +43,7 @@ def text_block(d, x, y, title_size, sub, meta):
 
 
 # 封面 A：真实帧强化
-A = enhance_frame(f"{CUT}/cover_frames/f_52.png")
+A = enhance_frame(f"{CUT}/cover_frames/full_100.png")
 # 左侧压暗，给文字留位置
 dark = Image.new("RGB", (W, H), (0, 0, 0))
 mask = Image.new("L", (W, H), 0)
@@ -52,7 +53,7 @@ for x in range(W // 2):
 A = Image.composite(A, dark, mask)
 A = Image.blend(A, Image.new("RGB", (W, H), (8, 6, 8)), 0.25)
 d = ImageDraw.Draw(A)
-text_block(d, 150, 380, 132, "终端字符动画播放器", "C++17 · 2977 帧 · 真彩色 30fps · 忧渊")
+text_block(d, 150, 380, 132, "终端字符动画播放器", "C++17 · 6572 帧 · 真彩色 30fps · 忧渊")
 A.save(f"{CUT}/cover_A.png")
 
 # 封面 B：直接用片名卡那帧（已居中、已配字）
