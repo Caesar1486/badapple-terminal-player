@@ -15,15 +15,22 @@ case "${1:-linux}" in
     ;;
   android)
     : "${ANDROID_NDK:?设置 ANDROID_NDK 指向 NDK 目录}"
-    CC="$ANDROID_NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android24-clang"
-    "$CC" -nostdlib -static-pie -O2 -o build/badapple_arm64 asm/aarch64/badapple.S
+    CC="$ANDROID_NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android26-clang"
+    "$CC" -nostdlib -fPIE -pie -O2 -DWITH_AUDIO=1 \
+       -o build/badapple_arm64 asm/aarch64/badapple.S -laaudio
     echo "build/badapple_arm64"
+    ;;
+  android-static)
+    : "${ANDROID_NDK:?设置 ANDROID_NDK 指向 NDK 目录}"
+    CC="$ANDROID_NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android26-clang"
+    "$CC" -nostdlib -static-pie -O2 -o build/badapple_arm64_static asm/aarch64/badapple.S
+    echo "build/badapple_arm64_static"
     ;;
   windows)
     as --64 -o build/badapple_win.o asm/win64/badapple.S
     MINGW_LIB="${MINGW_LIB:-/usr/x86_64-w64-mingw32/lib}"
     x86_64-w64-mingw32-ld -o build/badapple.exe build/badapple_win.o \
-       -e _start --subsystem console -L"$MINGW_LIB" -lkernel32
+       -e _start --subsystem console -L"$MINGW_LIB" -lkernel32 -lwinmm
     echo "build/badapple.exe"
     ;;
   *)

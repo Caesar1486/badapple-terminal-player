@@ -15,7 +15,7 @@
 .intel_syntax noprefix
 .globl _start
 
-.section .rdata
+.section .data
 def_path: .asciz "data\\frames.bin"
 def_fps:  .asciz "30"
 env_file:  .asciz "BADAPPLE_FILE"
@@ -23,6 +23,9 @@ env_fps:   .asciz "BADAPPLE_FPS"
 env_start: .asciz "BADAPPLE_START"
 env_limit: .asciz "BADAPPLE_LIMIT"
 env_plain: .asciz "BADAPPLE_PLAIN"
+env_pcm:   .asciz "BADAPPLE_PCM"
+def_pcm30: .asciz "assets\\audio_30.pcm"
+def_pcm60: .asciz "assets\\audio_60.pcm"
 
 shade: .byte '#','*','.',' '
 esc_col: .byte 27,'[','3','8',';','2',';',0
@@ -64,6 +67,13 @@ g_plain:  .skip 4
 g_base:   .skip 8
 hout:     .skip 8
 hfile:    .skip 8
+hpcm:     .skip 8
+pcm_base: .skip 8
+pcm_len:  .skip 8
+hwo:      .skip 8
+audio_ok: .skip 4
+wfx:      .skip 24
+whdr:     .skip 64
 
 .section .text
 _start:
@@ -207,6 +217,8 @@ _start:
     jb   8f
     mov  eax, ecx
 8:  mov  dword ptr [rip + g_end], eax
+
+    call audio_init
 
     # 频率
     lea  rcx, [rip + freq]
@@ -504,4 +516,131 @@ atoil:
     inc  rdi
     jmp  atoil
 atoid:
+    ret
+
+
+# ---------------------------------------------------------------- 音频
+# 整条音轨一次性交给 waveOut，画面按自己的节奏跑。
+audio_init:
+    cmp  dword ptr [rip + g_fps], 0
+    je   .La_out0
+    sub  rsp, 8
+    push rbx
+    push r12
+    sub  rsp, 64
+
+    lea  rcx, [rip + env_pcm]
+    lea  rdx, [rip + pathbuf + 260]
+    mov  r8d, 240
+    call qword ptr [rip + __imp_GetEnvironmentVariableA]
+    test eax, eax
+    jz   .La_def
+    lea  rax, [rip + pathbuf + 260]
+    jmp  .La_open
+.La_def:
+    lea  rax, [rip + def_pcm30]
+    cmp  dword ptr [rip + g_fps], 60
+    jb   .La_open
+    lea  rax, [rip + def_pcm60]
+.La_open:
+    mov  rcx, rax
+    mov  edx, 0x80000000
+    mov  r8d, 1
+    xor  r9d, r9d
+    mov  qword ptr [rsp + 32], 3
+    mov  qword ptr [rsp + 40], 0x80
+    mov  qword ptr [rsp + 48], 0
+    call qword ptr [rip + __imp_CreateFileA]
+    cmp  rax, -1
+    je   .La_out
+    mov  qword ptr [rip + hpcm], rax
+
+    mov  rcx, rax
+    lea  rdx, [rip + pcm_len]
+    call qword ptr [rip + __imp_GetFileSizeEx]
+    test eax, eax
+    jz   .La_close
+
+    mov  rdx, qword ptr [rip + pcm_len]
+    xor  ecx, ecx
+    mov  r8d, 0x3000
+    mov  r9d, 4
+    call qword ptr [rip + __imp_VirtualAlloc]
+    test rax, rax
+    jz   .La_close
+    mov  qword ptr [rip + pcm_base], rax
+
+    mov  rcx, qword ptr [rip + hpcm]
+    mov  rdx, rax
+    mov  r8, qword ptr [rip + pcm_len]
+    lea  r9, [rip + written]
+    mov  qword ptr [rsp + 32], 0
+    call qword ptr [rip + __imp_ReadFile]
+
+    # 从第 start 帧开始放，音频也跳过对应字节
+    mov  eax, dword ptr [rip + g_start]
+    test eax, eax
+    jz   .La_fmt
+    mov  eax, 44100
+    xor  edx, edx
+    div  dword ptr [rip + g_fps]
+    imul eax, dword ptr [rip + g_start]
+    shl  rax, 2
+    add  qword ptr [rip + pcm_base], rax
+    sub  qword ptr [rip + pcm_len], rax
+
+.La_fmt:
+    lea  rdi, [rip + wfx]
+    xor  eax, eax
+    mov  ecx, 3
+    rep  stosq
+    mov  word ptr [rip + wfx], 1
+    mov  word ptr [rip + wfx + 2], 2
+    mov  dword ptr [rip + wfx + 4], 44100
+    mov  dword ptr [rip + wfx + 8], 176400
+    mov  word ptr [rip + wfx + 12], 4
+    mov  word ptr [rip + wfx + 14], 16
+    mov  word ptr [rip + wfx + 16], 0
+
+    lea  rcx, [rip + hwo]
+    mov  edx, -1
+    lea  r8, [rip + wfx]
+    xor  r9d, r9d
+    mov  qword ptr [rsp + 32], 0
+    mov  qword ptr [rsp + 40], 0
+    call qword ptr [rip + __imp_waveOutOpen]
+    test eax, eax
+    jnz  .La_close
+
+    lea  rdi, [rip + whdr]
+    xor  eax, eax
+    mov  ecx, 6
+    rep  stosq
+    mov  rax, qword ptr [rip + pcm_base]
+    mov  qword ptr [rip + whdr], rax
+    mov  rax, qword ptr [rip + pcm_len]
+    cmp  rax, 0x7ffff0
+    jbe  11f
+    mov  eax, 0x7ffff0
+11: mov  dword ptr [rip + whdr + 8], eax
+
+    mov  rcx, qword ptr [rip + hwo]
+    lea  rdx, [rip + whdr]
+    mov  r8d, 48
+    call qword ptr [rip + __imp_waveOutPrepareHeader]
+    mov  rcx, qword ptr [rip + hwo]
+    lea  rdx, [rip + whdr]
+    mov  r8d, 48
+    call qword ptr [rip + __imp_waveOutWrite]
+    mov  dword ptr [rip + audio_ok], 1
+    jmp  .La_out
+.La_close:
+    mov  rcx, qword ptr [rip + hpcm]
+    call qword ptr [rip + __imp_CloseHandle]
+.La_out:
+    add  rsp, 64
+    pop  r12
+    pop  rbx
+    add  rsp, 8
+.La_out0:
     ret

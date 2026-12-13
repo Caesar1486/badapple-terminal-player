@@ -3,6 +3,20 @@
 本项目遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 规范，
 版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [0.3.0] - 2026-12-13
+
+### Added
+- Linux：按帧率自动选音轨，60fps 用 audio_60.pcm。
+- Windows：waveOut 音频（winmm），整条音轨一次入队。
+- 安卓：AAudio 音频，动态链接 libaaudio；另出静态兜底版。
+- 发行包改成三平台 × 30/60 共六个，每个自带帧数据和对应音轨。
+
+### Verified
+- Linux 30/60：61 帧逐字符 0 差异；音频字节与音轨完全一致。
+- 安卓静态版 30/60：qemu 下 0 差异。
+- Windows 30/60（wine）：画面 0 差异，waveOut 输出与音轨字节一致。
+- selftest 15 项全过。
+
 ## [0.2.1] - 2026-12-13
 
 ### Added

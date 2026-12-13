@@ -47,6 +47,7 @@ def main():
     ap.add_argument("--frames", default="data/frames.bin")
     ap.add_argument("--start", type=int, default=0)
     ap.add_argument("--count", type=int, default=61)
+    ap.add_argument("--fps", type=int, default=0, help="大于 0 时传给播放器")
     ap.add_argument("--runner", default="", help="例如 qemu-aarch64-static")
     ap.add_argument("--no-audio", action="store_true", default=True)
     args = ap.parse_args()
@@ -57,6 +58,8 @@ def main():
 
     cmd = [args.bin, "--file", args.frames, "--plain", "--no-audio",
            "--start", str(args.start), "--limit", str(args.count)]
+    if args.fps:
+        cmd += ["--fps", str(args.fps)]
     if args.runner:
         cmd = args.runner.split() + cmd
     proc = subprocess.run(cmd, capture_output=True, text=True, timeout=300)

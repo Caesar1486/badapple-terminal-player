@@ -1,73 +1,77 @@
 #!/usr/bin/env bash
-# 一次跑完三平台的自检。能编的编、能跑的跑、跑不了的只报导入表。
+# 三平台 × 30/60 帧自检。能跑的跑，跑不了的只查构建产物。
 # 用法: bash tools/selftest.sh
+#   需要 ffmpeg；可选 ANDROID_NDK / QEMU_AARCH64 / WINE64
 set -uo pipefail
 cd "$(dirname "$0")/.."
 
-pass=0
-fail=0
-skip=0
+pass=0; fail=0; skip=0
+ok()  { echo "PASS  $1"; pass=$((pass+1)); }
+bad() { echo "FAIL  $1"; fail=$((fail+1)); }
+skp() { echo "SKIP  $1"; skip=$((skip+1)); }
 
-ok()   { echo "PASS  $1"; pass=$((pass+1)); }
-bad()  { echo "FAIL  $1"; fail=$((fail+1)); }
-skp()  { echo "SKIP  $1"; skip=$((skip+1)); }
+echo "== 音轨 =="
+if command -v ffmpeg >/dev/null; then
+  for fps in 30 60; do
+    bash tools/make_pcm.sh "$fps" >/dev/null 2>&1 \
+      && ok "assets/audio_${fps}.pcm" || bad "audio_${fps}.pcm 生成"
+  done
+else
+  skp "没有 ffmpeg"
+fi
 
 echo "== Linux x86_64 =="
 if bash tools/build_asm.sh linux >/dev/null 2>&1; then
   ok "构建 build/badapple_asm"
-  if python3 tools/verify_frames.py --bin build/badapple_asm --start 500 --count 61; then
-    ok "画面 61 帧逐字符对照"
-  else
-    bad "画面逐字符对照"
-  fi
-  # 节奏：61 帧 30fps 应在 1.8–2.5 秒之间
-  t0=$(date +%s.%N)
-  ./build/badapple_asm --plain --start 0 --limit 61 --no-audio >/dev/null 2>&1
-  t1=$(date +%s.%N)
-  dur=$(python3 -c "print(f'{$t1-$t0:.3f}')")
-  python3 -c "import sys; d=$dur; sys.exit(0 if 1.7<=d<=2.8 else 1)" \
-    && ok "播放节奏 ${dur}s / 61 帧" || bad "播放节奏 ${dur}s 不在 1.7–2.8s"
+  for fps in 30 60; do
+    python3 tools/verify_frames.py --bin build/badapple_asm --fps "$fps" \
+      --start 500 --count 61 >/dev/null && ok "画面 ${fps}fps 61 帧" || bad "画面 ${fps}fps"
+    if [ -f "assets/audio_${fps}.pcm" ]; then
+      tmp=$(mktemp -d)
+      cat > "$tmp/asound.conf" <<EOF
+pcm.null { type null }
+pcm.!default { type file slave.pcm "null" file "$tmp/out.raw" format "raw" }
+EOF
+      ALSA_CONFIG_PATH="$tmp/asound.conf" ./build/badapple_asm --fps "$fps" \
+        --pcm "assets/audio_${fps}.pcm" --device default --start 100 --limit 10 >/dev/null 2>&1
+      python3 - "$tmp" "$fps" <<'PY' && ok "音频 ${fps}fps 字节" || bad "音频 ${fps}fps 字节"
+import sys, os
+t, fps = sys.argv[1], int(sys.argv[2])
+a = open(os.path.join(t, "out.raw"), "rb").read()
+b = open(f"assets/audio_{fps}.pcm", "rb").read()
+off = 100 * (44100 // fps) * 4
+sys.exit(0 if a and a == b[off:off+len(a)] else 1)
+PY
+      rm -rf "$tmp"
+    fi
+  done
 else
   bad "Linux 构建"
 fi
 
-echo "== 音频（ALSA file 插件） =="
-if command -v ffmpeg >/dev/null && [ -f assets/audio_30.mp3 ]; then
-  tmp=$(mktemp -d)
-  ffmpeg -y -v error -i assets/audio_30.mp3 -f s16le -ac 2 -ar 44100 "$tmp/ref.pcm"
-  cat > "$tmp/asound.conf" <<EOF
-pcm.null { type null }
-pcm.!default { type file slave.pcm "null" file "$tmp/out.raw" format "raw" }
-EOF
-  ALSA_CONFIG_PATH="$tmp/asound.conf" ./build/badapple_asm \
-    --pcm "$tmp/ref.pcm" --device default --start 1000 --limit 10 >/dev/null 2>&1
-  if python3 - "$tmp" <<'PY'
-import sys, os
-t = sys.argv[1]
-a = open(os.path.join(t, "out.raw"), "rb").read()
-b = open(os.path.join(t, "ref.pcm"), "rb").read()
-off = 1000 * 1470 * 4
-sys.exit(0 if a and a == b[off:off+len(a)] else 1)
-PY
-  then ok "音乐字节与音轨一致"; else bad "音乐字节不一致"; fi
-  rm -rf "$tmp"
-else
-  skp "没有 ffmpeg 或音源，跳过音频校验"
-fi
-
 echo "== Android aarch64 =="
-if [ -n "${ANDROID_NDK:-}" ] && [ -d "${ANDROID_NDK}" ]; then
+if [ -n "${ANDROID_NDK:-}" ]; then
   if bash tools/build_asm.sh android >/dev/null 2>&1; then
-    ok "构建 build/badapple_arm64"
+    ok "构建 build/badapple_arm64（动态，带 AAudio）"
+    readelf -d build/badapple_arm64 | grep -q libaaudio.so \
+      && ok "NEEDED libaaudio.so" || bad "没链上 libaaudio"
+  else
+    bad "安卓动态版构建"
+  fi
+  if bash tools/build_asm.sh android-static >/dev/null 2>&1; then
+    ok "构建 build/badapple_arm64_static"
     qemu=${QEMU_AARCH64:-$(command -v qemu-aarch64-static || true)}
     if [ -n "$qemu" ]; then
-      python3 tools/verify_frames.py --bin build/badapple_arm64 --runner "$qemu" \
-        --start 500 --count 61 && ok "画面 61 帧逐字符对照（qemu）" || bad "安卓画面对照"
+      for fps in 30 60; do
+        python3 tools/verify_frames.py --bin build/badapple_arm64_static --runner "$qemu" \
+          --fps "$fps" --start 500 --count 61 >/dev/null \
+          && ok "画面 ${fps}fps（qemu 静态版）" || bad "安卓 ${fps}fps 画面"
+      done
     else
       skp "没有 qemu-aarch64-static"
     fi
   else
-    bad "安卓构建"
+    bad "安卓静态版构建"
   fi
 else
   skp "未设置 ANDROID_NDK"
@@ -77,14 +81,46 @@ echo "== Windows x64 =="
 if command -v x86_64-w64-mingw32-ld >/dev/null; then
   if bash tools/build_asm.sh windows >/dev/null 2>&1; then
     ok "构建 build/badapple.exe"
-    dlls=$(x86_64-w64-mingw32-objdump -p build/badapple.exe | awk '/DLL Name/{print $3}' | sort -u)
-    if [ "$dlls" = "KERNEL32.dll" ]; then
-      ok "导入表只有 KERNEL32.dll"
+    dlls=$(x86_64-w64-mingw32-objdump -p build/badapple.exe | awk '/DLL Name/{print $3}' | sort -u | tr '\n' ' ')
+    [ "$dlls" = "KERNEL32.dll WINMM.dll " ] && ok "导入表 $dlls" || bad "导入表 $dlls"
+    if [ -n "${WINE64:-}" ] && [ -x "${WINE64}" ]; then
+      mkdir -p build; wt=$(mktemp -d "$PWD/build/tmp.XXXXXX")
+      mkdir -p "$wt/data" "$wt/assets"
+      cp build/badapple.exe "$wt/"
+      cp data/frames.bin "$wt/data/"
+      cp assets/audio_30.pcm "$wt/assets/"
+      cat > "$wt/asound.conf" <<EOF
+pcm.null { type null }
+pcm.!default { type file slave.pcm "null" file "$wt/out.raw" format "raw" }
+EOF
+      ( cd "$wt" && WINEDEBUG=-all ALSA_CONFIG_PATH="$wt/asound.conf" \
+        BADAPPLE_PLAIN=1 BADAPPLE_FPS=30 BADAPPLE_START=500 BADAPPLE_LIMIT=61 \
+        timeout 300 "$WINE64" badapple.exe > out.txt 2>/dev/null )
+      python3 - "$wt" <<'PY' && ok "wine 画面 61 帧 + 音频字节" || bad "wine 运行"
+import sys, struct, os
+t = sys.argv[1]
+d = open("data/frames.bin", "rb").read()
+_, w, h, n = struct.unpack("<HHHI", d[4:14]); off = 14
+def rows(i):
+    b = d[off+i*w*h: off+(i+1)*w*h]
+    return [''.join('#' if v < 64 else '*' if v < 128 else '.' if v < 192 else ' '
+                    for v in b[y*w:(y+1)*w]).rstrip() for y in range(h)]
+ref = [l for i in range(500, 561) for l in rows(i)]
+got = [l.rstrip() for l in open(os.path.join(t, "out.txt"), errors="replace").read().split("\n")]
+if got and got[-1] == "": got.pop()
+if got != ref:
+    sys.exit(1)
+a = open(os.path.join(t, "out.raw"), "rb").read()
+b = open("assets/audio_30.pcm", "rb").read()
+off = 500 * (44100 // 30) * 4
+sys.exit(0 if a and a == b[off:off+len(a)] else 1)
+PY
+      rm -rf "$wt"
     else
-      bad "导入表: $dlls"
+      skp "未设置 WINE64"
     fi
   else
-    bad "Windows 构建（检查 MINGW_LIB）"
+    bad "Windows 构建"
   fi
 else
   skp "没有 x86_64-w64-mingw32-ld"

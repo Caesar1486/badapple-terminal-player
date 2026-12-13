@@ -55,6 +55,8 @@ o_start: .asciz "--start"
 o_limit: .asciz "--limit"
 o_plain: .asciz "--plain"
 o_help:  .asciz "--help"
+def_pcm30: .asciz "assets/audio_30.pcm"
+def_pcm60: .asciz "assets/audio_60.pcm"
 
     .section .bss
     .align 6
@@ -78,6 +80,13 @@ g_fsz:    .skip 4
 g_base:   .skip 8
 g_interval: .skip 8
 g_t0:     .skip 8
+g_pcm_base: .skip 8
+g_pcm_len:  .skip 8
+g_pcm_pos:  .skip 8
+g_chunk:    .skip 4
+g_audio:    .skip 4
+g_stream:   .skip 8
+g_builder:  .skip 8
 
     .text
     .global _start
@@ -284,6 +293,8 @@ parse_done:
     add  x2, x2, :lo12:g_end
     str  w4, [x2]
 
+    bl   audio_init
+
     // 清屏
     adrp x0, g_plain
     add  x0, x0, :lo12:g_plain
@@ -357,6 +368,8 @@ play_loop:
     sub  x2, x2, x1
     mov  x8, #SYS_write
     svc  #0
+
+    bl   audio_pump
 
     // 定时
     adrp x0, g_fps
@@ -712,3 +725,191 @@ anc_x:
 anc_rgb:
     .byte 59,10,10, 122,31,31, 181,70,46, 217,130,74
     .byte 232,176,106, 242,217,168, 251,243,226
+
+// ---------------------------------------------------------------- 音频
+    .text
+    .balign 4
+#ifdef WITH_AUDIO
+audio_init:
+    adrp x0, g_fps
+    add  x0, x0, :lo12:g_fps
+    ldr  w0, [x0]
+    cbz  w0, ai_ret
+
+    adrp x0, def_pcm30
+    add  x0, x0, :lo12:def_pcm30
+    cmp  w0, w0
+    adrp x1, g_fps
+    add  x1, x1, :lo12:g_fps
+    ldr  w1, [x1]
+    cmp  w1, #60
+    b.lo ai_open
+    adrp x0, def_pcm60
+    add  x0, x0, :lo12:def_pcm60
+ai_open:
+    mov  x1, x0
+    mov  x0, #AT_FDCWD
+    mov  x2, #O_RDONLY
+    mov  x3, #0
+    mov  x8, #SYS_openat
+    svc  #0
+    cmp  x0, #0
+    b.lt ai_ret
+    mov  x9, x0
+
+    mov  x0, x9
+    adrp x1, statbuf
+    add  x1, x1, :lo12:statbuf
+    mov  x8, #SYS_fstat
+    svc  #0
+    cmp  x0, #0
+    b.lt ai_ret
+
+    adrp x1, statbuf
+    add  x1, x1, :lo12:statbuf
+    ldr  x1, [x1, #48]
+    mov  x0, #0
+    mov  x2, #PROT_READ
+    mov  x3, #MAP_PRIVATE
+    mov  x4, x9
+    mov  x5, #0
+    mov  x8, #SYS_mmap
+    svc  #0
+    tbnz x0, #63, ai_ret
+
+    adrp x1, g_pcm_base
+    add  x1, x1, :lo12:g_pcm_base
+    str  x0, [x1]
+    adrp x1, statbuf
+    add  x1, x1, :lo12:statbuf
+    ldr  x1, [x1, #48]
+    adrp x2, g_pcm_len
+    add  x2, x2, :lo12:g_pcm_len
+    str  x1, [x2]
+
+    // 每帧字节 = 44100/fps*4
+    adrp x1, g_fps
+    add  x1, x1, :lo12:g_fps
+    ldr  w1, [x1]
+    mov  w2, #44100
+    udiv w2, w2, w1
+    lsl  w2, w2, #2
+    adrp x3, g_chunk
+    add  x3, x3, :lo12:g_chunk
+    str  w2, [x3]
+
+    // 从 start 帧开始
+    adrp x1, g_start
+    add  x1, x1, :lo12:g_start
+    ldr  w1, [x1]
+    mul  w3, w1, w2
+    adrp x4, g_pcm_base
+    add  x4, x4, :lo12:g_pcm_base
+    ldr  x5, [x4]
+    add  x5, x5, x3
+    str  x5, [x4]
+    adrp x4, g_pcm_len
+    add  x4, x4, :lo12:g_pcm_len
+    ldr  x6, [x4]
+    sub  x6, x6, x3
+    str  x6, [x4]
+    adrp x4, g_pcm_pos
+    add  x4, x4, :lo12:g_pcm_pos
+    str  xzr, [x4]
+
+    adrp x0, g_builder
+    add  x0, x0, :lo12:g_builder
+    bl   AAudio_createStreamBuilder
+    cbnz w0, ai_ret
+    adrp x19, g_builder
+    add  x19, x19, :lo12:g_builder
+    ldr  x0, [x19]
+    cbz  x0, ai_ret
+    mov  w1, #0
+    bl   AAudioStreamBuilder_setDirection
+    ldr  x0, [x19]
+    mov  w1, #1
+    bl   AAudioStreamBuilder_setFormat
+    ldr  x0, [x19]
+    mov  w1, #2
+    bl   AAudioStreamBuilder_setChannelCount
+    ldr  x0, [x19]
+    mov  w1, #44100
+    bl   AAudioStreamBuilder_setSampleRate
+    ldr  x0, [x19]
+    mov  w1, #10
+    bl   AAudioStreamBuilder_setPerformanceMode
+    ldr  x0, [x19]
+    adrp x1, g_stream
+    add  x1, x1, :lo12:g_stream
+    bl   AAudioStreamBuilder_openStream
+    mov  w20, w0
+    ldr  x0, [x19]
+    bl   AAudioStreamBuilder_delete
+    cbnz w20, ai_ret
+    adrp x0, g_stream
+    add  x0, x0, :lo12:g_stream
+    ldr  x0, [x0]
+    cbz  x0, ai_ret
+    bl   AAudioStream_requestStart
+    cbnz w0, ai_ret
+    adrp x0, g_audio
+    add  x0, x0, :lo12:g_audio
+    mov  w1, #1
+    str  w1, [x0]
+ai_ret:
+    ret
+
+audio_pump:
+    adrp x0, g_audio
+    add  x0, x0, :lo12:g_audio
+    ldr  w0, [x0]
+    cbz  w0, ap_ret
+    adrp x0, g_stream
+    add  x0, x0, :lo12:g_stream
+    ldr  x0, [x0]
+    cbz  x0, ap_ret
+    adrp x1, g_pcm_base
+    add  x1, x1, :lo12:g_pcm_base
+    ldr  x1, [x1]
+    adrp x2, g_pcm_pos
+    add  x2, x2, :lo12:g_pcm_pos
+    ldr  x3, [x2]
+    add  x1, x1, x3
+    adrp x2, g_pcm_len
+    add  x2, x2, :lo12:g_pcm_len
+    ldr  x4, [x2]
+    sub  x4, x4, x3
+    cbz  x4, ap_ret
+    adrp x2, g_chunk
+    add  x2, x2, :lo12:g_chunk
+    ldr  w2, [x2]
+    cmp  x4, x2
+    b.hs 1f
+    and  x2, x4, #0xfffffffffffffffc
+1:  lsr  x2, x2, #2
+    cbz  x2, ap_ret
+    movz w3, #0x2d00
+    movk w3, #0x0131, lsl #16
+    bl   AAudioStream_write
+    cmp  x0, #0
+    b.le ap_fail
+    lsl  x0, x0, #2
+    adrp x2, g_pcm_pos
+    add  x2, x2, :lo12:g_pcm_pos
+    ldr  x3, [x2]
+    add  x3, x3, x0
+    str  x3, [x2]
+    ret
+ap_fail:
+    adrp x0, g_audio
+    add  x0, x0, :lo12:g_audio
+    str  wzr, [x0]
+ap_ret:
+    ret
+#else
+audio_init:
+    ret
+audio_pump:
+    ret
+#endif

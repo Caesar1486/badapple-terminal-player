@@ -4,5 +4,6 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-ffmpeg -y -v error -i assets/audio_30.mp3 -f s16le -ac 2 -ar 44100 assets/audio_30.pcm
-ls -l assets/audio_30.pcm
+fps="${1:-30}"
+ffmpeg -y -v error -i "assets/audio_${fps}.mp3" -f s16le -ac 2 -ar 44100 "assets/audio_${fps}.pcm"
+ls -l "assets/audio_${fps}.pcm"
