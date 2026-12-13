@@ -16,8 +16,8 @@ ev = [(e[0], e[1]) for e in d["events"]]
 
 font = ImageFont.truetype(FONT, FSIZE)
 cw = font.getlength("M")
-cjk = ImageFont.truetype(CJK, int(round(2 * cw)))  # 中文按双格宽度出字，和 2*cw 步进对齐
 lh = (H - 150.0) / rows          # 整屏 30 行必须装得下，否则片尾会被裁掉
+cjk = ImageFont.truetype(CJK, int(round(lh * 0.78)))  # 中文按格高定字号，再等比放大到双格宽
 ox = (W - cw * cols) / 2
 oy = 70.0
 
@@ -39,17 +39,20 @@ def color(c, default=(196,196,196)):
 
 cjk_cache = {}
 def paste_cjk(base, px, py, ch, fill):
-    """中文按双格宽、单行高出图，等比压扁，避免中文行和下一行叠字。"""
+    """中文占两格宽、一格高，按原比例铺满格高，笔画加一点粗，缩小后不掉笔画。"""
     key = (ch, fill)
     im = cjk_cache.get(key)
     if im is None:
-        raw = Image.new("RGBA", (int(2 * cw) + 10, int(2 * cw) + 14), (0, 0, 0, 0))
-        ImageDraw.Draw(raw).text((2, 0), ch, font=cjk, fill=fill)
-        box = raw.getbbox() or (0, 0, raw.width, raw.height)
-        raw = raw.crop(box)
-        im = raw.resize((int(round(2 * cw)), int(round(lh * 0.88))), Image.LANCZOS)
+        box_w, box_h = int(round(2 * cw * 0.96)), int(round(lh * 0.90))
+        raw = Image.new("RGBA", (box_w * 2, box_h * 2), (0, 0, 0, 0))
+        ImageDraw.Draw(raw).text((box_w * 0.12, -box_h * 0.02), ch, font=cjk,
+                                 fill=fill, stroke_width=1, stroke_fill=fill)
+        bbox = raw.getbbox() or (0, 0, raw.width, raw.height)
+        raw = raw.crop(bbox)
+        raw.thumbnail((box_w, box_h), Image.LANCZOS)
+        im = raw
         cjk_cache[key] = im
-    base.paste(im, (int(px), int(py + lh * 0.06)), im)
+    base.paste(im, (int(px), int(py + (lh - im.height) / 2)), im)
 
 screen = pyte.Screen(cols, rows)
 stream = pyte.Stream(screen)
