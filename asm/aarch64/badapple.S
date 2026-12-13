@@ -1,4 +1,4 @@
-// badapple.S —— 纯汇编 Bad Apple!! 终端播放器（aarch64 / Android / Termux）
+// badapple.S —— Bad Apple!! 终端播放器（aarch64 / Android / Termux）
 //
 // 直接走 Linux 系统调用，不链接 bionic、不用 libc，静态 PIE。
 // 画面：读 data/frames.bin（BADP v2），按 80x30 从视频逐帧采样。

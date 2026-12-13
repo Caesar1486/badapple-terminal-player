@@ -1,4 +1,4 @@
-# badapple.S —— 纯汇编 Bad Apple!! 终端播放器（Windows x64）
+# badapple.S —— Bad Apple!! 终端播放器（Windows x64）
 #
 # 只有汇编，没有 C 运行时；所有系统能力都通过 kernel32 的导入表调用。
 # 画面：读 data\frames.bin（BADP v2），真彩色 ANSI 输出；控制台需 Windows 10+。

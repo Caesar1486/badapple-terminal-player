@@ -1,4 +1,4 @@
-# badapple.S —— 纯汇编 Bad Apple!! 终端播放器（x86_64 Linux）
+# badapple.S —— Bad Apple!! 终端播放器（x86_64 Linux）
 #
 # 不链接 C 运行时、不调用任何 C 函数。画面走系统调用写终端，声音直接调 ALSA
 # 的 snd_pcm_* 接口推 PCM，整份播放器只有这一个 .S 文件。
