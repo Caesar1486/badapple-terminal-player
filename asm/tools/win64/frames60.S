@@ -45,6 +45,12 @@ have_in:
     add  $14, %rdi
     add  $14, %rsi
     mov  %r10d, -32(%rbp)
+    # 校验：读到的字节数应等于 14 + 帧数 * 每帧字节
+    mov  %r10d, %eax
+    imul -28(%rbp), %rax
+    add  $14, %rax
+    cmp  -24(%rbp), %rax
+    jne  bad_size
     mov  %r10d, %r11d
 copy_frame:
     mov  -28(%rbp), %ecx
@@ -85,6 +91,12 @@ bad_head:
     mov  $4, %eax
     leave
     ret
+bad_size:
+    lea  msg_size(%rip), %rcx
+    call err_out
+    mov  $6, %eax
+    leave
+    ret
 bad_write:
     lea  msg_write(%rip), %rcx
     call err_out
@@ -100,6 +112,7 @@ d_out:     .asciz "data\\frames60.bin"
 msg_read:  .asciz "frames60: 打不开输入\n"
 msg_head:  .asciz "frames60: 头不对或帧数为 0\n"
 msg_write: .asciz "frames60: 写不出去\n"
+msg_size:  .asciz "frames60: 读到的字节与头不一致\n"
     .bss
     .balign 4096
 inbuf:  .skip 41943040

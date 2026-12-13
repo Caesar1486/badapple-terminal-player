@@ -155,6 +155,88 @@ ra_fail_read:
     leave
     ret
 
+read_exact:                     # rcx=句柄 rdx=缓冲 r8=长度 -> eax=1 全部读到
+    push %rbp
+    mov  %rsp, %rbp
+    sub  $0x80, %rsp
+    mov  %rcx, -8(%rbp)
+    mov  %rdx, -16(%rbp)
+    mov  %r8, -24(%rbp)
+    movq $0, -32(%rbp)
+re_loop:
+    mov  -32(%rbp), %rax
+    cmp  -24(%rbp), %rax
+    jae  re_ok
+    mov  -8(%rbp), %rcx
+    mov  -16(%rbp), %rdx
+    add  %rax, %rdx
+    mov  -24(%rbp), %r8
+    sub  %rax, %r8
+    lea  -40(%rbp), %r9
+    movq $0, 0x20(%rsp)
+    call *__imp_ReadFile(%rip)
+    test %eax, %eax
+    jz   re_fail
+    mov  -40(%rbp), %eax
+    test %eax, %eax
+    jz   re_fail
+    add  %rax, -32(%rbp)
+    jmp  re_loop
+re_ok:
+    mov  $1, %eax
+    leave
+    ret
+re_fail:
+    call *__imp_GetLastError(%rip)
+    test %eax, %eax
+    jnz  re_keep
+    movl $65534, last_err(%rip)
+    jmp  re_out
+re_keep:
+    mov  %eax, last_err(%rip)
+re_out:
+    xor  %eax, %eax
+    leave
+    ret
+
+write_exact:                    # rcx=句柄 rdx=缓冲 r8=长度 -> eax=1 全部写出
+    push %rbp
+    mov  %rsp, %rbp
+    sub  $0x80, %rsp
+    mov  %rcx, -8(%rbp)
+    mov  %rdx, -16(%rbp)
+    mov  %r8, -24(%rbp)
+    movq $0, -32(%rbp)
+we_loop:
+    mov  -32(%rbp), %rax
+    cmp  -24(%rbp), %rax
+    jae  we_ok
+    mov  -8(%rbp), %rcx
+    mov  -16(%rbp), %rdx
+    add  %rax, %rdx
+    mov  -24(%rbp), %r8
+    sub  %rax, %r8
+    lea  -40(%rbp), %r9
+    movq $0, 0x20(%rsp)
+    call *__imp_WriteFile(%rip)
+    test %eax, %eax
+    jz   we_fail
+    mov  -40(%rbp), %eax
+    test %eax, %eax
+    jz   we_fail
+    add  %rax, -32(%rbp)
+    jmp  we_loop
+we_ok:
+    mov  $1, %eax
+    leave
+    ret
+we_fail:
+    call *__imp_GetLastError(%rip)
+    mov  %eax, last_err(%rip)
+    xor  %eax, %eax
+    leave
+    ret
+
 write_all:                      # rcx=路径 rdx=数据 r8=长度 -> eax=1 成功
     push %rbp
     mov  %rsp, %rbp

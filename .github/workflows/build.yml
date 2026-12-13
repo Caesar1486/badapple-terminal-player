@@ -51,6 +51,7 @@ jobs:
       - name: 产物
         run: ls -l build/tools/win64
       - name: frames60 逐字节
+        if: always()
         run: |
           set -e
           pwd
@@ -71,6 +72,7 @@ jobs:
           od -An -tu1 -j 104064 -N 64 out60.bin || true
           od -An -tu1 -j 104064 -N 64 data/frames60.bin || true
       - name: frames_pack 回环
+        if: always()
         run: |
           set -e
           tail -c +15 data/frames.bin > raw.bin
@@ -78,8 +80,10 @@ jobs:
           cmp p2.bin data/frames.bin
           echo "frames_pack 与 data/frames.bin 一致"
       - name: 编译 Windows 播放器
+        if: always()
         run: MINGW_LIB=/mingw64/x86_64-w64-mingw32/lib bash tools/build_asm.sh windows
       - name: frames_check 正例
+        if: always()
         run: |
           set -e
           build/badapple.exe --file data/frames.bin --plain --no-audio --fps 30 --start 500 --limit 61 > out.txt
