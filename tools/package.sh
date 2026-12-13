@@ -26,7 +26,7 @@ Bad Apple!! 终端播放器 · Linux x86_64 · $1fps · 纯汇编
 要跳过菜单直接播 $1fps：
   ./badapple_asm --fps $1
 
-默认读 data/frames.bin 和 assets 里的音轨（30fps 用 audio_30.pcm，60fps 用 audio_60.pcm）。
+默认读 data/frames.bin 和 assets 里的音轨；30fps 用 audio_30.pcm，60fps 用 audio_60.pcm，两档音轨都在包里。
 没有声卡会自动静音，画面照常。
 
 常用参数：
@@ -49,7 +49,7 @@ Bad Apple!! 终端播放器 · 安卓 arm64（Termux）· $1fps · 纯汇编
 先出菜单，1 播 30 帧，2 播 60 帧，3 退出。
 要跳过菜单直接播 $1fps：./badapple_arm64 --fps $1
 
-默认读 data/frames.bin 和 assets 里的音轨。需要 Android 8 以上（走 AAudio 出声），
+默认读 data/frames.bin 和 assets 里的音轨，两档音轨都在包里。需要 Android 8 以上（走 AAudio 出声），
 不需要 root，不需要装任何依赖。
 
 要是报 cannot execute 或者 linker 错误（老系统没有 AAudio），改用同目录的
@@ -84,17 +84,17 @@ EOF
 
 for fps in 30 60; do
   d="$work/linux-$fps"; mkdir -p "$d/data" "$d/assets"
-  cp build/badapple_asm "$d/"; cp data/frames.bin "$d/data/"; cp "assets/audio_${fps}.pcm" "$d/assets/"
+  cp build/badapple_asm "$d/"; cp data/frames.bin "$d/data/"; cp assets/audio_30.pcm assets/audio_60.pcm "$d/assets/"
   linux_note "$fps" > "$d/说明.txt"
   tar czf "build/dist/badapple-linux-x86_64-${fps}fps.tar.gz" -C "$d" .
 
   d="$work/android-$fps"; mkdir -p "$d/data" "$d/assets"
-  cp build/badapple_arm64 "$d/"; cp build/badapple_arm64_static "$d/"; cp data/frames.bin "$d/data/"; cp "assets/audio_${fps}.pcm" "$d/assets/"
+  cp build/badapple_arm64 "$d/"; cp build/badapple_arm64_static "$d/"; cp data/frames.bin "$d/data/"; cp assets/audio_30.pcm assets/audio_60.pcm "$d/assets/"
   android_note "$fps" > "$d/说明.txt"
   tar czf "build/dist/badapple-android-arm64-${fps}fps.tar.gz" -C "$d" .
 
   d="$work/windows-$fps"; mkdir -p "$d/data" "$d/assets"
-  cp build/badapple.exe "$d/"; cp data/frames.bin "$d/data/"; cp "assets/audio_${fps}.pcm" "$d/assets/"
+  cp build/badapple.exe "$d/"; cp data/frames.bin "$d/data/"; cp assets/audio_30.pcm assets/audio_60.pcm "$d/assets/"
   windows_note "$fps" > "$d/说明.txt"
   (cd "$d" && zip -q -r "$OLDPWD/build/dist/badapple-windows-x64-${fps}fps.zip" .)
 done
