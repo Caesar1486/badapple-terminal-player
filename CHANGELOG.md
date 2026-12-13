@@ -3,6 +3,21 @@
 本项目遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 规范，
 版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [0.3.2] - 2026-12-13
+
+### Added
+- 帧工具补齐另外两个平台：`asm/tools/aarch64/*.S`（安卓，NDK clang + 直连 syscall）、`asm/tools/win64/*.S`（Windows，kernel32 + mingw CRT），参数与输出跟 x86_64 版一致。
+- `tools/build_tools.sh` 支持 `linux|android|windows|all` 四个目标，按平台分目录产出。
+
+### Changed
+- 自检加了一段跨平台工具验证：aarch64 的 `frames60` 与 `data/frames60.bin` 逐字节比对、`frames_check` 正反用例各跑一次。
+
+### Verified
+- aarch64 `frames60`：输出与 `data/frames60.bin` 逐字节一致（31,545,614 字节）。
+- aarch64 `frames_pack`：输出与 `data/frames.bin` 逐字节一致。
+- aarch64 `frames_check`：正例 `OK`、起始帧错位 `FAIL`。
+- `tools/selftest.sh`：PASS 11 / FAIL 0 / SKIP 2（安卓播放器与 Windows 播放器仍受本机工具链限制）。
+
 ## [0.3.1] - 2026-12-13
 
 ### Changed

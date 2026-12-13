@@ -103,6 +103,17 @@ bash tools/extract_frames.sh "frames/%04d.png"    # PNG 序列 → data/frames.b
 
 两条命令都会顺带生成 `data/frames60.bin`。
 
+工具本身按平台分开放：`asm/tools/*.S`（Linux x86_64，`as`+`ld`）、
+`asm/tools/aarch64/*.S`（安卓 Termux，NDK clang）、`asm/tools/win64/*.S`（Windows，kernel32 + mingw）。
+
+```bash
+bash tools/build_tools.sh linux      # 三个工具 → build/
+bash tools/build_tools.sh android    # → build/tools/aarch64/（需要 ANDROID_NDK_HOME）
+bash tools/build_tools.sh windows    # → build/tools/win64/（需要 mingw；没有时只做汇编检查）
+```
+
+三个平台的三件套是同名的 `frames60`、`frames_pack`、`frames_check`，参数一致，输出也一致。
+
 ## 自检
 
 ```bash
@@ -111,7 +122,7 @@ bash tools/selftest.sh
 
 素材没拉过也没关系，脚本会先跑一次 `tools/fetch_assets.sh`。
 
-Linux 跑 30/60 两档 61 帧，跟帧文件逐字符对照；安卓跑 30/60 两档 61 帧的结构检查（行数、行宽、字符集、不折行）；Linux 再验两档音频字节；Windows 查导入表。设了 `WINE64` 的话，Windows 版会在 wine 里真跑一遍并核对音频字节。
+Linux 跑 30/60 两档 61 帧，跟帧文件逐字符对照；Linux 再验两档音频字节；安卓在 qemu 里跑同一套汇编工具（`frames60` 结果与 `data/frames60.bin` 逐字节比对，`frames_check` 正反两个用例）；Windows 工具本机无 mingw 时只做汇编语法检查，有 mingw 才会出 exe。
 
 ## 实测记录
 

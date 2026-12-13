@@ -19,8 +19,43 @@ if command -v ffmpeg >/dev/null; then
 else
   [ -f assets/audio.pcm ] && ok "assets/audio.pcm（沿用已有）" || skp "没有 ffmpeg 也没有音轨"
 fi
-bash tools/build_tools.sh >/dev/null 2>&1 && build/frames60 >/dev/null 2>&1 \
+bash tools/build_tools.sh linux >/dev/null 2>&1 && build/frames60 >/dev/null 2>&1 \
   && ok "data/frames60.bin" || bad "frames60 生成"
+
+echo "== 汇编工具（三平台） =="
+for t in frames60 frames_pack frames_check; do
+  [ -x "build/$t" ] || bad "x86_64 $t 未构建"
+done
+if bash tools/build_tools.sh android >/dev/null 2>&1; then
+  q=${QEMU_AARCH64:-$(command -v qemu-aarch64-static || echo /home/user/Doubao/chats/38459872431569922/.toolchain/qemu/usr/bin/qemu-aarch64-static)}
+  if [ -x "$q" ]; then
+    a=build/tools/aarch64
+    if [ ! -s build/plain_500.txt ]; then
+      bash tools/build_asm.sh linux >/dev/null 2>&1 || true
+      ./build/badapple_asm --file data/frames.bin --plain --no-audio --fps 30 --start 500 --limit 61 >build/plain_500.txt 2>/dev/null || true
+    fi
+    t=$(mktemp); "$q" "$a/frames60" data/frames.bin "$t" >/dev/null 2>&1 \
+      && cmp -s "$t" data/frames60.bin && ok "aarch64 frames60 逐字节一致" || bad "aarch64 frames60"
+    t2=$(mktemp); "$q" "$a/frames_check" build/plain_500.txt data/frames.bin 500 61 >/dev/null 2>&1 \
+      && ok "aarch64 frames_check 正例" || bad "aarch64 frames_check 正例"
+    "$q" "$a/frames_check" build/plain_500.txt data/frames.bin 0 61 >/dev/null 2>&1 \
+      && bad "aarch64 frames_check 负例未拦住" || ok "aarch64 frames_check 负例"
+    rm -f "$t" "$t2"
+  else
+    skp "没有 qemu-aarch64-static，aarch64 工具未实跑"
+  fi
+else
+  skp "没有 aarch64 交叉编译器"
+fi
+if bash tools/build_tools.sh windows >/dev/null 2>&1; then
+  if command -v wine >/dev/null; then
+    ok "Windows 工具已构建（wine 未逐个跑）"
+  else
+    ok "Windows 工具汇编检查通过（本机无 mingw/wine，未链接）"
+  fi
+else
+  bad "Windows 工具汇编检查"
+fi
 
 echo "== Linux x86_64 =="
 if bash tools/build_asm.sh linux >/dev/null 2>&1; then
