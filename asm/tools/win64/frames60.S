@@ -111,12 +111,12 @@ read_all:
     sub  $0x80, %rsp
     mov  %rcx, -8(%rbp)
     mov  $0x80000000, %edx
-    mov  $3, %r8d
+    mov  $1, %r8d
     xor  %r9d, %r9d
     movq $3, 0x20(%rsp)
     movq $0x80, 0x28(%rsp)
     movq $0, 0x30(%rsp)
-    call CreateFileA
+    call *__imp_CreateFileA(%rip)
     cmp  $-1, %rax
     je   cf_fail
     mov  %rax, -16(%rbp)
@@ -131,7 +131,7 @@ ra_loop:
     mov  $0x40000000, %r8d
     lea  -40(%rbp), %r9
     movq $0, 0x20(%rsp)
-    call ReadFile
+    call *__imp_ReadFile(%rip)
     test %eax, %eax
     jz   rf_fail
     mov  -40(%rbp), %rax
@@ -139,14 +139,14 @@ ra_loop:
     test %rax, %rax
     jnz  ra_loop
     mov  -16(%rbp), %rcx
-    call CloseHandle
+    call *__imp_CloseHandle(%rip)
     mov  -32(%rbp), %rax
     mov  -24(%rbp), %rdx
     leave
     ret
 cf_fail:
 rf_fail:
-    call GetLastError
+    call *__imp_GetLastError(%rip)
     mov  %eax, errval(%rip)
     xor  %eax, %eax
     leave
@@ -165,7 +165,7 @@ write_all:
     movq $2, 0x20(%rsp)
     movq $0, 0x28(%rsp)
     movq $0, 0x30(%rsp)
-    call CreateFileA
+    call *__imp_CreateFileA(%rip)
     cmp  $-1, %rax
     je   wa_fail
     mov  %rax, -24(%rbp)
@@ -174,10 +174,10 @@ write_all:
     mov  -16(%rbp), %r8
     lea  -32(%rbp), %r9
     movq $0, 0x20(%rsp)
-    call WriteFile
+    call *__imp_WriteFile(%rip)
     mov  %eax, -36(%rbp)
     mov  -24(%rbp), %rcx
-    call CloseHandle
+    call *__imp_CloseHandle(%rip)
     mov  -36(%rbp), %eax
     leave
     ret
@@ -193,7 +193,7 @@ puts_z:                        # rcx=串，写到 stdout
     sub  $0x60, %rsp
     mov  %rcx, -8(%rbp)
     mov  $-11, %ecx
-    call GetStdHandle
+    call *__imp_GetStdHandle(%rip)
     mov  %rax, -16(%rbp)
     mov  -8(%rbp), %rdx
     xor  %r8d, %r8d
@@ -206,7 +206,7 @@ pz_go:
     mov  -16(%rbp), %rcx
     lea  -24(%rbp), %r9
     movq $0, 0x20(%rsp)
-    call WriteFile
+    call *__imp_WriteFile(%rip)
     leave
     ret
 
@@ -216,7 +216,7 @@ err_out:
     sub  $0x60, %rsp
     mov  %rcx, -8(%rbp)
     mov  $-12, %ecx
-    call GetStdHandle
+    call *__imp_GetStdHandle(%rip)
     mov  %rax, -16(%rbp)
     mov  -8(%rbp), %rcx
     mov  %rcx, %rdx
@@ -229,7 +229,7 @@ eo_len:
 eo_go:
     lea  -24(%rbp), %r9
     movq $0, 0x20(%rsp)
-    call WriteFile
+    call *__imp_WriteFile(%rip)
     leave
     ret
 
