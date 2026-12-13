@@ -110,6 +110,14 @@ bad_head:
 bad_size:
     lea  msg_size(%rip), %rcx
     call err_out
+    mov  -24(%rbp), %rcx
+    call err_num
+    mov  -28(%rbp), %eax
+    mov  -60(%rbp), %ecx
+    imul %ecx, %eax
+    add  $14, %eax
+    mov  %eax, %ecx
+    call err_num
     mov  $6, %eax
     leave
     ret

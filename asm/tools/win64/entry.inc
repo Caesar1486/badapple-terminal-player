@@ -324,6 +324,27 @@ a1: movzbl (%rcx), %r8d
     jmp  a1
 a2: ret
 
+err_num:                        # rcx=无符号数 -> 写 stderr 十进制
+    push %rbp
+    mov  %rsp, %rbp
+    sub  $0x60, %rsp
+    mov  %rcx, %rax
+    lea  -16(%rbp), %r8
+    movb $0, (%r8)
+    mov  $10, %r9d
+en_loop:
+    xor  %edx, %edx
+    div  %r9
+    add  $'0', %dl
+    dec  %r8
+    mov  %dl, (%r8)
+    test %rax, %rax
+    jnz  en_loop
+    mov  %r8, %rcx
+    call err_out
+    leave
+    ret
+
 err_out:                        # rcx=ANSI 串 -> 写 stderr
     push %rbp
     mov  %rsp, %rbp
