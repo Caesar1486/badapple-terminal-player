@@ -27,7 +27,7 @@ for t in frames60 frames_pack frames_check; do
   [ -x "build/$t" ] || bad "x86_64 $t 未构建"
 done
 if bash tools/build_tools.sh android >/dev/null 2>&1; then
-  q=${QEMU_AARCH64:-$(command -v qemu-aarch64-static || echo /home/user/Doubao/chats/38459872431569922/.toolchain/qemu/usr/bin/qemu-aarch64-static)}
+  q=${QEMU_AARCH64:-$(command -v qemu-aarch64-static || command -v qemu-aarch64 || true)}
   if [ -x "$q" ]; then
     a=build/tools/aarch64
     if [ ! -s build/plain_500.txt ]; then
@@ -143,7 +143,7 @@ if [ -n "$ndk" ] && ANDROID_NDK="$ndk" bash tools/build_asm.sh android >/dev/nul
   fi
   if bash tools/build_asm.sh android-static >/dev/null 2>&1; then
     ok "构建 build/badapple_arm64_static"
-    qemu=${QEMU_AARCH64:-$(command -v qemu-aarch64-static || true)}
+    qemu=${QEMU_AARCH64:-$(command -v qemu-aarch64-static || command -v qemu-aarch64 || true)}
     if [ -n "$qemu" ]; then
       e=$(./build/frames_check build/plain_500.txt data/frames.bin 0 61 2>&1); rc=$?
   if [ $rc -ne 0 ] && printf '%s' "$e" | grep -q 'FAIL frame='; then
