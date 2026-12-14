@@ -119,3 +119,5 @@ jobs:
           cat nc.txt
           if [ $rc -eq 0 ]; then echo "负例没拦住"; exit 1; fi
           grep -q "FAIL frame=" nc.txt || { echo "报错没带帧号行号"; exit 1; }
+      - name: Windows 运行时自检
+        run: bash tools/selftest-win.sh
