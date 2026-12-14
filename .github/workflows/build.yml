@@ -90,7 +90,7 @@ jobs:
           for s in asm/tools/win64/*.S; do
             n=$(basename "$s" .S)
             as --64 -I asm/tools/win64 -o "build/tools/win64/$n.o" "$s"
-            x86_64-w64-mingw32-ld -o "build/tools/win64/$n.exe" "build/tools/win64/$n.o" \
+            ld -o "build/tools/win64/$n.exe" "build/tools/win64/$n.o" \
               -e _start --subsystem console -L/mingw64/x86_64-w64-mingw32/lib -lkernel32
           done
           ls -l build/tools/win64
@@ -111,7 +111,7 @@ jobs:
         run: |
           set -e
           as --64 -o build/badapple_win.o asm/win64/badapple.S
-          x86_64-w64-mingw32-ld -s --no-insert-timestamp -o build/badapple.exe build/badapple_win.o \
+          ld -s --no-insert-timestamp -o build/badapple.exe build/badapple_win.o \
             -e _start --subsystem console -L/mingw64/x86_64-w64-mingw32/lib -lkernel32 -lwinmm
           ls -l build/badapple.exe
       - name: frames_check 正例与负例
