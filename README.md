@@ -107,12 +107,25 @@ ld -s -o build/batool build/batool.o
 ./build/batool android-static            # = bash tools/build_asm.sh android-static
 ./build/batool build_tools linux         # = bash tools/build_tools.sh linux，另有 android / windows / all
 ./build/batool fetch_assets              # = bash tools/fetch_assets.sh，缺素材时下载、校验、解压
-bash tools/build_asm.sh linux            # as + ld + libasound
-bash tools/build_asm.sh windows          # binutils-mingw-w64，MINGW_LIB 指向它的 lib
-ANDROID_NDK=/path/to/ndk bash tools/build_asm.sh android         # 动态链接 libaaudio，有声
-ANDROID_NDK=/path/to/ndk bash tools/build_asm.sh android-static  # 静态，无声，自检用
-bash tools/package.sh                    # 打三个发行包
+as --64 -o build/batool.o asm/batool/build_asm.S && ld -s -o build/batool build/batool.o   # 引导
+
+build/batool linux                       # as + ld + libasound
+build/batool windows                     # binutils-mingw-w64，MINGW_LIB 指向它的 lib
+ANDROID_NDK=/path/to/ndk build/batool android         # 动态链接 libaaudio，有声
+ANDROID_NDK=/path/to/ndk build/batool android-static  # 静态，无声，自检用
+build/batool package                     # 打三个发行包
 ```
+
+## 工具分工
+
+| 事情 | 入口 | 实现 |
+| --- | --- | --- |
+| 三平台编译、三件套编译、素材下载校验、打包 | `build/batool` | 纯汇编，只用系统调用 |
+| 视频/图片序列 → 帧包、mp3 → pcm | `build/media` | C，调度外部 ffmpeg、`frames_pack`、`frames60` |
+| 自检 | `bash tools/selftest.sh` | shell，43 条断言，CI 与本地同一入口 |
+
+`tools/*.sh` 里的等价脚本保留在仓库：CI 的 Windows job 跑在 Windows runner 上，没法执行 Linux ELF 的 `batool`，
+脚本是那条路径的引导。本地与 Linux/macOS 环境优先用 `batool` / `media`。
 
 ## 重新生成帧数据
 
@@ -135,9 +148,10 @@ build/media make_pcm 30                           # assets/audio_30.mp3 → .pcm
 `asm/tools/aarch64/*.S`（安卓 Termux，NDK clang）、`asm/tools/win64/*.S`（Windows x64，`as`+`ld`，调用 kernel32 API）。
 
 ```bash
-bash tools/build_tools.sh linux      # 三个工具 → build/
-bash tools/build_tools.sh android    # → build/tools/aarch64/（需要 ANDROID_NDK_HOME）
-bash tools/build_tools.sh windows    # → build/tools/win64/（需要 x86_64-w64-mingw32-ld）
+build/batool build_tools linux      # 三个工具 → build/
+build/batool build_tools android    # → build/tools/aarch64/（ANDROID_NDK_HOME 或 ANDROID_NDK）
+build/batool build_tools windows    # → build/tools/win64/（需要 x86_64-w64-mingw32-ld）
+build/batool build_tools all        # 三条一起
 ```
 
 三个平台的三件套是同名的 `frames60`、`frames_pack`、`frames_check`，参数一致，输出也一致。

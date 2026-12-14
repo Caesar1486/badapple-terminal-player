@@ -736,7 +736,12 @@ _start:
     lea  rdi, [rip + s_env_ndkh]
     call .Lgetenv
     test rax, rax
+    jnz  .Lfind_cc_have
+    lea  rdi, [rip + s_env_ndk]
+    call .Lgetenv
+    test rax, rax
     jz   .Lfind_cc_none
+.Lfind_cc_have:
     lea  rdi, [rip + b_ccpath]
     mov  rsi, rax
     call .Lstrcpy

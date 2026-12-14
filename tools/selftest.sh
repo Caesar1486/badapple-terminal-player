@@ -4,9 +4,12 @@
 #   需要 ffmpeg；可选 ANDROID_NDK / QEMU_AARCH64 / WINE64
 set -uo pipefail
 cd "$(dirname "$0")/.."
+if [ ! -x build/batool ]; then
+  as --64 -o /tmp/batool.o asm/batool/build_asm.S && ld -s -o build/batool /tmp/batool.o || { echo "batool 引导失败"; exit 1; }
+fi
 if [ ! -s data/frames.bin ] || [ ! -s assets/audio.pcm ]; then bash tools/fetch_assets.sh; fi
 
-bash tools/build_tools.sh >/dev/null 2>&1
+build/batool build_tools all >/dev/null 2>&1
 pass=0; fail=0; skip=0
 ok()  { echo "PASS  $1"; pass=$((pass+1)); }
 bad() { echo "FAIL  $1"; fail=$((fail+1)); }
@@ -14,24 +17,24 @@ skp() { echo "SKIP  $1"; skip=$((skip+1)); }
 
 echo "== 素材 =="
 if command -v ffmpeg >/dev/null; then
-  bash tools/make_pcm.sh 30 >/dev/null 2>&1 && cp assets/audio_30.pcm assets/audio.pcm \
+  build/media make_pcm 30 >/dev/null 2>&1 && cp assets/audio_30.pcm assets/audio.pcm \
     && ok "assets/audio.pcm" || bad "音轨生成"
 else
   [ -f assets/audio.pcm ] && ok "assets/audio.pcm（沿用已有）" || skp "没有 ffmpeg 也没有音轨"
 fi
-bash tools/build_tools.sh linux >/dev/null 2>&1 && ./build/frames60 >/dev/null 2>&1 \
+build/batool build_tools linux >/dev/null 2>&1 && ./build/frames60 >/dev/null 2>&1 \
   && ok "data/frames60.bin" || bad "frames60 生成"
 
 echo "== 汇编工具（三平台） =="
 for t in frames60 frames_pack frames_check; do
   [ -x "build/$t" ] || bad "x86_64 $t 未构建"
 done
-if bash tools/build_tools.sh android >/dev/null 2>&1; then
+if build/batool build_tools android >/dev/null 2>&1; then
   q=${QEMU_AARCH64:-$(command -v qemu-aarch64-static || command -v qemu-aarch64 || true)}
   if [ -x "$q" ]; then
     a=build/tools/aarch64
     if [ ! -s build/plain_500.txt ]; then
-      bash tools/build_asm.sh linux >/dev/null 2>&1 || true
+      build/batool linux >/dev/null 2>&1 || true
       ./build/badapple_asm --file data/frames.bin --plain --no-audio --fps 30 --start 500 --limit 61 >build/plain_500.txt 2>/dev/null || true
     fi
     t=$(mktemp); "$q" "$a/frames60" data/frames.bin "$t" >/dev/null 2>&1 \
@@ -52,7 +55,7 @@ if bash tools/build_tools.sh android >/dev/null 2>&1; then
 else
   skp "没有 aarch64 交叉编译器"
 fi
-if bash tools/build_tools.sh windows >/dev/null 2>&1; then
+if build/batool build_tools windows >/dev/null 2>&1; then
   if command -v wine >/dev/null; then
     ok "Windows 工具已构建（wine 未逐个跑）"
   else
@@ -63,7 +66,7 @@ else
 fi
 
 echo "== Linux x86_64 =="
-if bash tools/build_asm.sh linux >/dev/null 2>&1; then
+if build/batool linux >/dev/null 2>&1; then
   ok "构建 build/badapple_asm"
   e=$(./build/frames_check build/plain_500.txt data/frames.bin 0 61 2>&1); rc=$?
   if [ $rc -ne 0 ] && printf '%s' "$e" | grep -q 'FAIL frame='; then
@@ -211,14 +214,14 @@ fi
 echo "== Android aarch64 =="
 if [ -n "${ANDROID_NDK:-}" ]; then
   ndk=${ANDROID_NDK:-${ANDROID_NDK_HOME:-$(ls -d /home/user/ndk/android-ndk-* 2>/dev/null | tail -1)}}
-if [ -n "$ndk" ] && ANDROID_NDK="$ndk" bash tools/build_asm.sh android >/dev/null 2>&1; then
+if [ -n "$ndk" ] && ANDROID_NDK="$ndk" build/batool android >/dev/null 2>&1; then
     ok "构建 build/badapple_arm64（动态，带 AAudio）"
     readelf -d build/badapple_arm64 | grep -q libaaudio.so \
       && ok "NEEDED libaaudio.so" || bad "没链上 libaaudio"
   else
     bad "安卓动态版构建"
   fi
-  if bash tools/build_asm.sh android-static >/dev/null 2>&1; then
+  if build/batool android-static >/dev/null 2>&1; then
     ok "构建 build/badapple_arm64_static"
     qemu=${QEMU_AARCH64:-$(command -v qemu-aarch64-static || command -v qemu-aarch64 || true)}
     if [ -n "$qemu" ]; then
@@ -254,7 +257,7 @@ fi
 
 echo "== Windows x64 =="
 if command -v x86_64-w64-mingw32-ld >/dev/null; then
-  if bash tools/build_asm.sh windows >/dev/null 2>&1; then
+  if build/batool windows >/dev/null 2>&1; then
     ok "构建 build/badapple.exe"
     dlls=$(x86_64-w64-mingw32-objdump -p build/badapple.exe | awk '/DLL Name/{print $3}' | sort -u | tr '\n' ' ')
     [ "$dlls" = "KERNEL32.dll WINMM.dll " ] && ok "导入表 $dlls" || bad "导入表 $dlls"
