@@ -10,7 +10,6 @@
 .L5: .asciz "BADAPPLE_PLAIN"
 .L6:   .asciz "BADAPPLE_PCM"
 .L7:   .asciz "assets\\audio.pcm"
-.L8: .asciz "data\\frames60.bin"
 
 .L9: .byte ' ','.',':','-','=','+','*',35
 .L10: .byte 27,'[','3','8',';','2',';',0
@@ -112,6 +111,7 @@ s_o3_len = . - .L33
 .L76: .skip 4
 .L77: .skip 4
 .L78: .skip 4
+.L207: .skip 4
 
 .section .text
 _start:
@@ -235,10 +235,6 @@ _start:
 7:
     cmp  dword ptr [rip + .L77], 0
     jne  8f
-    cmp  dword ptr [rip + .L50], 60
-    jb   8f
-    lea  rax, [rip + .L8]
-    mov  qword ptr [rip + .L35], rax
 8:
 
     mov  rcx, qword ptr [rip + .L35]
@@ -291,6 +287,13 @@ _start:
     imul ecx, dword ptr [rip + .L47]
     mov  dword ptr [rip + .L49], ecx
 
+    mov  eax, dword ptr [rip + .L48]
+    cmp  dword ptr [rip + .L50], 60
+    jne  .L208
+    shl  eax, 1
+.L208:
+    mov  dword ptr [rip + .L207], eax
+
     cmp  dword ptr [rip + .L46], 0
     je   .L84
     cmp  dword ptr [rip + .L47], 0
@@ -316,13 +319,13 @@ _start:
     call .L103
 
     mov  eax, dword ptr [rip + .L51]
-    cmp  eax, dword ptr [rip + .L48]
+    cmp  eax, dword ptr [rip + .L207]
     jb   7f
     jmp  .L87
 7:  mov  dword ptr [rip + .L51], eax
     mov  dword ptr [rip + .L54], eax
     add  eax, dword ptr [rip + .L52]
-    mov  ecx, dword ptr [rip + .L48]
+    mov  ecx, dword ptr [rip + .L207]
     cmp  eax, ecx
     jb   8f
     mov  eax, ecx
@@ -367,6 +370,10 @@ _start:
     cmp  eax, dword ptr [rip + .L53]
     jae  .L81
 
+    cmp  dword ptr [rip + .L50], 60
+    jne  .L209
+    shr  eax, 1
+.L209:
     mov  ecx, dword ptr [rip + .L49]
     imul rax, rcx
     mov  rbx, qword ptr [rip + .L56]

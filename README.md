@@ -12,7 +12,7 @@
 
 ## 一条命令
 
-每个平台一条，先花几秒测四个通道、挑最快的那个下载，再解压启动。帧数据与两档音轨随包分发，约 16 MB。
+每个平台一条，先花几秒测四个通道、挑最快的那个下载，再解压启动。帧数据与音轨随包分发，约 13 MB。
 
 **安卓 arm64（Termux）**
 
@@ -109,7 +109,7 @@ macOS 没有对应二进制：源码直接调用 Linux 与 Windows 的系统接�
 - Windows：`waveOutWrite`，整条音轨一次交给声卡
 - 安卓：`AAudioStream_write`，24k 单声道展开成 48k 立体声，每帧一块
 
-60fps 档把每帧复制一遍：`data/frames60.bin` 帧数翻倍、时长不变，音轨保持原速。
+60fps 档在运行时把同一帧写两次，不另存一份数据：帧号取 `i >> 1`，音轨位置照常按每帧 400 采样推进，总时长不变。
 
 ## 命令行
 
@@ -170,7 +170,7 @@ build/media extract_frames "frames/%04d.png"      # PNG 序列 → data/frames.b
 build/media make_pcm 30                           # assets/audio_30.mp3 → .pcm（24 kHz 单声道 s16le）
 ```
 
-两条帧命令都会顺带生成 `data/frames60.bin`。
+两条帧命令输出同一份 `data/frames.bin`，30 / 60 两档共用。
 
 为什么这里用 C：`frames_pack` 先 `fstat` 再整块 `mmap`，只吃常规文件、接不了管道，
 `rawvideo` 必须先落临时文件；再叠加 ffmpeg 的进程编排与参数拼装，用 C 写能少一半代码和出错面。
@@ -186,7 +186,7 @@ build/batool build_tools windows    # → build/tools/win64/（需要 x86_64-w64
 build/batool build_tools all        # 三条一起
 ```
 
-三个平台的三件套是同名的 `frames60`、`frames_pack`、`frames_check`，参数一致，输出也一致。
+三个平台的两件套是同名的 `frames_pack`、`frames_check`，参数一致，输出也一致。
 
 `frames_check <输出.txt> <帧文件> <起始帧> <帧数>` 逐字符比对播放器 `--plain` 文本与帧数据（行尾空格忽略），
 不一致时打印出错位置：
@@ -223,7 +223,7 @@ cc -O2 -o build/selftest tools/selftest.c && ./build/selftest
 
 缺少素材时，自检会先执行 `batool fetch_assets`。
 
-Linux 跑 30/60 两档 61 帧，跟帧文件逐字符对照；Linux 再验两档音频字节；安卓在 qemu 里跑同一套汇编工具（`frames60` 结果与 `data/frames60.bin` 逐字节比对，`frames_check` 正反两个用例），并跑静态版播放器的行数与行宽。
+Linux 用 `frames_check` 对照 30fps 的 61 帧，再验 60fps 输出确实是同段每帧写两遍；Linux 再验两档音频字节；安卓在 qemu 里跑同一套汇编工具（`frames_check` 正反两个用例），并跑静态版播放器的行数与行宽。
 
 播放器回归覆盖：全片播完（197,160 行、exit 0）、`--limit` 越过末尾收在文件尾、截断帧文件被拦、非法 `--fps 45` 被拒、负 `--start` / 非数字 `--fps` / 负 `--limit` / 空 `--start` 报「参数值必须是非负十进制整数」、显式 `--pcm` 与 `--device` 缺失各报对应错误、`--no-audio` 时不校验 `--pcm`、彩色模式首尾的光标隐藏与恢复。安卓侧在 qemu 里另跑负 `--start`、非数字 `--fps`、光标隐藏三条。CI 的 linux job 直接运行 `build/selftest`，不再只做一次冒烟。
 
@@ -235,23 +235,22 @@ Linux 跑 30/60 两档 61 帧，跟帧文件逐字符对照；Linux 再验两档
 | Linux 60fps 61 帧 | 1.016s，1830 行，0 差异 |
 | 安卓 30fps（qemu，静态版） | 1830 行，行宽/字符集通过；80×24 与 80×48 两种终端重排后均不越界 |
 | 安卓 60fps（qemu，静态版） | 1830 行，行宽/字符集通过 |
-| Windows x64 三件套（Actions windows-latest） | `frames60` 输出与 `data/frames60.bin` 逐字节一致（31,545,614 字节）；`frames_pack` 回环逐字节一致；`frames_check` 正例 OK、负例 FAIL |
+| Windows x64 两件套（Actions windows-latest） | `frames_pack` 回环逐字节一致；`frames_check` 正例 OK、负例 FAIL |
 | Windows 播放器文本（同上） | `BADAPPLE_PLAIN=1` 输出 1830 行，sha256 与 Linux 版相同 |
 | 自检脚本 | 跑 `./build/selftest` 看输出，断言数只增不减（本机带 NDK 与 qemu；无 mingw 链接器时跳过 Windows 播放器） |
 
 ## 数据格式
 
-`data/frames.bin` 是自定义容器 `BADP` v2：14 字节头（magic、版本、宽、高、帧数），之后每帧 `宽×高` 字节亮度索引；颜色不存，Linux / Windows 用 7 个锚点插值，安卓按终端尺寸用星点与细纹填充。`data/frames60.bin` 是每帧复制一份的 60fps 版本。
+`data/frames.bin` 是自定义容器 `BADP` v2：14 字节头（magic、版本、宽、高、帧数），之后每帧 `宽×高` 字节亮度索引；颜色不存，Linux / Windows 用 7 个锚点插值，安卓按终端尺寸用星点与细纹填充。
 
 完整字段表、不变量、参考文件哈希和校验命令见 [docs/BADP.md](docs/BADP.md)。
 
 ## 工具约定
 
-`frames60`、`frames_pack`、`frames_check` 三平台同名同参，便于脚本直接复用：
+`frames_pack`、`frames_check` 三平台同名同参，便于脚本直接复用：
 
 | 工具 | 参数 | 成功 | 失败 |
 | --- | --- | --- | --- |
-| `frames60` | `[输入] [输出]`，缺省 `data/frames.bin` → `data/frames60.bin` | 退出 0，无输出 | 退出非 0 |
 | `frames_pack` | `<裸灰度> <输出> <宽> <高> <帧数>` | 退出 0，无输出 | 退出非 0 |
 | `frames_check` | `<输出.txt> <帧文件> <起始帧> <帧数>` | 打印 `OK`，退出 0 | 打印 `FAIL frame=… row=… col=… expect=… got=…`，退出 1 |
 

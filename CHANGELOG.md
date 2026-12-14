@@ -3,6 +3,20 @@
 本项目遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 规范，
 版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [0.5.0] - 2026-12-14
+
+### Removed
+- `data/frames60.bin` 这个概念。它原本是 `frames.bin` 每帧复制一遍的 31,545,614 字节副本，只为让 60fps 档有独立帧数。现在播放器读同一份 `frames.bin`，帧号取 `i >> 1`，每帧写两次，音轨每帧 400 采样，总时长与画面完全不变。
+- 三平台的 `frames60` 工具（`asm/tools/frames60.S`、`aarch64/`、`win64/` 各一份，约 400 行汇编），以及 `media.c` 里的生成步骤、`batool` 里的编译与打包拷贝。
+
+### Fixed
+- `rmtree` 用 `unlink` 删子目录，必然返回 EISDIR，`dist_tmp` 里的旧文件清不掉。表现是改完打包逻辑后重打，包里仍然带着上一轮的 `frames60.bin`。改成 `rm -rf` 后，塞一个 `stale.bin` 进去再打包，确认被清除。
+
+### Changed
+- `batool` 的素材检查从三件（帧、60 帧、音轨）变两件；包内说明同步。
+- 自检 46 → 44 条：删掉「frames60 生成」「aarch64 frames60 逐字节一致」两条，新增「画面 60fps 每帧双写等价」——按帧长切块逐字节比对 60fps 输出与 30fps 同段，确认偶数块与奇数块都等于 30fps 的同帧。
+- 发行包 16.2 MB → 13.1 MB。
+
 ## [0.4.1] - 2026-12-14
 
 只改文档与 CI，二进制与 `v20` 相同，未重新发版。

@@ -128,11 +128,7 @@ static int frames_common(const char *src,
     if (prc != 0)
         DIE("生成 data/frames.bin 失败（源: %s）", src);
 
-    char *c[] = {"build/frames60", "data/frames.bin", "data/frames60.bin", NULL};
-    if (run(c) != 0)
-        DIE("生成 data/frames60.bin 失败");
-
-    printf("data/frames.bin %sx%s %s 帧；data/frames60.bin 同步生成\n", w, h, n);
+    printf("data/frames.bin %sx%s %s 帧\n", w, h, n);
     return 0;
 }
 

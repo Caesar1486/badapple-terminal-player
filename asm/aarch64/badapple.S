@@ -67,7 +67,6 @@ s_err_num_len = . - .L15
 .L21: .asciz "--plain"
 .L22:  .asciz "--help"
 .L23:   .asciz "assets/audio.pcm"
-.L24: .asciz "data/frames60.bin"
 
     .section .text
 .L25:
@@ -159,6 +158,7 @@ s_footer_len = . - .L42
 .L89:   .skip 4
 .L90:  .skip 64
 .L91:   .skip 64
+.L213:  .skip 4
 
     .text
     .global _start
@@ -311,20 +311,6 @@ _start:
     b.eq 81f
     b    .L145
 81:
-    adrp x3, .L51
-    add  x3, x3, :lo12:.L51
-    ldr  w3, [x3]
-    cbnz w3, 9f
-    adrp x3, .L50
-    add  x3, x3, :lo12:.L50
-    ldr  w3, [x3]
-    cmp  w3, 60
-    b.lo 9f
-    adrp x3, .L24
-    add  x3, x3, :lo12:.L24
-    adrp x0, .L49
-    add  x0, x0, :lo12:.L49
-    str  x3, [x0]
 9:
     adrp x0, .L49
     add  x0, x0, :lo12:.L49
@@ -397,6 +383,19 @@ _start:
     add  x1, x1, :lo12:.L60
     str  w2, [x1]
 
+    adrp x0, .L59
+    add  x0, x0, :lo12:.L59
+    ldr  w0, [x0]
+    adrp x4, .L50
+    add  x4, x4, :lo12:.L50
+    ldr  w4, [x4]
+    cmp  w4, 60
+    b.ne 7f
+    lsl  w0, w0, 1
+7:  adrp x1, .L213
+    add  x1, x1, :lo12:.L213
+    str  w0, [x1]
+
     adrp x0, .L57
     ldr  w0, [x0, :lo12:.L57]
     cbz  w0, .L143
@@ -426,8 +425,8 @@ _start:
     adrp x0, .L52
     add  x0, x0, :lo12:.L52
     ldr  w1, [x0]
-    adrp x2, .L59
-    add  x2, x2, :lo12:.L59
+    adrp x2, .L213
+    add  x2, x2, :lo12:.L213
     ldr  w3, [x2]
     cmp  w1, w3
     b.lo 1f
@@ -529,6 +528,13 @@ _start:
     cmp  w1, w3
     b.hs .L103
 
+    adrp x4, .L50
+    add  x4, x4, :lo12:.L50
+    ldr  w4, [x4]
+    cmp  w4, 60
+    b.ne 8f
+    lsr  w1, w1, 1
+8:
     adrp x0, .L60
     add  x0, x0, :lo12:.L60
     ldr  w2, [x0]

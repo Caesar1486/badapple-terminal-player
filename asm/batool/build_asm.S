@@ -1207,17 +1207,6 @@ _start:
     call .Lexists
     test eax, eax
     jz   .Lpkg_missing
-    lea  rdi, [rip + s_build_frames60]
-    call .Lexists
-    test eax, eax
-    jnz  .Lpkg_dirs
-    lea  rdi, [rip + b_av0]
-    lea  rsi, [rip + s_build_frames60]
-    mov  [rip + b_av0], rsi
-    mov  qword ptr [rip + b_av1], 0
-    call .Lspawn
-    test eax, eax
-    jnz  .Lpkg_fail
 .Lpkg_dirs:
     lea  rdi, [rip + s_dist]
     call .Lmkd
@@ -1242,11 +1231,6 @@ _start:
     jnz  .Lpkg_fail
     lea  rdi, [rip + s_frames]
     lea  rsi, [rip + s_o_frames]
-    call .Lcp
-    test eax, eax
-    jnz  .Lpkg_fail
-    lea  rdi, [rip + s_frames60]
-    lea  rsi, [rip + s_o_frames60]
     call .Lcp
     test eax, eax
     jnz  .Lpkg_fail
@@ -1286,11 +1270,6 @@ _start:
     call .Lcp
     test eax, eax
     jnz  .Lpkg_fail
-    lea  rdi, [rip + s_frames60]
-    lea  rsi, [rip + s_o_frames60_a]
-    call .Lcp
-    test eax, eax
-    jnz  .Lpkg_fail
     lea  rdi, [rip + s_pcm]
     lea  rsi, [rip + s_o_pcm_a]
     call .Lcp
@@ -1319,11 +1298,6 @@ _start:
     jnz  .Lpkg_fail
     lea  rdi, [rip + s_frames]
     lea  rsi, [rip + s_o_frames_w]
-    call .Lcp
-    test eax, eax
-    jnz  .Lpkg_fail
-    lea  rdi, [rip + s_frames60]
-    lea  rsi, [rip + s_o_frames60_w]
     call .Lcp
     test eax, eax
     jnz  .Lpkg_fail
@@ -1568,14 +1542,14 @@ _start:
 .Lrmtree:
     push rbx
     mov  rbx, rdi
-    lea  rdi, [rip + b_tmpp]
-    mov  rsi, rbx
-    call .Lstrcpy
-    mov  rdi, rbx
-    call .Lrmtree_kids
-    mov  rdi, rbx
-    mov  eax, 84
-    syscall
+    lea  rsi, [rip + s_rm]
+    mov  [rip + b_av0], rsi
+    lea  rsi, [rip + s_dash_rf]
+    mov  [rip + b_av1], rsi
+    mov  [rip + b_av2], rbx
+    mov  qword ptr [rip + b_av3], 0
+    lea  rdi, [rip + b_av0]
+    call .Lspawn
     pop  rbx
     ret
 
@@ -1648,10 +1622,6 @@ _start:
 
 .Lfa:
     lea  rdi, [rip + s_frames]
-    call .Lnonempty
-    test eax, eax
-    jz   .Lfa_download
-    lea  rdi, [rip + s_frames60]
     call .Lnonempty
     test eax, eax
     jz   .Lfa_download
@@ -1880,6 +1850,8 @@ s_dynpath: .asciz "/lib64/ld-linux-x86-64.so.2"
 s_dash_L:  .asciz "-L"
 s_libpath: .asciz "/usr/lib/x86_64-linux-gnu"
 s_lasound: .asciz "-lasound"
+s_rm:       .asciz "rm"
+s_dash_rf:  .asciz "-rf"
 s_nostdlib: .asciz "-nostdlib"
 s_fpie:    .asciz "-fPIE"
 s_pie:     .asciz "-pie"
@@ -1929,7 +1901,6 @@ s_env_ndkh:    .asciz "ANDROID_NDK_HOME"
 s_no_cc:       .asciz "没有 aarch64 交叉编译器（设 ANDROID_NDK_HOME 或 AARCH64_CC）"
 s_bt_usage:    .asciz "用法: batool build_tools [linux|android|windows|all]"
 s_frames:      .asciz "data/frames.bin"
-s_frames60:    .asciz "data/frames60.bin"
 s_pcm:         .asciz "assets/audio.pcm"
 s_assets_ok:   .asciz "素材已就位"
 s_tmp_tar:     .asciz "/tmp/badapple-assets.tar.gz"
@@ -1951,7 +1922,7 @@ s_tar_xzf:     .asciz "-xzf"
 s_dash_C:      .asciz "-C"
 s_dot:         .asciz "."
 s_slash2:      .asciz "/"
-s_assets_done: .asciz "素材就位：data/frames.bin data/frames60.bin assets/audio.pcm"
+s_assets_done: .asciz "素材就位：data/frames.bin assets/audio.pcm"
 
 
 s_cmd_pkg:     .asciz "package"
@@ -1961,7 +1932,6 @@ s_bin_x86:     .asciz "build/badapple_asm"
 s_bin_arm:     .asciz "build/badapple_arm64"
 s_bin_arms:    .asciz "build/badapple_arm64_static"
 s_bin_win:     .asciz "build/badapple.exe"
-s_build_frames60: .asciz "build/frames60"
 s_need_msg:    .asciz "缺少构建产物或素材，先跑 batool linux / android / windows，再跑 batool package"
 s_ls:          .asciz "ls"
 s_ls_flags:    .asciz "-lh"
@@ -1986,13 +1956,10 @@ s_o_arm:       .asciz "build/dist_tmp/android/badapple_arm64"
 s_o_arms:      .asciz "build/dist_tmp/android/badapple_arm64_static"
 s_o_win:       .asciz "build/dist_tmp/windows/badapple.exe"
 s_o_frames:    .asciz "build/dist_tmp/linux/data/frames.bin"
-s_o_frames60:  .asciz "build/dist_tmp/linux/data/frames60.bin"
 s_o_pcm:       .asciz "build/dist_tmp/linux/assets/audio.pcm"
 s_o_frames_a:  .asciz "build/dist_tmp/android/data/frames.bin"
-s_o_frames60_a: .asciz "build/dist_tmp/android/data/frames60.bin"
 s_o_pcm_a:     .asciz "build/dist_tmp/android/assets/audio.pcm"
 s_o_frames_w:  .asciz "build/dist_tmp/windows/data/frames.bin"
-s_o_frames60_w: .asciz "build/dist_tmp/windows/data/frames60.bin"
 s_o_pcm_w:     .asciz "build/dist_tmp/windows/assets/audio.pcm"
 s_o_note_linux: .asciz "build/dist_tmp/linux/说明.txt"
 s_o_note_arm:  .asciz "build/dist_tmp/android/说明.txt"
@@ -2004,7 +1971,7 @@ s_note_linux:
     .ascii "直接运行使用 30 fps：\n  ./badapple_asm\n"
     .ascii "要 60 fps：\n  ./badapple_asm --fps 60\n"
     .ascii "两档均为完整 3 分 39 秒，均带音轨。\n\n"
-    .ascii "包内 data/frames.bin 是 30 帧用，data/frames60.bin 是 60 帧用，assets/audio.pcm 是整首歌。\n"
+    .ascii "包内 data/frames.bin 是画面，assets/audio.pcm 是整首歌；60 帧模式复用同一份帧数据，运行时每帧写两次。\n"
     .ascii "常用参数：\n  --fps 60            直接播 60 帧\n  --start 3000        从第 3000 帧开始\n"
     .ascii "  --limit 300         只放 300 帧\n  --plain             只出字符，不出颜色\n"
     .ascii "  --no-audio          静音\n  --device null       换 ALSA 设备\n"
@@ -2022,7 +1989,7 @@ s_note_arm:
     .ascii "画面下方一条进度线。终端行列变化（软键盘弹起、收起、旋转）会重算重绘。\n"
     .ascii "不想看菜单：\n  ./badapple_arm64 --fps 60\n"
     .ascii "两档均为完整 3 分 39 秒，均带音轨。\n\n"
-    .ascii "包内 data/frames.bin 是 30 帧用，data/frames60.bin 是 60 帧用，assets/audio.pcm 是整首歌。\n"
+    .ascii "包内 data/frames.bin 是画面，assets/audio.pcm 是整首歌；60 帧模式复用同一份帧数据，运行时每帧写两次。\n"
     .ascii "需要 Android 8 以上。老系统没有 AAudio 时，用同目录的 badapple_arm64_static，只有画面。\n\n"
     .ascii "常用参数：--fps / --start / --limit / --plain / --file / --help。音轨固定读 assets/audio.pcm。\n\0"
 s_note_arm_len = . - s_note_arm

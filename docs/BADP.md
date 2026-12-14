@@ -30,19 +30,17 @@
 | 文件 | 帧数 | 字节数 | sha256 |
 | --- | --- | --- | --- |
 | `data/frames.bin` | 6572 | 15,772,814 | `dc4434d0d8179537f3fbe619e6f1539937eeb61b8a0174c27843fd61a459dca5` |
-| `data/frames60.bin` | 13144 | 31,545,614 | `ef82721a1aef798dd7fcc13f2fe4662521e894f9fb289350d98157ccbefb2eeb` |
 
-`frames60.bin` 与 `frames.bin` 只有头部帧数不同：每帧按顺序复制一份，时长不变，给 60fps 档使用。
+60fps 档不另存数据：播放器读同一份 `frames.bin`，帧号取 `i >> 1`，每帧写两次，音轨按每帧 400 采样推进。
 
 ## 生成与校验
 
 ```bash
 build/media make_frames badapple.mp4          # 视频 → 裸灰度 → BADP v2
 build/media extract_frames "frames/%04d.png"
-build/batool build_tools linux                # 三个工具 → build/frames60 等
-build/frames60                                # 生成 frames60.bin
-sha256sum data/frames.bin data/frames60.bin   # 与上表比对
+build/batool build_tools linux                # 两个工具 → build/frames_pack 等
+sha256sum data/frames.bin                     # 与上表比对
 build/frames_check out.txt data/frames.bin 500 61   # 画面与帧数据一致性
 ```
 
-`frames60`、`frames_pack`、`frames_check` 三个工具在 `asm/tools/` 下各平台各一份，参数、输出、退出码一致，由 `build/batool build_tools` 编出。
+`frames_pack`、`frames_check` 两个工具在 `asm/tools/` 下各平台各一份，参数、输出、退出码一致，由 `build/batool build_tools` 编出。

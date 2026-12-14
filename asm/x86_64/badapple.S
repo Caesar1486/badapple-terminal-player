@@ -23,7 +23,6 @@
 .section .text
 .L0: .asciz "data/frames.bin"
 .L1:  .asciz "assets/audio.pcm"
-.L2: .asciz "data/frames60.bin"
 .L3:  .asciz "default"
 
 .L4:
@@ -129,6 +128,7 @@ s_splash_len = . - .L36
 .L69:    .skip 8
 .L70:    .skip 4
 .L71: .skip 4
+.L207:   .skip 4
 
 .section .text
 _start:
@@ -287,10 +287,6 @@ _start:
 .L84:
     cmp  dword ptr [rip + .L46], 0
     jne  .L85
-    cmp  dword ptr [rip + .L48], 60
-    jb   .L85
-    lea  rax, [rip + .L2]
-    mov  qword ptr [rip + .L43], rax
 .L85:
 
     mov  eax, SYS_open
@@ -339,6 +335,13 @@ _start:
     imul ecx, dword ptr [rip + .L57]
     mov  dword ptr [rip + .L59], ecx
 
+    mov  eax, dword ptr [rip + .L58]
+    cmp  dword ptr [rip + .L48], 60
+    jne  .L208
+    shl  eax, 1
+.L208:
+    mov  dword ptr [rip + .L207], eax
+
     cmp  dword ptr [rip + .L56], 0
     je   .L99
     cmp  dword ptr [rip + .L57], 0
@@ -364,7 +367,7 @@ _start:
     call .L115
 
     mov  eax, dword ptr [rip + .L49]
-    cmp  eax, dword ptr [rip + .L58]
+    cmp  eax, dword ptr [rip + .L207]
     jb   .L86
     jmp  .L101
 .L86:
@@ -372,12 +375,12 @@ _start:
     mov  dword ptr [rip + .L52], eax
     add  eax, dword ptr [rip + .L51]
     jc   .L87
-    cmp  eax, dword ptr [rip + .L58]
+    cmp  eax, dword ptr [rip + .L207]
     jb   .L88
-    mov  eax, dword ptr [rip + .L58]
+    mov  eax, dword ptr [rip + .L207]
     jmp  .L88
 .L87:
-    mov  eax, dword ptr [rip + .L58]
+    mov  eax, dword ptr [rip + .L207]
 .L88:
     mov  dword ptr [rip + .L50], eax
 
@@ -419,6 +422,10 @@ _start:
     call .L145
 
     mov  eax, dword ptr [rip + .L52]
+    cmp  dword ptr [rip + .L48], 60
+    jne  .L209
+    shr  eax, 1
+.L209:
     mov  ecx, dword ptr [rip + .L59]
     imul rax, rcx
     lea  rbx, [rbp + rax + 14]
@@ -542,7 +549,7 @@ _start:
     lea  rsi, [rip + .L11]
     mov  edx, s_err_start_mid_len
     call .L131
-    mov  eax, dword ptr [rip + .L58]
+    mov  eax, dword ptr [rip + .L207]
     mov  rdi, rax
     call .L104
     lea  rsi, [rip + .L12]

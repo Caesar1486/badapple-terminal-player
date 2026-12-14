@@ -82,8 +82,8 @@ jobs:
         run: |
           curl -fsSL -o assets.tgz https://github.com/Caesar1486/badapple-terminal-player/releases/download/assets/badapple-assets.tar.gz
           tar xzf assets.tgz
-          ls -l data/frames.bin data/frames60.bin assets/audio.pcm
-      - name: 编译三个工具
+          ls -l data/frames.bin assets/audio.pcm
+      - name: 编译两个工具
         run: |
           set -e
           mkdir -p build/tools/win64
@@ -94,12 +94,6 @@ jobs:
               -e _start --subsystem console -L/mingw64/x86_64-w64-mingw32/lib -lkernel32
           done
           ls -l build/tools/win64
-      - name: frames60 逐字节
-        run: |
-          set -e
-          build/tools/win64/frames60.exe data/frames.bin out60.bin
-          cmp out60.bin data/frames60.bin
-          echo "frames60 与 data/frames60.bin 一致"
       - name: frames_pack 回环
         run: |
           set -e
@@ -130,9 +124,16 @@ jobs:
         run: g++ -std=c++17 -O2 -Wall -Wextra -o build/wincheck.exe tools/wincheck.cpp
       - name: Windows 运行时自检
         run: build/wincheck.exe
-      - name: 60 帧档画面比对
+      - name: 60 帧档每帧双写
         run: |
           set -e
-          BADAPPLE_PLAIN=1 BADAPPLE_FPS=60 BADAPPLE_START=500 BADAPPLE_LIMIT=61 build/badapple.exe > s60.txt
-          build/tools/win64/frames_check.exe s60.txt data/frames60.bin 500 61
-          echo "60fps 一致"
+          BADAPPLE_PLAIN=1 BADAPPLE_FPS=30 BADAPPLE_START=250 BADAPPLE_LIMIT=31 build/badapple.exe > s30.txt
+          BADAPPLE_PLAIN=1 BADAPPLE_FPS=60 BADAPPLE_START=500 BADAPPLE_LIMIT=62 build/badapple.exe > s60.txt
+          F=$(( $(stat -c%s s30.txt) / 31 ))
+          : > dbl.txt
+          for i in $(seq 0 30); do
+            dd if=s30.txt bs=$F skip=$i count=1 2>/dev/null >> dbl.txt
+            dd if=s30.txt bs=$F skip=$i count=1 2>/dev/null >> dbl.txt
+          done
+          cmp dbl.txt s60.txt
+          echo "60fps 是 30fps 同段每帧写两遍"

@@ -147,6 +147,28 @@ static int same(const char *a, const char *b)
     return r;
 }
 
+
+/* 60 帧模式不再有独立帧文件：输出应当是 30 帧同一段每帧写两遍。
+   按帧长切块逐对比，长度必须是两倍，偶数块与奇数块都要和 30 帧块相同。 */
+static int is_doubled(const char *a30, const char *a60, long frame)
+{
+    long la = fsize(a30), lb = fsize(a60);
+    if (frame <= 0 || la <= 0 || lb != la * 2) return 0;
+    FILE *fa = fopen(a30, "rb"), *fb = fopen(a60, "rb");
+    if (!fa || !fb) { if (fa) fclose(fa); if (fb) fclose(fb); return 0; }
+    unsigned char *ba = malloc((size_t)frame), *b0 = malloc((size_t)frame), *b1 = malloc((size_t)frame);
+    int okk = ba && b0 && b1;
+    for (long k = 0; okk && k < la / frame; k++) {
+        if (fread(ba, 1, (size_t)frame, fa) != (size_t)frame) { okk = 0; break; }
+        if (fread(b0, 1, (size_t)frame, fb) != (size_t)frame) { okk = 0; break; }
+        if (fread(b1, 1, (size_t)frame, fb) != (size_t)frame) { okk = 0; break; }
+        if (memcmp(ba, b0, (size_t)frame) || memcmp(ba, b1, (size_t)frame)) okk = 0;
+    }
+    free(ba); free(b0); free(b1);
+    fclose(fa); fclose(fb);
+    return okk;
+}
+
 static int copy_file(const char *src, const char *dst)
 {
     FILE *in = fopen(src, "rb"), *out = fopen(dst, "wb");
@@ -331,19 +353,10 @@ int main(void)
         skp("没有 ffmpeg 也没有音轨");
     }
 
-    {
-        char *a1[] = {"./build/batool", "build_tools", "linux", NULL};
-        char *a2[] = {"./build/frames60", NULL};
-        int r1 = executable("./build/batool") ? runf(a1, NULL) : runf(a1, NULL);
-        int r2 = r1 == 0 ? runf(a2, NULL) : 1;
-        if (r2 == 0) ok("data/frames60.bin");
-        else bad("frames60 生成");
-    }
-
     printf("== 汇编工具（三平台） ==\n");
     {
-        const char *tools[] = {"frames60", "frames_pack", "frames_check"};
-        for (int i = 0; i < 3; i++) {
+        const char *tools[] = {"frames_pack", "frames_check"};
+        for (int i = 0; i < 2; i++) {
             char p[128];
             snprintf(p, sizeof p, "build/%s", tools[i]);
             if (!executable(p)) {
@@ -369,10 +382,6 @@ int main(void)
                     runf(b2, plain);
                 }
                 char *t1 = tmpname(), *t2 = tmpname();
-                char *a1[] = {(char *)q, "build/tools/aarch64/frames60", "data/frames.bin", t1, NULL};
-                int r1 = runf(a1, NULL);
-                if (r1 == 0 && same(t1, "data/frames60.bin")) ok("aarch64 frames60 逐字节一致");
-                else bad("aarch64 frames60");
                 char *a2[] = {(char *)q, "build/tools/aarch64/frames_check", plain, "data/frames.bin", "500", "61", NULL};
                 if (runf(a2, t2) == 0) ok("aarch64 frames_check 正例");
                 else bad("aarch64 frames_check 正例");
@@ -414,19 +423,31 @@ int main(void)
             else bad("x86_64 frames_check 负例未拦住或没带位置");
             unlink(o);
 
+            {
+                char *p = tmpname();
+                char *a2[] = {(char *)BADAPPLE, "--file", "data/frames.bin", "--plain", "--no-audio",
+                              "--fps", "30", "--start", "500", "--limit", "61", NULL};
+                runf(a2, p);
+                char *a3[] = {"./build/frames_check", p, "data/frames.bin", "500", "61", NULL};
+                if (runf(a3, NULL) == 0) ok("画面 30fps 61 帧");
+                else bad("画面 30fps 61 帧");
+                unlink(p);
+            }
+            {
+                char *p30 = tmpname(), *p60 = tmpname();
+                char *b30[] = {(char *)BADAPPLE, "--file", "data/frames.bin", "--plain", "--no-audio",
+                               "--fps", "30", "--start", "250", "--limit", "31", NULL};
+                char *b60[] = {(char *)BADAPPLE, "--file", "data/frames.bin", "--plain", "--no-audio",
+                               "--fps", "60", "--start", "500", "--limit", "62", NULL};
+                runf(b30, p30);
+                runf(b60, p60);
+                long fr = fsize(p30) / 31;
+                if (is_doubled(p30, p60, fr)) ok("画面 60fps 每帧双写等价");
+                else bad("画面 60fps 每帧双写等价");
+                unlink(p30); unlink(p60);
+            }
             for (int i = 0; i < 2; i++) {
                 const char *fps = i ? "60" : "30";
-                const char *ff = i ? "data/frames60.bin" : "data/frames.bin";
-                char *p = tmpname();
-                char *a2[] = {(char *)BADAPPLE, "--file", (char *)ff, "--plain", "--no-audio",
-                              "--fps", (char *)fps, "--start", "500", "--limit", "61", NULL};
-                runf(a2, p);
-                char *a3[] = {"./build/frames_check", p, (char *)ff, "500", "61", NULL};
-                char msg[128];
-                snprintf(msg, sizeof msg, "画面 %sfps 61 帧", fps);
-                if (runf(a3, NULL) == 0) ok(msg);
-                else bad(msg);
-                unlink(p);
 
                 if (exists("assets/audio.pcm")) {
                     char d[256];
@@ -695,7 +716,7 @@ int main(void)
             const char *sts[] = {"6570", "6571", "6572"};
             const char *lims[] = {"0", "1", "61"};
             for (int i = 0; i < 3; i++) {
-                const char *ff = i == 2 ? "data/frames60.bin" : "data/frames.bin";
+                const char *ff = "data/frames.bin";
                 int cnt = i == 2 ? 13144 : 6572;
                 for (int j = 0; j < 3; j++) {
                     for (int k = 0; k < 3; k++) {
@@ -751,7 +772,7 @@ int main(void)
                 if (q) {
                     for (int i = 0; i < 2; i++) {
                         const char *fps = i ? "60" : "30";
-                        const char *ff = i ? "data/frames60.bin" : "data/frames.bin";
+                        const char *ff = "data/frames.bin";
                         char *p = tmpname();
                         char *a4[] = {(char *)q, "build/badapple_arm64_static", "--file", (char *)ff, "--plain",
                                       "--no-audio", "--fps", (char *)fps, "--start", "500", "--limit", "61", NULL};

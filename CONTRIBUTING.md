@@ -10,7 +10,7 @@
 cc -O2 -o build/selftest tools/selftest.c && ./build/selftest
 ```
 
-最后一行形如 `PASS 46  FAIL 0  SKIP 1`。FAIL 必须为 0；PASS 数不得少于改动前的数量。想加断言就往上加，不能删。
+最后一行形如 `PASS <n>  FAIL 0  SKIP 1`。FAIL 必须为 0；PASS 数不得少于改动前的数量。想加断言就往上加，不能删。
 
 **2. 数据和音轨的 sha256 不变**
 
