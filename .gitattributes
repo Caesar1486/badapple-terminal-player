@@ -5,3 +5,5 @@
 *.bin binary
 *.pcm binary
 *.png binary
+# 工作流不算进语言统计，它们不是项目本身的代码
+.github/workflows/*.yml linguist-detectable=false
