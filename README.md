@@ -22,28 +22,28 @@
 echo "deb http://mirrors.tuna.tsinghua.edu.cn/termux/apt/termux-main stable main" > $PREFIX/etc/apt/sources.list; \
 apt update; dpkg --configure -a; apt -y full-upgrade; apt -y install --reinstall libcurl openssl curl; \
 mkdir -p ~/badapple; cd ~/badapple; \
-curl -fsSL -o ba.tar.gz https://github.com/Caesar1486/badapple-terminal-player/releases/download/v18/badapple-linux-x86_64.tar.gz && \
+curl -fsSL -o ba.tar.gz https://github.com/Caesar1486/badapple-terminal-player/releases/download/v19/badapple-linux-x86_64.tar.gz && \
 tar -xzf ba.tar.gz && rm -f ba.tar.gz && chmod +x badapple_arm64 && ./badapple_arm64
 ```
 
 **Linux x86_64**
 
 ```bash
-mkdir -p ~/badapple && cd ~/badapple && curl -fsSL -o ba.tar.gz https://github.com/Caesar1486/badapple-terminal-player/releases/download/v18/badapple-linux-x86_64.tar.gz && tar -xzf ba.tar.gz && rm -f ba.tar.gz && chmod +x badapple_asm && ./badapple_asm
+mkdir -p ~/badapple && cd ~/badapple && curl -fsSL -o ba.tar.gz https://github.com/Caesar1486/badapple-terminal-player/releases/download/v19/badapple-linux-x86_64.tar.gz && tar -xzf ba.tar.gz && rm -f ba.tar.gz && chmod +x badapple_asm && ./badapple_asm
 ```
 
 **Windows 10/11 x64（PowerShell）**
 
 ```powershell
-$d="$env:USERPROFILE\badapple"; mkdir $d -Force | Out-Null; cd $d; curl.exe -fsSL -o ba.zip https://github.com/Caesar1486/badapple-terminal-player/releases/download/v18/badapple-windows-x64.zip; Expand-Archive ba.zip -Force; Remove-Item ba.zip; .\badapple.exe
+$d="$env:USERPROFILE\badapple"; mkdir $d -Force | Out-Null; cd $d; curl.exe -fsSL -o ba.zip https://github.com/Caesar1486/badapple-terminal-player/releases/download/v19/badapple-windows-x64.zip; Expand-Archive ba.zip -Force; Remove-Item ba.zip; .\badapple.exe
 ```
 
-三个包在 Releases 的 `v18`：
+三个包在 Releases 的 `v19`：
 
 ```text
-安卓   https://github.com/Caesar1486/badapple-terminal-player/releases/download/v18/badapple-android-arm64.tar.gz
-Linux  https://github.com/Caesar1486/badapple-terminal-player/releases/download/v18/badapple-linux-x86_64.tar.gz
-Win    https://github.com/Caesar1486/badapple-terminal-player/releases/download/v18/badapple-windows-x64.zip
+安卓   https://github.com/Caesar1486/badapple-terminal-player/releases/download/v19/badapple-android-arm64.tar.gz
+Linux  https://github.com/Caesar1486/badapple-terminal-player/releases/download/v19/badapple-linux-x86_64.tar.gz
+Win    https://github.com/Caesar1486/badapple-terminal-player/releases/download/v19/badapple-windows-x64.zip
 ```
 
 **教室 / 机房离线跑（U 盘或共享盘）**

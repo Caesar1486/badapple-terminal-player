@@ -2027,14 +2027,18 @@ s_note_arm:
 s_note_arm_len = . - s_note_arm
 
 s_note_win:
+    .ascii "\357\273\277"
     .ascii "Bad Apple!! 终端播放器 · Windows 10/11 x64\n\n"
-    .ascii "双击或在 cmd / PowerShell 里运行，直接就是 30 fps：\n  badapple.exe\n"
-    .ascii "要 60 fps，先设环境变量再运行：\n  set BADAPPLE_FPS=60\n  badapple.exe\n"
-    .ascii "两档均为完整 3 分 39 秒，均带音轨。\n\n"
-    .ascii "包内 data\\frames.bin 是 30 帧用，data\\frames60.bin 是 60 帧用，assets\\audio.pcm 是整首歌。\n\n\n"
-    .ascii "其它环境变量：\n  BADAPPLE_START   起始帧\n  BADAPPLE_LIMIT   播放帧数\n"
-    .ascii "  BADAPPLE_PLAIN=1 只出字符\n  BADAPPLE_FILE    换帧文件路径\n  BADAPPLE_PCM     换音轨路径\n\n"
-    .ascii "环境：Windows 10 1809+ / 11 x64，控制台窗口至少 80 列。\n\0"
+    .ascii "双击 badapple.exe，出现菜单：\n  1) 30 fps   2) 60 fps   3) quit\n"
+    .ascii "按 1 开始，3 分 39 秒，带音轨。\n\n"
+    .ascii "启动时会把控制台设成 80×32 并切到 UTF-8，30 行画面不滚动。\n"
+    .ascii "窗口仍不对：右键标题栏 → 属性 → 布局，改成 80 列 × 32 行；Alt+Enter 全屏。\n\n"
+    .ascii "拷贝时带上 data\\ 与 assets\\ 两个目录，只拷 exe 会报“打不开帧数据文件”。\n"
+    .ascii "首次运行若提示“Windows 已保护你的电脑”，点“更多信息”→“仍要运行”。\n\n"
+    .ascii "跳过菜单（设环境变量）：\n  set BADAPPLE_FPS=60 && badapple.exe\n"
+    .ascii "  BADAPPLE_START 起始帧   BADAPPLE_LIMIT 帧数   BADAPPLE_PLAIN=1 只出字符\n"
+    .ascii "  BADAPPLE_FILE 换帧文件   BADAPPLE_PCM 换音轨\n\n"
+    .ascii "环境：Windows 10 1809+ / 11 x64。\0"
 s_note_win_len = . - s_note_win
 
 .section .bss
