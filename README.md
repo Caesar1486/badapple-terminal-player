@@ -12,36 +12,39 @@
 
 ## 一条命令
 
-每个平台一条，覆盖建目录、下载、解压、赋权、启动；Windows 另附 PowerShell 版本。帧数据与两档音轨随包分发，约 16 MB。
+每个平台一条，先花几秒测四个通道、挑最快的那个下载，再解压启动。帧数据与两档音轨随包分发，约 16 MB。
 
 **安卓 arm64（Termux）**
 
-换源、补完中断的 dpkg 事务、对齐 bootstrap、下载、解压、启动一条走完；清华不通就把开头那条 `echo` 换成北外镜像 `http://mirrors.bfsu.edu.cn/termux/apt/termux-main`。
+换源、补完中断的 dpkg 事务、对齐 bootstrap、测速、下载、解压、启动一条走完；清华不通就把开头那条 `echo` 换成北外镜像 `http://mirrors.bfsu.edu.cn/termux/apt/termux-main`。
 
 ```bash
 echo "deb http://mirrors.tuna.tsinghua.edu.cn/termux/apt/termux-main stable main" > $PREFIX/etc/apt/sources.list; \
 apt update; dpkg --configure -a; apt -y full-upgrade; apt -y install --reinstall libcurl openssl curl; \
-mkdir -p ~/badapple; cd ~/badapple; \
-curl -fsSL -o ba.tar.gz https://github.com/Caesar1486/badapple-terminal-player/releases/download/v19/badapple-android-arm64.tar.gz && \
+u="https://github.com/Caesar1486/badapple-terminal-player/releases/download/v19/badapple-android-arm64.tar.gz"; \
+b=$(for m in "" "https://hk.gh-proxy.com/" "https://ghfast.top/" "https://gh-proxy.com/"; do echo "$(curl -L -o /dev/null -s -w '%{speed_download}' --max-time 5 -r 0-1048575 "${m}${u}")|${m}"; done | sort -rn | head -1 | cut -d'|' -f2); \
+mkdir -p ~/badapple; cd ~/badapple; curl -# -fL -o ba.tar.gz "${b}${u}" && \
 tar -xzf ba.tar.gz && rm -f ba.tar.gz && chmod +x badapple_arm64 badapple_arm64_static && ./badapple_arm64
 ```
 
 **Linux x86_64**
 
 ```bash
-mkdir -p ~/badapple && cd ~/badapple && curl -fsSL -o ba.tar.gz https://github.com/Caesar1486/badapple-terminal-player/releases/download/v19/badapple-linux-x86_64.tar.gz && tar -xzf ba.tar.gz && rm -f ba.tar.gz && chmod +x badapple_asm && ./badapple_asm
-```
-
-**Windows 10/11 x64（cmd，一行）**
-
-```bat
-cd /d "%USERPROFILE%" && mkdir badapple 2>nul & cd badapple && curl -fsSL -o b.zip https://github.com/Caesar1486/badapple-terminal-player/releases/download/v19/badapple-windows-x64.zip && tar -xf b.zip && del b.zip && badapple.exe
+u="https://github.com/Caesar1486/badapple-terminal-player/releases/download/v19/badapple-linux-x86_64.tar.gz"; b=$(for m in "" "https://hk.gh-proxy.com/" "https://ghfast.top/" "https://gh-proxy.com/"; do echo "$(curl -L -o /dev/null -s -w '%{speed_download}' --max-time 5 -r 0-1048575 "${m}${u}")|${m}"; done | sort -rn | head -1 | cut -d'|' -f2); mkdir -p ~/badapple && cd ~/badapple && curl -# -fL -o ba.tar.gz "${b}${u}" && tar -xzf ba.tar.gz && rm -f ba.tar.gz && chmod +x badapple_asm && ./badapple_asm
 ```
 
 **Windows 10/11 x64（PowerShell）**
 
 ```powershell
-$d="$env:USERPROFILE\badapple"; mkdir $d -Force | Out-Null; cd $d; curl.exe -fsSL -o ba.zip https://github.com/Caesar1486/badapple-terminal-player/releases/download/v19/badapple-windows-x64.zip; Expand-Archive ba.zip -Force; Remove-Item ba.zip; .\badapple.exe
+$u="https://github.com/Caesar1486/badapple-terminal-player/releases/download/v19/badapple-windows-x64.zip"; $b=""; $bs=-1; foreach($m in @("","https://hk.gh-proxy.com/","https://ghfast.top/","https://gh-proxy.com/")){$s=[double]("0"+(curl.exe -L -o NUL -s -w "%{speed_download}" --max-time 5 -r 0-1048575 "$m$u")); if($s -gt $bs){$bs=$s;$b=$m}}; $d="$env:USERPROFILE\badapple"; mkdir $d -Force|Out-Null; cd $d; curl.exe -# -fL -o ba.zip "$b$u"; Expand-Archive ba.zip -Force; Remove-Item ba.zip; .\badapple.exe
+```
+
+**Windows 10/11 x64（cmd，走固定镜像）**
+
+cmd 不方便测速，固定用当前最快的 `hk.gh-proxy.com`；连不上就把前缀换成空或 `ghfast.top`。
+
+```bat
+cd /d "%USERPROFILE%" && mkdir badapple 2>nul & cd badapple && curl -# -fL -o b.zip https://hk.gh-proxy.com/https://github.com/Caesar1486/badapple-terminal-player/releases/download/v19/badapple-windows-x64.zip && tar -xf b.zip && del b.zip && badapple.exe
 ```
 
 三个包在 Releases 的 `v19`：
@@ -52,25 +55,21 @@ Linux  https://github.com/Caesar1486/badapple-terminal-player/releases/download/
 Win    https://github.com/Caesar1486/badapple-terminal-player/releases/download/v19/badapple-windows-x64.zip
 ```
 
-**下载慢的时候**
+**通道速度参考**
 
-把原链接接在镜像前缀后面即可，三个前缀在构建机上可连（构建机直连 3.8 MB/s，移动网络下通常更慢，换前缀常能提速）：
+同一条命令连测两轮，同一通道能差七倍：
 
 ```text
-https://hk.gh-proxy.com/     162 KB/s
-https://ghfast.top/          112 KB/s
-https://gh-proxy.com/         59 KB/s
+                  第 1 轮      第 2 轮
+直连 github.com   2291 KB/s   2416 KB/s
+hk.gh-proxy.com    176 KB/s    281 KB/s
+ghfast.top         139 KB/s    119 KB/s
+gh-proxy.com       515 KB/s     69 KB/s
 ```
 
-`ghproxy.net`、`ghproxy.cc`、`mirror.ghproxy.com`、`github.moeyy.xyz` 当前连不上。
+镜像随线路和时间波动，排不出稳定的第一名，所以四条命令都带测速，本机现测现选。测试机在机房网络，直连稳定在 2 MB/s；移动网络下直连通常更慢，镜像才有意义。
 
-安卓上懒得逐个试，让脚本自己挑最快的一条：
-
-```bash
-u="https://github.com/Caesar1486/badapple-terminal-player/releases/download/v19/badapple-android-arm64.tar.gz"; b=$(for m in "" "https://hk.gh-proxy.com/" "https://ghfast.top/" "https://gh-proxy.com/"; do echo "$(curl -L -o /dev/null -s -w '%{speed_download}' --max-time 5 -r 0-1048575 "${m}${u}")|${m}"; done | sort -rn | head -1 | cut -d'|' -f2); curl -# -fL -o ba.tar.gz "${b}${u}" && tar -xzf ba.tar.gz && rm -f ba.tar.gz && chmod +x badapple_arm64 badapple_arm64_static && ./badapple_arm64
-```
-
-Windows 同理，在命令的 URL 前加同一个前缀。
+`ghproxy.net`、`ghproxy.cc`、`mirror.ghproxy.com`、`github.moeyy.xyz` 连不上。
 
 **教室 / 机房离线跑（U 盘或共享盘）**
 

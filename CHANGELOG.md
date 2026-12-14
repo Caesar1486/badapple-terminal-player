@@ -14,6 +14,7 @@
 - Windows 播放器启动时把控制台切到 UTF-8 并设为 80×32（`SetConsoleOutputCP` 与两步 `SetConsoleWindowInfo`、`SetConsoleScreenBufferSize`），画面不再因默认 25 行滚动；每步允许失败，输出重定向到文件或管道时自动跳过。
 - 包内 `说明.txt` 重写为机房步骤并加 UTF-8 BOM，Win10 记事本直接可读。
 - README 增加教室 / 机房离线五步：整目录拷贝、SmartScreen 放行、窗口改 80×32、无耳机静音照播。
+- README 的四条安装命令改为自带测速：花 5 秒量直连与三个镜像前缀，挑最快的下载；进度条取代静默模式。附两轮实测对照，四个通道最大差七倍。
 - 发行版 `v19`：三个平台的包重打，Windows exe 由 Actions 产出后并入。
 
 ### Fixed
