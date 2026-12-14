@@ -14,10 +14,10 @@
 14     宽 × 高 × 帧数   帧数据
 ```
 
-帧数据按帧连续存放，每帧 `width × height` 字节，行优先，原点在左上角。每个字节是亮度索引，取值 0–255：
+帧数据按帧连续存放，每帧 `width × height` 字节，行优先，原点在左上角。每个字节是亮度索引，取值 0–255。两个平台族取位方式不同：
 
-- 字符档位取高 2 位（`v >> 6`），映射到 `" .*#"` 四档；
-- 颜色档位用整个字节在 7 个锚点之间插值，Linux / Windows 版着色，安卓版用星点与细纹填充。
+- Linux 与 Windows：取高 3 位（`v >> 5`）索引 8 档字符表 ` .:-=+*#`，再用整个字节在 7 个颜色锚点 `0, 180, 380, 580, 750, 880, 1000` 之间插值出前景色；
+- 安卓：取高 6 位（`v >> 2`），映射到 2×2 图案的 5 档，按终端行列重排后铺满，不上色。
 
 ## 不变量
 
@@ -37,11 +37,12 @@
 ## 生成与校验
 
 ```bash
-build/media make_frames badapple.mp4          # 视频 -> 裸灰度 -> BADP v2
+build/media make_frames badapple.mp4          # 视频 → 裸灰度 → BADP v2
 build/media extract_frames "frames/%04d.png"
-bash tools/frames60                           # 生成 frames60.bin
+build/batool build_tools linux                # 三个工具 → build/frames60 等
+build/frames60                                # 生成 frames60.bin
 sha256sum data/frames.bin data/frames60.bin   # 与上表比对
-bash tools/frames_check out.txt data/frames.bin 500 61   # 画面与帧数据一致性
+build/frames_check out.txt data/frames.bin 500 61   # 画面与帧数据一致性
 ```
 
-三个平台各有 `frames60`、`frames_pack`、`frames_check`，参数、输出、退出码一致。
+`frames60`、`frames_pack`、`frames_check` 三个工具在 `asm/tools/` 下各平台各一份，参数、输出、退出码一致，由 `build/batool build_tools` 编出。

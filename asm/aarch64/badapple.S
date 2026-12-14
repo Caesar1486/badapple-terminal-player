@@ -167,6 +167,24 @@ _start:
     ldr x0, [sp]
     add x1, sp, 8
 
+    sub  sp, sp, #48
+    adrp x0, .L210
+    add  x0, x0, :lo12:.L210
+    str  x0, [sp]
+    str  xzr, [sp, #8]
+    str  xzr, [sp, #16]
+    str  xzr, [sp, #24]
+    mov  x0, 2
+    mov  x1, sp
+    mov  x2, xzr
+    mov  x3, 8
+    mov  x8, 134
+    svc  0
+    add  sp, sp, #48
+
+    ldr x0, [sp]
+    add x1, sp, 8
+
     adrp x2, .L0
     add  x2, x2, :lo12:.L0
     adrp x3, .L49
@@ -458,8 +476,7 @@ _start:
     adrp x1, .L2
     add  x1, x1, :lo12:.L2
     mov  x2, s_hide_len
-    mov  x8, SYS_write
-    svc  0
+    bl   .L148
 30:
 
     adrp x0, .L56
@@ -470,8 +487,7 @@ _start:
     adrp x1, .L1
     add  x1, x1, :lo12:.L1
     mov  x2, s_clear_len
-    mov  x8, SYS_write
-    svc  0
+    bl   .L148
 3:
 
     adrp x0, .L50
@@ -532,8 +548,7 @@ _start:
     add  x1, x1, :lo12:.L43
     mov  x2, x20
     sub  x2, x2, x1
-    mov  x8, SYS_write
-    svc  0
+    bl   .L148
 
     adrp x0, .L50
     add  x0, x0, :lo12:.L50
@@ -602,8 +617,7 @@ _start:
     adrp x1, .L4
     add  x1, x1, :lo12:.L4
     mov  x2, s_restore_len
-    mov  x8, SYS_write
-    svc  0
+    bl   .L148
 4:  mov  x0, 0
     mov  x8, SYS_exit
     svc  0
@@ -1176,8 +1190,7 @@ _start:
     adrp x1, .L1
     add  x1, x1, :lo12:.L1
     mov  x2, s_clear_len
-    mov  x8, SYS_write
-    svc  0
+    bl   .L148
 .L126:
     ldp  x29, x30, [sp], 16
     ret
@@ -1429,16 +1442,14 @@ _start:
     adrp x1, .L5
     add  x1, x1, :lo12:.L5
     mov  x2, s_err_open_len
-    mov  x8, SYS_write
-    svc  0
+    bl   .L148
     b    .L151
 .L143:
     mov  x0, 1
     adrp x1, .L6
     add  x1, x1, :lo12:.L6
     mov  x2, s_err_fmt_len
-    mov  x8, SYS_write
-    svc  0
+    bl   .L148
     b    .L151
 .L144:
     adrp x1, .L7
@@ -1492,15 +1503,40 @@ _start:
     adrp x1, .L15
     add  x1, x1, :lo12:.L15
     mov  x2, s_err_num_len
-    mov  x8, SYS_write
-    svc  0
+    bl   .L148
     b    .L151
 
 .L148:
+    cbz  x2, .L207
+.L205:
     mov  x0, 1
     mov  x8, SYS_write
     svc  0
+    cmp  x0, 0
+    b.gt .L206
+    cmn  x0, 4
+    b.eq .L205
     ret
+.L206:
+    add  x1, x1, x0
+    sub  x2, x2, x0
+    cbnz x2, .L205
+.L207:
+    ret
+
+.L210:
+    adrp x0, .L56
+    add  x0, x0, :lo12:.L56
+    ldr  w0, [x0]
+    cbnz w0, .L211
+    adrp x1, .L4
+    add  x1, x1, :lo12:.L4
+    mov  x2, s_restore_len
+    bl   .L148
+.L211:
+    mov  x0, 130
+    mov  x8, SYS_exit
+    svc  0
 
 .L149:
     stp  x29, x30, [sp, -32]!
@@ -1529,8 +1565,7 @@ _start:
     adrp x1, .L14
     add  x1, x1, :lo12:.L14
     mov  x2, s_usage_len
-    mov  x8, SYS_write
-    svc  0
+    bl   .L148
 .L151:
     mov  x0, 1
     mov  x8, SYS_exit
@@ -1835,8 +1870,7 @@ _start:
     adrp x1, .L3
     add  x1, x1, :lo12:.L3
     mov  x2, s_show_len
-    mov  x8, SYS_write
-    svc  0
+    bl   .L148
     mov  x0, 0
     mov  x8, SYS_exit
     svc  0
@@ -2089,8 +2123,7 @@ _start:
 
 .L179:
     mov  x0, 1
-    mov  x8, SYS_write
-    svc  0
+    bl   .L148
     ret
 
 .L180:

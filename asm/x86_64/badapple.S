@@ -135,6 +135,21 @@ _start:
     mov  r14, qword ptr [rsp]
     lea  r15, [rsp + 8]
 
+    sub  rsp, 40
+    lea  rax, [rip + .L201]
+    mov  qword ptr [rsp], rax
+    mov  qword ptr [rsp + 8], 0x04000000
+    lea  rax, [rip + .L202]
+    mov  qword ptr [rsp + 16], rax
+    mov  qword ptr [rsp + 24], 0
+    mov  eax, 13
+    mov  edi, 2
+    mov  rsi, rsp
+    xor  edx, edx
+    mov  r10d, 8
+    syscall
+    add  rsp, 40
+
     lea  rax, [rip + .L0]
     mov  qword ptr [rip + .L43], rax
     lea  rax, [rip + .L1]
@@ -412,9 +427,7 @@ _start:
     lea  rsi, [rip + .L37]
     mov  rdx, r12
     sub  rdx, rsi
-    mov  eax, SYS_write
-    mov  edi, 1
-    syscall
+    call .L131
 
     cmp  dword ptr [rip + .L48], 0
     je   .L91
@@ -770,10 +783,40 @@ _start:
     ret
 
 .L131:
+    test rdx, rdx
+    jz   .L206
+.L204:
     mov  eax, SYS_write
     mov  edi, 1
     syscall
+    test rax, rax
+    jg   .L205
+    cmp  rax, -4
+    je   .L204
     ret
+.L205:
+    add  rsi, rax
+    sub  rdx, rax
+    jnz  .L204
+.L206:
+    ret
+
+# SIGINT：非 plain 模式先恢复光标与属性，再以 130 退出
+.L201:
+    cmp  dword ptr [rip + .L53], 0
+    jne  .L203
+    lea  rsi, [rip + .L35]
+    mov  edx, s_restore_len
+    call .L131
+.L203:
+    mov  eax, SYS_exit
+    mov  edi, 130
+    syscall
+
+# rt_sigaction 要求的内核返回跳板
+.L202:
+    mov  eax, 15
+    syscall
 
 .L132:
     xor  eax, eax
