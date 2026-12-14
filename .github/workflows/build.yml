@@ -79,20 +79,28 @@ jobs:
           set -e
           fail=0
 
-          if git grep -n frames60 -- . ':!CHANGELOG.md' ':!.github/'; then
+          # 两个引号拆开写，pattern 展开后仍是 frames60，但本文件里的字面量
+          # 不会被它自己匹配到，.github/ 因此不必排除
+          if git grep -n "frames""60" -- . ':!CHANGELOG.md'; then
             echo "::error::除 CHANGELOG 外仍有 frames60 引用"; fail=1
           fi
 
-          if git grep -nE 'releases/download/v[0-9]+' -- '*.md' '*.txt' ':!.github/'; then
+          if git grep -nE 'releases/download/v[0-9]+' -- '*.md' '*.txt'; then
             echo "::error::下载链接写死了版本号，应使用 releases/latest/download/"; fail=1
           fi
 
-          gh release view --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' | sort > /tmp/assets.txt || true
-          for n in $(grep -ohE 'badapple-[a-z0-9_-]+\.(tar\.gz|zip)' README.md windows-命令.txt | sort -u); do
-            if ! grep -qx "$n" /tmp/assets.txt; then
-              echo "::error::文档引用了 latest 里不存在的资产：$n"; fail=1
-            fi
-          done
+          # 这一步依赖网络与 gh。若报错内容与资产名无关，多半是 GitHub 限流或抖动，
+          # 直接重跑本 job，不要去改文档。
+          if ! gh release view --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' | sort > /tmp/assets.txt; then
+            echo "::error::取不到 latest 的资产列表（网络或限流），重跑本 job；与文档无关"
+            fail=1
+          else
+            for n in $(grep -ohE 'badapple-[a-z0-9_-]+\.(tar\.gz|zip)' README.md windows-命令.txt | sort -u); do
+              if ! grep -qx "$n" /tmp/assets.txt; then
+                echo "::error::文档引用了 latest 里不存在的资产：$n"; fail=1
+              fi
+            done
+          fi
 
           [ $fail -eq 0 ] && echo "文档引用一致"
           exit $fail
