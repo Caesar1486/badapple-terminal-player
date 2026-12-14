@@ -31,8 +31,8 @@ The three platforms share one behavioral contract: same argument parsing, same e
 ```bash
 echo "deb http://mirrors.tuna.tsinghua.edu.cn/termux/apt/termux-main stable main" > $PREFIX/etc/apt/sources.list; \
 apt update; dpkg --configure -a; \
-need=""; for p in curl tar gzip; do command -v $p >/dev/null 2>&1 || need="$need $p"; done; \
-[ -z "$need" ] || apt -y install $need; \
+need=""; for p in curl tar gzip; do command -v $p >/dev/null 2>&1 && echo "✓ $p 已有" || need="$need $p"; done; \
+[ -z "$need" ] || { echo "装:$need"; apt -y install $need && echo "✓ 依赖装好"; }; \
 u="https://github.com/Caesar1486/badapple-terminal-player/releases/latest/download/badapple-android-arm64.tar.gz"; \
 b=$(for m in "" "https://hk.gh-proxy.com/" "https://ghfast.top/" "https://gh-proxy.com/"; do echo "$(curl -L -o /dev/null -s -w '%{speed_download}' --max-time 5 -r 0-1048575 "${m}${u}")|${m}"; done | sort -rn | head -1 | cut -d'|' -f2); \
 mkdir -p ~/badapple; cd ~/badapple; echo "通道: ${b:-直连}"; curl -# -fL -o ba.tar.gz "${b}${u}" && \
