@@ -23,20 +23,20 @@ echo "deb http://mirrors.tuna.tsinghua.edu.cn/termux/apt/termux-main stable main
 apt update; dpkg --configure -a; apt -y full-upgrade; apt -y install --reinstall libcurl openssl curl; \
 u="https://github.com/Caesar1486/badapple-terminal-player/releases/download/v19/badapple-android-arm64.tar.gz"; \
 b=$(for m in "" "https://hk.gh-proxy.com/" "https://ghfast.top/" "https://gh-proxy.com/"; do echo "$(curl -L -o /dev/null -s -w '%{speed_download}' --max-time 5 -r 0-1048575 "${m}${u}")|${m}"; done | sort -rn | head -1 | cut -d'|' -f2); \
-mkdir -p ~/badapple; cd ~/badapple; curl -# -fL -o ba.tar.gz "${b}${u}" && \
+mkdir -p ~/badapple; cd ~/badapple; echo "通道: ${b:-直连}"; curl -# -fL -o ba.tar.gz "${b}${u}" && \
 tar -xzf ba.tar.gz && rm -f ba.tar.gz && chmod +x badapple_arm64 badapple_arm64_static && ./badapple_arm64
 ```
 
 **Linux x86_64**
 
 ```bash
-u="https://github.com/Caesar1486/badapple-terminal-player/releases/download/v19/badapple-linux-x86_64.tar.gz"; b=$(for m in "" "https://hk.gh-proxy.com/" "https://ghfast.top/" "https://gh-proxy.com/"; do echo "$(curl -L -o /dev/null -s -w '%{speed_download}' --max-time 5 -r 0-1048575 "${m}${u}")|${m}"; done | sort -rn | head -1 | cut -d'|' -f2); mkdir -p ~/badapple && cd ~/badapple && curl -# -fL -o ba.tar.gz "${b}${u}" && tar -xzf ba.tar.gz && rm -f ba.tar.gz && chmod +x badapple_asm && ./badapple_asm
+u="https://github.com/Caesar1486/badapple-terminal-player/releases/download/v19/badapple-linux-x86_64.tar.gz"; b=$(for m in "" "https://hk.gh-proxy.com/" "https://ghfast.top/" "https://gh-proxy.com/"; do echo "$(curl -L -o /dev/null -s -w '%{speed_download}' --max-time 5 -r 0-1048575 "${m}${u}")|${m}"; done | sort -rn | head -1 | cut -d'|' -f2); mkdir -p ~/badapple && cd ~/badapple && echo "通道: ${b:-直连}" && curl -# -fL -o ba.tar.gz "${b}${u}" && tar -xzf ba.tar.gz && rm -f ba.tar.gz && chmod +x badapple_asm && ./badapple_asm
 ```
 
 **Windows 10/11 x64（PowerShell）**
 
 ```powershell
-$u="https://github.com/Caesar1486/badapple-terminal-player/releases/download/v19/badapple-windows-x64.zip"; $b=""; $bs=-1; foreach($m in @("","https://hk.gh-proxy.com/","https://ghfast.top/","https://gh-proxy.com/")){$s=[double]("0"+(curl.exe -L -o NUL -s -w "%{speed_download}" --max-time 5 -r 0-1048575 "$m$u")); if($s -gt $bs){$bs=$s;$b=$m}}; $d="$env:USERPROFILE\badapple"; mkdir $d -Force|Out-Null; cd $d; curl.exe -# -fL -o ba.zip "$b$u"; Expand-Archive ba.zip -Force; Remove-Item ba.zip; .\badapple.exe
+$u="https://github.com/Caesar1486/badapple-terminal-player/releases/download/v19/badapple-windows-x64.zip"; $b=""; $bs=-1; foreach($m in @("","https://hk.gh-proxy.com/","https://ghfast.top/","https://gh-proxy.com/")){$s=[double]("0"+(curl.exe -L -o NUL -s -w "%{speed_download}" --max-time 5 -r 0-1048575 "$m$u")); if($s -gt $bs){$bs=$s;$b=$m}}; $d="$env:USERPROFILE\badapple"; mkdir $d -Force|Out-Null; cd $d; Write-Host "通道: $b"; curl.exe -# -fL -o ba.zip "$b$u"; Expand-Archive ba.zip -Force; Remove-Item ba.zip; .\badapple.exe
 ```
 
 **Windows 10/11 x64（cmd，走固定镜像）**
@@ -69,7 +69,7 @@ gh-proxy.com       515 KB/s     69 KB/s
 
 镜像随线路和时间波动，排不出稳定的第一名，所以四条命令都带测速，本机现测现选。测试机在机房网络，直连稳定在 2 MB/s；移动网络下直连通常更慢，镜像才有意义。
 
-`ghproxy.net`、`ghproxy.cc`、`mirror.ghproxy.com`、`github.moeyy.xyz` 连不上。
+`ghproxy.net`、`ghproxy.cc`、`mirror.ghproxy.com`、`github.moeyy.xyz` 以及另一批十几条常见前缀（`gh-proxy.top`、`ghproxy.top`、`gh.llkk.cc`、`hub.gitmirror.com`、`gitdl.cn`、`slink.ltd` 等）不通：域名解析失败、返回 500，或返回的是网页不是文件。
 
 **教室 / 机房离线跑（U 盘或共享盘）**
 
