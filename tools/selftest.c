@@ -57,6 +57,8 @@ static int runf(char *const av[], const char *out)
     return WIFEXITED(st) ? WEXITSTATUS(st) : 128 + WTERMSIG(st);
 }
 
+static int g_quick = 0;
+
 static long fsize(const char *p)
 {
     struct stat st;
@@ -332,9 +334,16 @@ static void test_sigint(void)
     free(o2);
 }
 
-int main(void)
+int main(int argc, char **argv)
 {
+    for (int i = 1; i < argc; i++)
+        if (strcmp(argv[i], "--quick") == 0) g_quick = 1;
+
     if (!exists("data/frames.bin") || !exists("assets/audio.pcm")) {
+        if (g_quick) {
+            printf("--quick 不下载素材。先跑 ./build/batool fetch_assets\n");
+            return 1;
+        }
         char *av[] = {"./build/batool", "fetch_assets", NULL};
         if (executable("./build/batool")) runf(av, NULL);
     }
@@ -504,7 +513,9 @@ int main(void)
                 }
             }
 
-            {
+            if (g_quick) {
+                skp("全片播放（--quick 跳过）");
+            } else {
                 char *p = tmpname();
                 char *a[] = {(char *)BADAPPLE, "--plain", "--no-audio", "--fps", "0", NULL};
                 int rc = runf(a, p);
@@ -751,6 +762,14 @@ int main(void)
         unlink(empty); unlink(big);
         for (int i = 0; i < 4; i++) unlink(paths[i]);
         rmdir(d);
+    }
+
+    if (g_quick) {
+        printf("== Android aarch64 与 Windows x64 ==\n");
+        skp("其它平台构建（--quick 跳过）");
+        printf("-----------------------------------\n");
+        printf("PASS %d  FAIL %d  SKIP %d\n", pass, fail, skip);
+        return fail == 0 ? 0 : 1;
     }
 
     printf("== Android aarch64 ==\n");

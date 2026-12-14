@@ -12,6 +12,8 @@ cc -O2 -o build/selftest tools/selftest.c && ./build/selftest
 
 最后一行形如 `PASS <n>  FAIL 0  SKIP 1`。FAIL 必须为 0；PASS 数不得少于改动前的数量。想加断言就往上加，不能删。
 
+改一版想立刻看结果，可以用 `--quick`：约十秒，跳过素材下载、全片播放与其它平台构建，SKIP 为 3。它只够判断"有没有改坏"，提交前仍跑一次全量。
+
 **2. 数据和音轨的 sha256 不变**
 
 ```bash

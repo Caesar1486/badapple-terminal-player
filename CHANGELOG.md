@@ -3,6 +3,16 @@
 本项目遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 规范，
 版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [0.5.2] - 2026-12-14
+
+### Added
+- `selftest --quick`：约十秒，跳过素材下载、全片播放与安卓 / Windows 构建，保留参数解析、错误路径、单帧渲染与 SIGINT。目的是让人克隆后五分钟内知道工具链缺什么，而不是等三分钟才发现没有 NDK。
+- `docs/DECISIONS.md`：十条为什么——用汇编、几乎不写注释、三平台各写一份、自定义 `BADP` 头、60 档不存第二份、直推 ALSA、`batool` 去调 curl、两套渲染、什么情况该推翻以上。
+- README 顶部英文说明，三平台、构建、行为契约一段说完。
+
+### Changed
+- `--quick` 与全量的分工写进 CONTRIBUTING：日常跑 `--quick`，提交前跑全量。
+
 ## [0.5.1] - 2026-12-14
 
 ### Changed

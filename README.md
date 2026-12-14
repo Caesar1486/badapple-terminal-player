@@ -5,6 +5,16 @@
 一条命令，在终端里放完 3 分 39 秒的《Bad Apple!!》。
 6572 帧按 80×30 逐帧采样，30 / 60 两档同长，带原曲音轨。Linux / Windows 按 8 级灰度铺开（` ` `.` `:` `-` `=` `+` `*` `#`），剪影边缘有两档中间调过渡；安卓版按终端行列排版，用星点勾轮廓、细纹填充，软键盘弹出或收起会自动重排。Linux / Windows 固定 80×30。
 
+## English
+
+**Bad Apple!! in a terminal: 6,572 frames at 80×30, 3:39, original audio, three platforms, one command each.**
+
+A release is a ~13 MB archive holding the frame data, the audio track, and one binary per platform. Linux and Windows render eight shades of gray through ` .:-=+*#`; Android lays the picture out to the terminal grid and reflows when the soft keyboard opens. Nothing to install, no runtime to bootstrap.
+
+The players are written in x86-64, aarch64 and win64 assembly — one file each, no libc, no C runtime. Linux issues raw syscalls and reaches ALSA through its shared library; Windows calls kernel32 and winmm; Android links only libaaudio. The Linux binary is under 18 KB. The rest of the repo — frame packing, frame verification, packaging — is assembly too, driving `curl`, `tar` and `sha256sum` where those tools do the job better than syscalls would.
+
+The three platforms share one behavioral contract: same argument parsing, same exit codes, same error strings, same 14-byte `BADP` header check, same two lookup tables for glyphs and color anchors. `build/selftest` enforces it with assertions covering rendering, argument handling and SIGINT cleanup; run it before trusting a build. `docs/DECISIONS.md` records why the project is shaped this way, including why there are almost no comments.
+
 [![Build Check](https://github.com/Caesar1486/badapple-terminal-player/actions/workflows/build.yml/badge.svg)](https://github.com/Caesar1486/badapple-terminal-player/actions/workflows/build.yml)
 [![Release](https://img.shields.io/github/v/release/Caesar1486/badapple-terminal-player)](https://github.com/Caesar1486/badapple-terminal-player/releases)
 ![License](https://img.shields.io/badge/license-MIT-blue.svg)
@@ -223,7 +233,7 @@ docs/                      数据格式说明（BADP v2）
 cc -O2 -o build/selftest tools/selftest.c && ./build/selftest
 ```
 
-缺少素材时，自检会先执行 `batool fetch_assets`。
+缺素材时全量自检会先跑 `batool fetch_assets`。只想确认工具链通不通，用 `./build/selftest --quick`：约十秒，跳过素材下载、全片播放和安卓 / Windows 构建，保留参数解析、错误路径、单帧渲染与 SIGINT。
 
 Linux 用 `frames_check` 对照 30fps 的 61 帧，再验 60fps 输出确实是同段每帧写两遍；Linux 再验两档音频字节；安卓在 qemu 里跑同一套汇编工具（`frames_check` 正反两个用例），并跑静态版播放器的行数与行宽。
 
