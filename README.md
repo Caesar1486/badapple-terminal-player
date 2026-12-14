@@ -116,14 +116,20 @@ bash tools/package.sh                    # 打三个发行包
 
 ## 重新生成帧数据
 
-解码交给 ffmpeg，装成 `BADP` 由汇编工具完成：
+解码交给 ffmpeg，装成 `BADP` 由汇编工具完成。入口是 `build/media`（源码 `tools/media.c`）：
 
 ```bash
-bash tools/make_frames.sh badapple.mp4            # 视频 → data/frames.bin（80×30，6572 帧）
-bash tools/extract_frames.sh "frames/%04d.png"    # PNG 序列 → data/frames.bin
+cc -O2 -o build/media tools/media.c
+build/media make_frames badapple.mp4              # 视频 → data/frames.bin（80×30，6572 帧）
+build/media extract_frames "frames/%04d.png"      # PNG 序列 → data/frames.bin
+build/media make_pcm 30                           # assets/audio_30.mp3 → .pcm（24 kHz 单声道 s16le）
 ```
 
-两条命令都会顺带生成 `data/frames60.bin`。
+两条帧命令都会顺带生成 `data/frames60.bin`。
+
+为什么这里用 C：`frames_pack` 先 `fstat` 再整块 `mmap`，只吃常规文件、接不了管道，
+`rawvideo` 必须先落临时文件；再叠加 ffmpeg 的进程编排与参数拼装，用 C 写能少一半代码和出错面。
+构建、打包、素材下载与校验这几条不依赖外部进程的链路仍然在 `asm/batool` 里用纯汇编实现。
 
 工具本身按平台分开放：`asm/tools/*.S`（Linux x86_64，`as`+`ld`）、
 `asm/tools/aarch64/*.S`（安卓 Termux，NDK clang）、`asm/tools/win64/*.S`（Windows x64，`as`+`ld`，调用 kernel32 API）。
