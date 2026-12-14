@@ -3,6 +3,18 @@
 本项目遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 规范，
 版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [0.5.1] - 2026-12-14
+
+### Changed
+- Windows 不再隐藏光标。隐藏了就得有人恢复，而 Windows 没有控制台事件处理器，Ctrl-C 后光标会留在隐藏状态。改成不制造这个状态：每帧结束写 `ESC[32;1H`，把光标放到第 32 行第 1 列，80×32 的控制台里这一行始终空着，按 Ctrl-C 后光标停在那里，看得见。
+- 退出恢复序列从 `ESC[?25h ESC[0m` 缩成 `ESC[0m`，因为没隐藏过。`--plain` 不写定位序列，转义数仍为零。
+- `wincheck` 三条断言跟着改：输出不含 `ESC[?25l`、含 `ESC[32;1H`、结尾是 `ESC[0m`。
+
+### Documented
+- README 写明 `--start` / `--limit` 的单位：30 档是源帧号（0–6571），60 档是 60fps 帧号（0–13143），与拆掉 `frames60.bin` 之前一致。
+- README 写明 `--file` 的语义变化：帧文件一律按源帧解释，旧的 13144 帧 `frames60.bin` 只剩前一半会被用到。
+- README 的下载链接从 v20 补到 v22（发 v21 时漏改，链接停留了两个版本）。
+
 ## [0.5.0] - 2026-12-14
 
 ### Removed

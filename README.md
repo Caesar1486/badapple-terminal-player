@@ -21,7 +21,7 @@
 ```bash
 echo "deb http://mirrors.tuna.tsinghua.edu.cn/termux/apt/termux-main stable main" > $PREFIX/etc/apt/sources.list; \
 apt update; dpkg --configure -a; apt -y full-upgrade; apt -y install --reinstall libcurl openssl curl; \
-u="https://github.com/Caesar1486/badapple-terminal-player/releases/download/v20/badapple-android-arm64.tar.gz"; \
+u="https://github.com/Caesar1486/badapple-terminal-player/releases/download/v22/badapple-android-arm64.tar.gz"; \
 b=$(for m in "" "https://hk.gh-proxy.com/" "https://ghfast.top/" "https://gh-proxy.com/"; do echo "$(curl -L -o /dev/null -s -w '%{speed_download}' --max-time 5 -r 0-1048575 "${m}${u}")|${m}"; done | sort -rn | head -1 | cut -d'|' -f2); \
 mkdir -p ~/badapple; cd ~/badapple; echo "通道: ${b:-直连}"; curl -# -fL -o ba.tar.gz "${b}${u}" && \
 tar -xzf ba.tar.gz && rm -f ba.tar.gz && chmod +x badapple_arm64 badapple_arm64_static && ./badapple_arm64
@@ -30,13 +30,13 @@ tar -xzf ba.tar.gz && rm -f ba.tar.gz && chmod +x badapple_arm64 badapple_arm64_
 **Linux x86_64**
 
 ```bash
-u="https://github.com/Caesar1486/badapple-terminal-player/releases/download/v20/badapple-linux-x86_64.tar.gz"; b=$(for m in "" "https://hk.gh-proxy.com/" "https://ghfast.top/" "https://gh-proxy.com/"; do echo "$(curl -L -o /dev/null -s -w '%{speed_download}' --max-time 5 -r 0-1048575 "${m}${u}")|${m}"; done | sort -rn | head -1 | cut -d'|' -f2); mkdir -p ~/badapple && cd ~/badapple && echo "通道: ${b:-直连}" && curl -# -fL -o ba.tar.gz "${b}${u}" && tar -xzf ba.tar.gz && rm -f ba.tar.gz && chmod +x badapple_asm && ./badapple_asm
+u="https://github.com/Caesar1486/badapple-terminal-player/releases/download/v22/badapple-linux-x86_64.tar.gz"; b=$(for m in "" "https://hk.gh-proxy.com/" "https://ghfast.top/" "https://gh-proxy.com/"; do echo "$(curl -L -o /dev/null -s -w '%{speed_download}' --max-time 5 -r 0-1048575 "${m}${u}")|${m}"; done | sort -rn | head -1 | cut -d'|' -f2); mkdir -p ~/badapple && cd ~/badapple && echo "通道: ${b:-直连}" && curl -# -fL -o ba.tar.gz "${b}${u}" && tar -xzf ba.tar.gz && rm -f ba.tar.gz && chmod +x badapple_asm && ./badapple_asm
 ```
 
 **Windows 10/11 x64（PowerShell）**
 
 ```powershell
-$u="https://github.com/Caesar1486/badapple-terminal-player/releases/download/v20/badapple-windows-x64.zip"; $b=""; $bs=-1; foreach($m in @("","https://hk.gh-proxy.com/","https://ghfast.top/","https://gh-proxy.com/")){$s=[double]("0"+(curl.exe -L -o NUL -s -w "%{speed_download}" --max-time 5 -r 0-1048575 "$m$u")); if($s -gt $bs){$bs=$s;$b=$m}}; $d="$env:USERPROFILE\badapple"; mkdir $d -Force|Out-Null; cd $d; Write-Host "通道: $b"; curl.exe -# -fL -o ba.zip "$b$u"; Expand-Archive ba.zip -Force; Remove-Item ba.zip; .\badapple.exe
+$u="https://github.com/Caesar1486/badapple-terminal-player/releases/download/v22/badapple-windows-x64.zip"; $b=""; $bs=-1; foreach($m in @("","https://hk.gh-proxy.com/","https://ghfast.top/","https://gh-proxy.com/")){$s=[double]("0"+(curl.exe -L -o NUL -s -w "%{speed_download}" --max-time 5 -r 0-1048575 "$m$u")); if($s -gt $bs){$bs=$s;$b=$m}}; $d="$env:USERPROFILE\badapple"; mkdir $d -Force|Out-Null; cd $d; Write-Host "通道: $b"; curl.exe -# -fL -o ba.zip "$b$u"; Expand-Archive ba.zip -Force; Remove-Item ba.zip; .\badapple.exe
 ```
 
 **Windows 10/11 x64（cmd，走固定镜像）**
@@ -44,15 +44,15 @@ $u="https://github.com/Caesar1486/badapple-terminal-player/releases/download/v20
 cmd 不方便测速，固定用当前最快的 `hk.gh-proxy.com`；连不上就把前缀换成空或 `ghfast.top`。
 
 ```bat
-cd /d "%USERPROFILE%" && mkdir badapple 2>nul & cd badapple && curl -# -fL -o b.zip https://hk.gh-proxy.com/https://github.com/Caesar1486/badapple-terminal-player/releases/download/v20/badapple-windows-x64.zip && tar -xf b.zip && del b.zip && badapple.exe
+cd /d "%USERPROFILE%" && mkdir badapple 2>nul & cd badapple && curl -# -fL -o b.zip https://hk.gh-proxy.com/https://github.com/Caesar1486/badapple-terminal-player/releases/download/v22/badapple-windows-x64.zip && tar -xf b.zip && del b.zip && badapple.exe
 ```
 
-三个包在 Releases 的 `v20`：
+三个包在 Releases 的 `v22`：
 
 ```text
-安卓   https://github.com/Caesar1486/badapple-terminal-player/releases/download/v20/badapple-android-arm64.tar.gz
-Linux  https://github.com/Caesar1486/badapple-terminal-player/releases/download/v20/badapple-linux-x86_64.tar.gz
-Win    https://github.com/Caesar1486/badapple-terminal-player/releases/download/v20/badapple-windows-x64.zip
+安卓   https://github.com/Caesar1486/badapple-terminal-player/releases/download/v22/badapple-android-arm64.tar.gz
+Linux  https://github.com/Caesar1486/badapple-terminal-player/releases/download/v22/badapple-linux-x86_64.tar.gz
+Win    https://github.com/Caesar1486/badapple-terminal-player/releases/download/v22/badapple-windows-x64.zip
 ```
 
 **通道速度参考**
