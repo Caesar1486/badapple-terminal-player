@@ -23,8 +23,10 @@ jobs:
         run: build/batool linux
       - name: 自检
         run: |
+          set -o pipefail
           cc -O2 -Wall -Wextra -o build/selftest tools/selftest.c
-          ./build/selftest
+          ./build/selftest | tee selftest.log
+          echo "真实执行数：$(grep -E '^PASS [0-9]+  FAIL' selftest.log | tail -1)"
       - uses: actions/upload-artifact@v4
         with:
           name: linux-bin
@@ -107,7 +109,10 @@ jobs:
       - name: 断言数只增不减
         run: |
           # 比上一版，不写死数字：数字会过期，而比较不会。
-          # 一次 push 多个 commit 时只看最后一个，合并提交只看第一个父，够用。
+          # 能挡：删掉一条断言、或把一条改成别的调用。
+          # 挡不住：循环次数被改小（i < 61 改成 i < 1 时这个数一动不动）；
+          #         一次 push 多个 commit 时只看最后一个；合并提交只看第一个父。
+          # 执行次数看 linux job 的「真实执行数」，两者互为参照。
           prev=$(git show HEAD~1:tools/selftest.c 2>/dev/null | grep -o 'ok(' | wc -l)
           cur=$(grep -o 'ok(' tools/selftest.c | wc -l)
           echo "selftest 断言调用：${prev:-0} → $cur"
