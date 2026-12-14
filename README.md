@@ -52,6 +52,26 @@ Linux  https://github.com/Caesar1486/badapple-terminal-player/releases/download/
 Win    https://github.com/Caesar1486/badapple-terminal-player/releases/download/v19/badapple-windows-x64.zip
 ```
 
+**下载慢的时候**
+
+把原链接接在镜像前缀后面即可，三个前缀在构建机上可连（构建机直连 3.8 MB/s，移动网络下通常更慢，换前缀常能提速）：
+
+```text
+https://hk.gh-proxy.com/     162 KB/s
+https://ghfast.top/          112 KB/s
+https://gh-proxy.com/         59 KB/s
+```
+
+`ghproxy.net`、`ghproxy.cc`、`mirror.ghproxy.com`、`github.moeyy.xyz` 当前连不上。
+
+安卓上懒得逐个试，让脚本自己挑最快的一条：
+
+```bash
+u="https://github.com/Caesar1486/badapple-terminal-player/releases/download/v19/badapple-android-arm64.tar.gz"; b=$(for m in "" "https://hk.gh-proxy.com/" "https://ghfast.top/" "https://gh-proxy.com/"; do echo "$(curl -L -o /dev/null -s -w '%{speed_download}' --max-time 5 -r 0-1048575 "${m}${u}")|${m}"; done | sort -rn | head -1 | cut -d'|' -f2); curl -# -fL -o ba.tar.gz "${b}${u}" && tar -xzf ba.tar.gz && rm -f ba.tar.gz && chmod +x badapple_arm64 badapple_arm64_static && ./badapple_arm64
+```
+
+Windows 同理，在命令的 URL 前加同一个前缀。
+
 **教室 / 机房离线跑（U 盘或共享盘）**
 
 1. 拷**整个文件夹**：`badapple.exe`、`data\`（两个 bin）、`assets\`（pcm）。只拷 exe 会报"打不开帧数据文件"。
