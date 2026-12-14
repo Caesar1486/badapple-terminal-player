@@ -3,6 +3,20 @@
 本项目遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 规范，
 版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [0.4.0] - 2026-12-14
+
+### Fixed
+- 播放中途 Ctrl-C 留下隐藏光标：x86_64 与 aarch64 装 SIGINT 处理器，非 `--plain` 时先写 `ESC[?25h ESC[0m` 再以 130 退出，`--plain` 不写任何转义。此前没有任何信号处理，README 里“中断播放不会留下错位画面”的承诺没有兑现手段。
+- 写输出不检查返回值：单次 `write` 改成循环写满并重试 EINTR，管道与慢终端下不再截断。Linux 实测 SIGINT 退出码 130、正常 0、plain 零转义；aarch64 在 qemu 下光标恢复生效，退出码受仿真层影响未能确认。
+
+### Changed
+- `docs/BADP.md` 按实现重写：字符档位由“高 2 位、四档”更正为 `v >> 5`、八档 ` .:-=+*#`，颜色锚点写明 7 个具体值；两条指向已删 shell 脚本的命令换成 `build/frames60`、`build/frames_check`。
+- `CONTRIBUTING.md` 换成三条可判定门槛：自检 PASS 数不得减少、帧与音轨 sha256 对齐参考表、提交信息写明数据流落点与体积变化。
+
+### Added
+- 自检新增「信号与短写」一组三条断言，总数 43 → 46。
+- 发行版 `v20`：Linux 17,664 B 不变，安卓动态 10,616 → 10,680 B、静态 8,088 → 8,216 B，Windows exe 未变。
+
 ## [0.3.9] - 2026-12-14
 
 ### Changed
