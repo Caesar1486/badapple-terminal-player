@@ -126,56 +126,7 @@ jobs:
           cat nc.txt
           [ $rc -ne 0 ] || { echo "负例没拦住"; exit 1; }
           grep -q "FAIL frame=" nc.txt || { echo "报错没带帧号行号"; exit 1; }
-      - name: 播放器参数与长度校验
-        run: |
-          set +e
-          head -c 5000000 data/frames.bin > trunc.bin
-          BADAPPLE_PLAIN=1 BADAPPLE_FILE=trunc.bin build/badapple.exe >/dev/null 2>e1.txt; r1=$?
-          BADAPPLE_PLAIN=1 BADAPPLE_FPS=45 build/badapple.exe >/dev/null 2>e2.txt; r2=$?
-          BADAPPLE_PLAIN=1 BADAPPLE_START=7000 build/badapple.exe >/dev/null 2>e3.txt; r3=$?
-          BADAPPLE_PLAIN=1 BADAPPLE_START=-1 build/badapple.exe >/dev/null 2>e4.txt; r4=$?
-          BADAPPLE_PLAIN=1 BADAPPLE_FPS=abc build/badapple.exe >/dev/null 2>e5.txt; r5=$?
-          BADAPPLE_PLAIN=1 BADAPPLE_LIMIT=-5 build/badapple.exe >/dev/null 2>e6.txt; r6=$?
-          BADAPPLE_PLAIN=1 BADAPPLE_PCM=no-such.pcm build/badapple.exe >/dev/null 2>e7.txt; r7=$?
-          set -e
-          echo "截断 $r1 $(cat e1.txt)"
-          echo "fps45 $r2 $(cat e2.txt)"
-          echo "start7000 $r3 $(cat e3.txt)"
-          echo "negstart $r4 $(cat e4.txt)"
-          echo "fpsabc $r5 $(cat e5.txt)"
-          echo "neglimit $r6 $(cat e6.txt)"
-          echo "nopcm $r7 $(cat e7.txt)"
-          [ $r1 -ne 0 ] && grep -q "长度不符" e1.txt || { echo "截断未拦住"; exit 1; }
-          [ $r2 -ne 0 ] && grep -q "fps 只能是" e2.txt || { echo "非法 fps 未拦住"; exit 1; }
-          [ $r3 -ne 0 ] && grep -q "超出总帧数" e3.txt || { echo "start 越界未拦住"; exit 1; }
-          [ $r4 -ne 0 ] && grep -q "非负十进制整数" e4.txt || { echo "负 start 未拦住"; exit 1; }
-          [ $r5 -ne 0 ] && grep -q "非负十进制整数" e5.txt || { echo "非数字 fps 未拦住"; exit 1; }
-          [ $r6 -ne 0 ] && grep -q "非负十进制整数" e6.txt || { echo "负 limit 未拦住"; exit 1; }
-          [ $r7 -ne 0 ] && grep -q "打不开 PCM 文件" e7.txt || { echo "显式 PCM 缺失未拦住"; exit 1; }
-      - name: 画面与光标
-        run: |
-          set -e
-          BADAPPLE_FPS=0 BADAPPLE_START=4500 BADAPPLE_LIMIT=1 build/badapple.exe > col.txt 2>/dev/null
-          head -c 6 col.txt | od -An -c | grep -q '033   \[   ?   2   5   l' || { echo "没有隐藏光标"; exit 1; }
-          tail -c 11 col.txt | od -An -c | grep -q '033   \[   ?   2   5   h' || { echo "没有恢复光标"; exit 1; }
-          BADAPPLE_PLAIN=1 BADAPPLE_FPS=0 BADAPPLE_START=4500 BADAPPLE_LIMIT=1 build/badapple.exe > pl.txt
-          if head -c 1 pl.txt | od -An -c | grep -q '033'; then echo "--plain 混入转义"; exit 1; fi
-          echo "画面与光标通过"
-      - name: 边界与全片
-        run: |
-          set -e
-          BADAPPLE_PLAIN=1 BADAPPLE_FPS=0 BADAPPLE_START=6571 BADAPPLE_LIMIT=10 build/badapple.exe > b1.txt
-          [ "$(wc -l < b1.txt)" -eq 30 ] || { echo "start=6571 行数不对"; exit 1; }
-          BADAPPLE_PLAIN=1 BADAPPLE_FPS=0 BADAPPLE_START=6570 BADAPPLE_LIMIT=5000 build/badapple.exe > b2.txt
-          [ "$(wc -l < b2.txt)" -eq 60 ] || { echo "limit 越界行数不对"; exit 1; }
-          BADAPPLE_PLAIN=1 BADAPPLE_FPS=0 BADAPPLE_LIMIT=0 build/badapple.exe > b3.txt
-          [ "$(wc -l < b3.txt)" -eq 0 ] || { echo "limit 0 有输出"; exit 1; }
-          BADAPPLE_PLAIN=1 BADAPPLE_FPS=0 build/badapple.exe > full.txt
-          [ "$(wc -l < full.txt)" -eq 197160 ] || { echo "全片行数不对"; exit 1; }
-          echo "边界与全片通过"
-      - name: 60 帧档画面比对
-        run: |
-          set -e
-          BADAPPLE_PLAIN=1 BADAPPLE_FPS=60 BADAPPLE_START=500 BADAPPLE_LIMIT=61 build/badapple.exe > s60.txt
-          build/tools/win64/frames_check.exe s60.txt data/frames60.bin 500 61
-          echo "60fps 一致"
+      - name: 编译 Windows 自检
+        run: g++ -std=c++17 -O2 -Wall -Wextra -o build/wincheck.exe tools/wincheck.cpp
+      - name: Windows 运行时自检
+        run: build/wincheck.exe

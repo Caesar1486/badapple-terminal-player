@@ -74,22 +74,39 @@ static int count_lines(const char *p)
 {
     FILE *f = fopen(p, "rb");
     if (!f) return -1;
-    int n = 0, c;
-    while ((c = fgetc(f)) != EOF)
-        if (c == '\n') n++;
+    static char buf[1 << 16];
+    size_t n, i;
+    int lines = 0;
+    while ((n = fread(buf, 1, sizeof buf, f)) > 0)
+        for (i = 0; i < n; i++)
+            if (buf[i] == '\n') lines++;
     fclose(f);
-    return n;
+    return lines;
 }
 
+/* 流式查找：整片输出 15 MB，旧版只读前 1 MB，超出部分会漏判 */
 static int file_contains(const char *p, const char *needle)
 {
     FILE *f = fopen(p, "rb");
     if (!f) return 0;
-    static char buf[1 << 20];
-    size_t n = fread(buf, 1, sizeof buf - 1, f);
+    size_t nl = strlen(needle);
+    if (!nl) { fclose(f); return 1; }
+    const size_t cap = 1 << 20;
+    char *buf = malloc(cap);
+    if (!buf) { fclose(f); return 0; }
+    size_t keep = 0;
+    int found = 0;
+    while (!found) {
+        size_t n = fread(buf + keep, 1, cap - keep, f);
+        if (!n) break;
+        size_t tot = keep + n;
+        if (memmem(buf, tot, needle, nl) != NULL) { found = 1; break; }
+        keep = nl - 1 < tot ? nl - 1 : tot;
+        memmove(buf, buf + tot - keep, keep);
+    }
+    free(buf);
     fclose(f);
-    buf[n] = 0;
-    return strstr(buf, needle) != NULL;
+    return found;
 }
 
 static int head_eq(const char *p, const char *lit, size_t n)
