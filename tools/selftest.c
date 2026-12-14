@@ -353,6 +353,12 @@ int main(void)
         skp("没有 ffmpeg 也没有音轨");
     }
 
+    {
+        char *a1[] = {"./build/batool", "build_tools", "linux", NULL};
+        if (executable("./build/batool") && runf(a1, NULL) == 0) ok("x86_64 工具构建");
+        else bad("x86_64 工具构建");
+    }
+
     printf("== 汇编工具（三平台） ==\n");
     {
         const char *tools[] = {"frames_pack", "frames_check"};
