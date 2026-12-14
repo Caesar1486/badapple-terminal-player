@@ -26,11 +26,13 @@ The three platforms share one behavioral contract: same argument parsing, same e
 
 **安卓 arm64（Termux）**
 
-换源、补完中断的 dpkg 事务、对齐 bootstrap、测速、下载、解压、启动一条走完；清华不通就把开头那条 `echo` 换成北外镜像 `http://mirrors.bfsu.edu.cn/termux/apt/termux-main`。
+换源、补完中断的 dpkg 事务、缺什么装什么（只查 `curl` / `tar` / `gzip`，不整机升级）、测速、下载、解压、启动一条走完；清华不通就把开头那条 `echo` 换成北外镜像 `http://mirrors.bfsu.edu.cn/termux/apt/termux-main`。
 
 ```bash
 echo "deb http://mirrors.tuna.tsinghua.edu.cn/termux/apt/termux-main stable main" > $PREFIX/etc/apt/sources.list; \
-apt update; dpkg --configure -a; apt -y full-upgrade; apt -y install --reinstall libcurl openssl curl; \
+apt update; dpkg --configure -a; \
+need=""; for p in curl tar gzip; do command -v $p >/dev/null 2>&1 || need="$need $p"; done; \
+[ -z "$need" ] || apt -y install $need; \
 u="https://github.com/Caesar1486/badapple-terminal-player/releases/latest/download/badapple-android-arm64.tar.gz"; \
 b=$(for m in "" "https://hk.gh-proxy.com/" "https://ghfast.top/" "https://gh-proxy.com/"; do echo "$(curl -L -o /dev/null -s -w '%{speed_download}' --max-time 5 -r 0-1048575 "${m}${u}")|${m}"; done | sort -rn | head -1 | cut -d'|' -f2); \
 mkdir -p ~/badapple; cd ~/badapple; echo "通道: ${b:-直连}"; curl -# -fL -o ba.tar.gz "${b}${u}" && \
