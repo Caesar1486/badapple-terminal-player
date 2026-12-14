@@ -3,6 +3,12 @@
 本项目遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 规范，
 版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [0.5.3] - 2026-12-15
+
+### Fixed
+- 安卓版无参数启动黑屏。写 stdout 的那个包装函数用 `bl` 调写循环，把 x30 覆盖成自己的返回点，`ret` 之后回到自身的 `ret`，进程停在一条指令上。qemu 里能复现：只写出 7 字节清屏，之后没有任何系统调用。改成 `b` 尾调用。x86 与 win64 靠调用栈返回，不受影响。
+- 自检新增一条：qemu 里无参数进菜单，确认标题和两档都出现在输出里。之前只测 `--plain` 播放，菜单从来没被覆盖过，所以这个 bug 一路走到用户手上。
+
 ## [0.5.2] - 2026-12-14
 
 ### Added
