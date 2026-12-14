@@ -79,10 +79,10 @@ jobs:
           set -e
           fail=0
 
-          # 两个引号拆开写，pattern 展开后仍是 frames60，但本文件里的字面量
-          # 不会被它自己匹配到，.github/ 因此不必排除
+          # 两个引号拆开写，pattern 展开后仍是那个已删掉的双倍帧文件名，
+          # 但本文件里不再出现它的完整字面量，所以不会被自己匹配到
           if git grep -n "frames""60" -- . ':!CHANGELOG.md'; then
-            echo "::error::除 CHANGELOG 外仍有 frames60 引用"; fail=1
+            echo "::error::除 CHANGELOG 外仍有已删除概念的引用"; fail=1
           fi
 
           if git grep -nE 'releases/download/v[0-9]+' -- '*.md' '*.txt'; then
