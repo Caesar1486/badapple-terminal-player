@@ -2007,7 +2007,8 @@ s_note_linux:
     .ascii "包内 data/frames.bin 是 30 帧用，data/frames60.bin 是 60 帧用，assets/audio.pcm 是整首歌。\n"
     .ascii "常用参数：\n  --fps 60            直接播 60 帧\n  --start 3000        从第 3000 帧开始\n"
     .ascii "  --limit 300         只放 300 帧\n  --plain             只出字符，不出颜色\n"
-    .ascii "  --no-audio          静音\n  --device null       换 ALSA 设备\n\n"
+    .ascii "  --no-audio          静音\n  --device null       换 ALSA 设备\n"
+    .ascii "  --file 别的.bin     换帧文件\n  --help              参数一览\n\n"
     .ascii "环境：64 位 Linux、glibc 2.17+、libasound2；终端至少 80 列，UTF-8。\n\0"
 s_note_linux_len = . - s_note_linux
 
@@ -2023,7 +2024,7 @@ s_note_arm:
     .ascii "两档均为完整 3 分 39 秒，均带音轨。\n\n"
     .ascii "包内 data/frames.bin 是 30 帧用，data/frames60.bin 是 60 帧用，assets/audio.pcm 是整首歌。\n"
     .ascii "需要 Android 8 以上。老系统没有 AAudio 时，用同目录的 badapple_arm64_static，只有画面。\n\n"
-    .ascii "常用参数：--fps / --start / --limit / --plain / --no-audio。\n\0"
+    .ascii "常用参数：--fps / --start / --limit / --plain / --file / --help。音轨固定读 assets/audio.pcm。\n\0"
 s_note_arm_len = . - s_note_arm
 
 s_note_win:
