@@ -101,9 +101,12 @@ Windows 用环境变量：`BADAPPLE_FPS`、`BADAPPLE_START`、`BADAPPLE_LIMIT`�
 
 ```bash
 bash tools/fetch_assets.sh                 # 22MB，校验 sha256 后解压
-as --64 -o build/batool.o asm/batool/build_asm.S   # 汇编版构建入口，9 KB
+as --64 -o build/batool.o asm/batool/build_asm.S   # 汇编版构建入口，15 KB
 ld -s -o build/batool build/batool.o
-./build/batool linux                     # 与 bash tools/build_asm.sh linux 等价
+./build/batool linux                     # = bash tools/build_asm.sh linux
+./build/batool android-static            # = bash tools/build_asm.sh android-static
+./build/batool build_tools linux         # = bash tools/build_tools.sh linux，另有 android / windows / all
+./build/batool fetch_assets              # = bash tools/fetch_assets.sh，缺素材时下载、校验、解压
 bash tools/build_asm.sh linux            # as + ld + libasound
 bash tools/build_asm.sh windows          # binutils-mingw-w64，MINGW_LIB 指向它的 lib
 ANDROID_NDK=/path/to/ndk bash tools/build_asm.sh android         # 动态链接 libaaudio，有声

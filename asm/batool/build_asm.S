@@ -21,6 +21,7 @@
 _start:
     mov  rbp, rsp
     mov  r12, [rbp]
+    mov  [rip + g_argc], r12
     lea  r13, [rbp + 8]
     lea  rax, [rbp + 16]
     lea  rax, [rax + r12*8]
@@ -38,6 +39,16 @@ _start:
 
 .Ldispatch:
     mov  rbx, rdi
+    lea  rsi, [rip + s_cmd_tools]
+    call .Lstreq
+    test eax, eax
+    jnz  .Lbt_dispatch
+    mov  rdi, rbx
+    lea  rsi, [rip + s_cmd_fetch]
+    call .Lstreq
+    test eax, eax
+    jnz  .Lfa
+    mov  rdi, rbx
     lea  rsi, [rip + s_linux]
     call .Lstreq
     test eax, eax
@@ -559,6 +570,793 @@ _start:
     xor  eax, eax
     ret
 
+
+.Lbt_dispatch:
+    cmp  qword ptr [rip + g_argc], 3
+    jl   .Lbt_default
+    mov  rdi, [r13 + 16]
+    lea  rsi, [rip + s_linux]
+    call .Lstreq
+    test eax, eax
+    jnz  .Lbt_do_linux
+    mov  rdi, [r13 + 16]
+    lea  rsi, [rip + s_android]
+    call .Lstreq
+    test eax, eax
+    jnz  .Lbt_do_android
+    mov  rdi, [r13 + 16]
+    lea  rsi, [rip + s_windows]
+    call .Lstreq
+    test eax, eax
+    jnz  .Lbt_do_windows
+    mov  rdi, [r13 + 16]
+    lea  rsi, [rip + s_all]
+    call .Lstreq
+    test eax, eax
+    jnz  .Lbt_all
+    lea  rdi, [rip + s_bt_usage]
+    call .Lputs
+    mov  edi, 2
+    mov  eax, SYS_exit
+    syscall
+.Lbt_default:
+    jmp  .Lbt_all
+.Lbt_do_linux:
+    call .Lbt_linux
+    test eax, eax
+    jnz  .Lp_fail
+    jmp  .Lp_ok
+.Lbt_do_android:
+    call .Lbt_android
+    test eax, eax
+    jnz  .Lp_fail
+    jmp  .Lp_ok
+.Lbt_do_windows:
+    call .Lbt_windows
+    test eax, eax
+    jnz  .Lp_fail
+    jmp  .Lp_ok
+
+.Lbt_all:
+    call .Lbt_linux
+    test eax, eax
+    jnz  .Lp_fail
+    call .Lbt_android
+    call .Lbt_windows
+    jmp  .Lp_ok
+
+.Lbt_linux:
+    lea  rdi, [rip + s_dir_tools]
+    lea  rsi, [rip + s_sfx]
+    lea  rdx, [rip + .Lcb_bt_linux]
+    call .Lwalk
+    ret
+
+.Lcb_bt_linux:
+    push rbx
+    push r14
+    mov  rbx, rdi
+    mov  r14, rsi
+    lea  rdi, [rip + b_obj]
+    lea  rsi, [rip + s_build_slash]
+    call .Lstrcpy
+    lea  rdi, [rip + b_obj]
+    mov  rsi, r14
+    call .Lstrcat
+    lea  rdi, [rip + b_obj]
+    lea  rsi, [rip + s_dot_o]
+    call .Lstrcat
+    lea  rdi, [rip + b_bin]
+    lea  rsi, [rip + s_build_slash]
+    call .Lstrcpy
+    lea  rdi, [rip + b_bin]
+    mov  rsi, r14
+    call .Lstrcat
+    lea  rsi, [rip + s_as]
+    mov  [rip + b_av0], rsi
+    lea  rsi, [rip + s_dash64]
+    mov  [rip + b_av1], rsi
+    lea  rsi, [rip + s_dash_o]
+    mov  [rip + b_av2], rsi
+    lea  rsi, [rip + b_obj]
+    mov  [rip + b_av3], rsi
+    mov  [rip + b_av4], rbx
+    mov  qword ptr [rip + b_av5], 0
+    lea  rdi, [rip + b_av0]
+    call .Lspawn
+    test eax, eax
+    jnz  .Lcb_bt_fail
+    lea  rsi, [rip + s_ld]
+    mov  [rip + b_av0], rsi
+    lea  rsi, [rip + s_dash_s2]
+    mov  [rip + b_av1], rsi
+    lea  rsi, [rip + s_dash_o]
+    mov  [rip + b_av2], rsi
+    lea  rsi, [rip + b_bin]
+    mov  [rip + b_av3], rsi
+    lea  rsi, [rip + b_obj]
+    mov  [rip + b_av4], rsi
+    mov  qword ptr [rip + b_av5], 0
+    lea  rdi, [rip + b_av0]
+    call .Lspawn
+    test eax, eax
+    jnz  .Lcb_bt_fail
+    lea  rdi, [rip + b_bin]
+    call .Lputs
+    xor  eax, eax
+    pop  r14
+    pop  rbx
+    ret
+.Lcb_bt_fail:
+    mov  eax, 1
+    pop  r14
+    pop  rbx
+    ret
+
+.Lbt_android:
+    call .Lfind_cc
+    test rax, rax
+    jz   .Lbt_no_cc
+    lea  rdi, [rip + b_ccpath]
+    mov  rsi, rax
+    call .Lstrcpy
+    lea  rdi, [rip + s_build_tools]
+    mov  esi, 0755
+    mov  eax, SYS_mkdir
+    syscall
+    lea  rdi, [rip + s_build_tools]
+    mov  esi, 0755
+    mov  eax, SYS_mkdir
+    syscall
+    lea  rdi, [rip + s_dir_a64]
+    mov  esi, 0755
+    mov  eax, SYS_mkdir
+    syscall
+    lea  rdi, [rip + s_dir_a64_src]
+    lea  rsi, [rip + s_sfx]
+    lea  rdx, [rip + .Lcb_bt_android]
+    call .Lwalk
+    ret
+.Lbt_no_cc:
+    lea  rdi, [rip + s_no_cc]
+    call .Lputs
+    mov  eax, 1
+    ret
+
+.Lfind_cc:
+    lea  rdi, [rip + s_env_cc]
+    call .Lgetenv
+    test rax, rax
+    jnz  .Lfind_cc_done
+    lea  rdi, [rip + s_env_ndkh]
+    call .Lgetenv
+    test rax, rax
+    jz   .Lfind_cc_none
+    lea  rdi, [rip + b_ccpath]
+    mov  rsi, rax
+    call .Lstrcpy
+    lea  rdi, [rip + b_ccpath]
+    lea  rsi, [rip + s_cc_tail21]
+    call .Lstrcat
+    lea  rax, [rip + b_ccpath]
+    ret
+.Lfind_cc_none:
+    xor  eax, eax
+.Lfind_cc_done:
+    ret
+
+.Lcb_bt_android:
+    push rbx
+    push r14
+    mov  r14, rsi
+    mov  rbx, rdi
+    lea  rdi, [rip + b_bin]
+    lea  rsi, [rip + s_dir_a64_out]
+    call .Lstrcpy
+    lea  rdi, [rip + b_bin]
+    mov  rsi, r14
+    call .Lstrcat
+    lea  rsi, [rip + b_ccpath]
+    mov  [rip + b_av0], rsi
+    lea  rsi, [rip + s_static]
+    mov  [rip + b_av1], rsi
+    lea  rsi, [rip + s_nostdlib]
+    mov  [rip + b_av2], rsi
+    lea  rsi, [rip + s_dash_s2]
+    mov  [rip + b_av3], rsi
+    lea  rsi, [rip + s_O2]
+    mov  [rip + b_av4], rsi
+    lea  rsi, [rip + s_dash_o]
+    mov  [rip + b_av5], rsi
+    lea  rsi, [rip + b_bin]
+    mov  [rip + b_av6], rsi
+    mov  [rip + b_av7], rbx
+    mov  qword ptr [rip + b_av8], 0
+    lea  rdi, [rip + b_av0]
+    call .Lspawn
+    test eax, eax
+    jnz  .Lcb_bt_fail
+    lea  rdi, [rip + b_bin]
+    call .Lputs
+    xor  eax, eax
+    pop  r14
+    pop  rbx
+    ret
+
+.Lbt_windows:
+    lea  rdi, [rip + s_build_tools]
+    mov  esi, 0755
+    mov  eax, SYS_mkdir
+    syscall
+    lea  rdi, [rip + s_dir_win]
+    mov  esi, 0755
+    mov  eax, SYS_mkdir
+    syscall
+    lea  rdi, [rip + s_dir_win_src]
+    lea  rsi, [rip + s_sfx]
+    lea  rdx, [rip + .Lcb_bt_win]
+    call .Lwalk
+    ret
+
+.Lcb_bt_win:
+    push rbx
+    push r14
+    mov  r14, rsi
+    mov  rbx, rdi
+    lea  rdi, [rip + b_obj]
+    lea  rsi, [rip + s_dir_win_out]
+    call .Lstrcpy
+    lea  rdi, [rip + b_obj]
+    mov  rsi, r14
+    call .Lstrcat
+    lea  rdi, [rip + b_obj]
+    lea  rsi, [rip + s_dot_o]
+    call .Lstrcat
+    lea  rdi, [rip + b_bin]
+    lea  rsi, [rip + s_dir_win_out]
+    call .Lstrcpy
+    lea  rdi, [rip + b_bin]
+    mov  rsi, r14
+    call .Lstrcat
+    lea  rdi, [rip + b_bin]
+    lea  rsi, [rip + s_dot_exe]
+    call .Lstrcat
+    call .Lpick_win_as
+    mov  [rip + b_av0], rax
+    lea  rsi, [rip + s_dash64]
+    mov  [rip + b_av1], rsi
+    lea  rsi, [rip + s_dash_I]
+    mov  [rip + b_av2], rsi
+    lea  rsi, [rip + s_dir_win_src]
+    mov  [rip + b_av3], rsi
+    lea  rsi, [rip + s_dash_o]
+    mov  [rip + b_av4], rsi
+    lea  rsi, [rip + b_obj]
+    mov  [rip + b_av5], rsi
+    mov  [rip + b_av6], rbx
+    mov  qword ptr [rip + b_av7], 0
+    lea  rdi, [rip + b_av0]
+    call .Lspawn
+    test eax, eax
+    jnz  .Lcb_bt_fail
+    lea  rdi, [rip + s_mingwlib]
+    call .Ldir_exists
+    test eax, eax
+    jz   .Lcb_bt_win_obj
+    call .Lpick_win_ld
+    test rax, rax
+    jz   .Lcb_bt_win_obj
+    mov  [rip + b_av0], rax
+    lea  rsi, [rip + s_dash_o]
+    mov  [rip + b_av1], rsi
+    lea  rsi, [rip + b_bin]
+    mov  [rip + b_av2], rsi
+    lea  rsi, [rip + b_obj]
+    mov  [rip + b_av3], rsi
+    lea  rsi, [rip + s_dash_e]
+    mov  [rip + b_av4], rsi
+    lea  rsi, [rip + s_start]
+    mov  [rip + b_av5], rsi
+    lea  rsi, [rip + s_subsys]
+    mov  [rip + b_av6], rsi
+    lea  rsi, [rip + s_console]
+    mov  [rip + b_av7], rsi
+    lea  rsi, [rip + s_dash_L]
+    mov  [rip + b_av8], rsi
+    lea  rsi, [rip + s_mingwlib]
+    mov  [rip + b_av9], rsi
+    lea  rsi, [rip + s_k32]
+    mov  [rip + b_av10], rsi
+    mov  qword ptr [rip + b_av11], 0
+    lea  rdi, [rip + b_av0]
+    call .Lspawn
+    test eax, eax
+    jnz  .Lcb_bt_fail
+    lea  rdi, [rip + b_bin]
+    call .Lputs
+    xor  eax, eax
+    pop  r14
+    pop  rbx
+    ret
+.Lcb_bt_win_obj:
+    mov  rdi, [rsp + 8]
+    mov  eax, 87
+    syscall
+    lea  rdi, [rip + b_obj]
+    call .Lputs
+    xor  eax, eax
+    pop  r14
+    pop  rbx
+    ret
+
+.Lpick_win_as:
+    lea  rdi, [rip + s_win_as]
+    call .Lexists
+    test eax, eax
+    jz   .Lpick_win_as_plain
+    lea  rax, [rip + s_win_as]
+    ret
+.Lpick_win_as_plain:
+    lea  rax, [rip + s_as]
+    ret
+
+.Lpick_win_ld:
+    lea  rdi, [rip + s_win_ld]
+    call .Lexists
+    test eax, eax
+    jz   .Lpick_win_ld_none
+    lea  rax, [rip + s_win_ld]
+    ret
+.Lpick_win_ld_none:
+    lea  rdi, [rip + s_ld]
+    call .Lexists
+    test eax, eax
+    jz   .Lpick_win_ld_zero
+    lea  rax, [rip + s_ld]
+    ret
+.Lpick_win_ld_zero:
+    xor  eax, eax
+    ret
+
+.Lexists:
+    push rbx
+    mov  rbx, rdi
+    mov  rdi, rbx
+    call .Lfind_in_path
+    test rax, rax
+    jz   .Lexists_no
+    mov  eax, 1
+    pop  rbx
+    ret
+.Lexists_no:
+    xor  eax, eax
+    pop  rbx
+    ret
+
+.Lfind_in_path:
+    push rbx
+    push r14
+    mov  r14, rdi
+    mov  rcx, rdi
+.Lfind_slash:
+    mov  al, [rcx]
+    test al, al
+    jz   .Lfind_search
+    cmp  al, '/'
+    je   .Lfind_direct
+    inc  rcx
+    jmp  .Lfind_slash
+.Lfind_direct:
+    mov  rdi, r14
+    xor  esi, esi
+    mov  eax, 21
+    syscall
+    test eax, eax
+    jnz  .Lfind_none
+    mov  rax, r14
+    jmp  .Lfind_out
+.Lfind_search:
+    lea  rdi, [rip + s_env_path]
+    call .Lgetenv
+    test rax, rax
+    jnz  .Lfind_have
+    lea  rax, [rip + s_path_default]
+.Lfind_have:
+    mov  rbx, rax
+.Lfind_seg:
+    lea  rdi, [rip + b_exec]
+    mov  [rip + g_exec_base], rdi
+    mov  cl, [rbx]
+    test cl, cl
+    jz   .Lfind_none
+.Lfind_copy:
+    mov  cl, [rbx]
+    test cl, cl
+    jz   .Lfind_copy_end
+    cmp  cl, ':'
+    je   .Lfind_colon
+    mov  [rdi], cl
+    inc  rdi
+    inc  rbx
+    jmp  .Lfind_copy
+.Lfind_colon:
+    inc  rbx
+.Lfind_copy_end:
+    lea  rax, [rip + b_exec]
+    cmp  rdi, rax
+    jne  .Lfind_slash2
+    mov  byte ptr [rdi], '.'
+    inc  rdi
+.Lfind_slash2:
+    mov  byte ptr [rdi], '/'
+    inc  rdi
+    mov  rsi, r14
+.Lfind_name:
+    mov  cl, [rsi]
+    mov  [rdi], cl
+    inc  rdi
+    inc  rsi
+    test cl, cl
+    jnz  .Lfind_name
+    lea  rdi, [rip + b_exec]
+    xor  esi, esi
+    mov  eax, 21
+    syscall
+    test eax, eax
+    jz   .Lfind_hit
+    jmp  .Lfind_seg
+.Lfind_hit:
+    lea  rax, [rip + b_exec]
+    jmp  .Lfind_out
+.Lfind_none:
+    xor  eax, eax
+.Lfind_out:
+    pop  r14
+    pop  rbx
+    ret
+
+.Ldir_exists:
+    push rbx
+    mov  rbx, rdi
+    mov  rdi, rbx
+    lea  rsi, [rip + b_stat]
+    mov  eax, 4
+    syscall
+    test eax, eax
+    jnz  .Ldir_no
+    mov  eax, 1
+    pop  rbx
+    ret
+.Ldir_no:
+    xor  eax, eax
+    pop  rbx
+    ret
+
+.Lwalk:
+    push rbx
+    push r14
+    push r15
+    mov  [rip + g_dirname], rdi
+    mov  r14, rsi
+    mov  r15, rdx
+    xor  esi, esi
+    mov  eax, SYS_open
+    syscall
+    test eax, eax
+    js   .Lwalk_none
+    mov  [rip + g_dirfd], eax
+.Lwalk_more:
+    mov  edi, [rip + g_dirfd]
+    lea  rsi, [rip + b_dents]
+    mov  edx, 4096
+    mov  eax, SYS_getdents64
+    syscall
+    test eax, eax
+    jle  .Lwalk_end
+    mov  [rip + g_dlen], eax
+    mov  qword ptr [rip + g_dpos], 0
+.Lwalk_ent:
+    mov  rbx, [rip + g_dpos]
+    cmp  ebx, [rip + g_dlen]
+    jae  .Lwalk_more
+    lea  rdi, [rip + b_dents]
+    add  rdi, rbx
+    movzx eax, byte ptr [rdi + 18]
+    cmp  al, 8
+    jne  .Lwalk_skip
+    lea  rdi, [rdi + 19]
+    cmp  byte ptr [rdi], '.'
+    je   .Lwalk_skip
+    mov  rsi, rdi
+.Lwalk_len:
+    cmp  byte ptr [rsi], 0
+    je   .Lwalk_len_done
+    inc  rsi
+    jmp  .Lwalk_len
+.Lwalk_len_done:
+    mov  r8, rsi
+    sub  r8, rdi
+    cmp  r8, 3
+    jb   .Lwalk_skip
+    mov  cl, [rsi - 2]
+    cmp  cl, [r14]
+    jne  .Lwalk_skip
+    mov  cl, [rsi - 1]
+    cmp  cl, [r14 + 1]
+    jne  .Lwalk_skip
+    mov  [rip + g_namelen], r8
+    lea  rsi, [rip + b_path]
+    mov  rdx, [rip + g_dirname]
+.Lwalk_pcopy:
+    mov  cl, [rdx]
+    test cl, cl
+    jz   .Lwalk_pdone
+    mov  [rsi], cl
+    inc  rdx
+    inc  rsi
+    jmp  .Lwalk_pcopy
+.Lwalk_pdone:
+    mov  byte ptr [rsi], '/'
+    inc  rsi
+    lea  rdx, [rip + b_dents]
+    add  rdx, rbx
+    lea  rdx, [rdx + 19]
+.Lwalk_pname:
+    mov  cl, [rdx]
+    mov  [rsi], cl
+    inc  rdx
+    inc  rsi
+    test cl, cl
+    jnz  .Lwalk_pname
+    lea  rsi, [rip + b_stem]
+    lea  rdx, [rip + b_dents]
+    add  rdx, rbx
+    lea  rdx, [rdx + 19]
+    mov  r9, [rip + g_namelen]
+    sub  r9, 2
+    xor  r10, r10
+.Lwalk_sname:
+    cmp  r10, r9
+    jae  .Lwalk_scut
+    mov  al, [rdx]
+    mov  [rsi], al
+    inc  rdx
+    inc  rsi
+    inc  r10
+    jmp  .Lwalk_sname
+.Lwalk_scut:
+    mov  byte ptr [rsi], 0
+    lea  rdi, [rip + b_path]
+    lea  rsi, [rip + b_stem]
+    call r15
+    test eax, eax
+    jnz  .Lwalk_fail
+.Lwalk_skip:
+    lea  rdi, [rip + b_dents]
+    add  rdi, rbx
+    movzx eax, word ptr [rdi + 16]
+    add  [rip + g_dpos], rax
+    jmp  .Lwalk_ent
+.Lwalk_end:
+    mov  edi, [rip + g_dirfd]
+    mov  eax, SYS_close
+    syscall
+    xor  eax, eax
+    pop  r15
+    pop  r14
+    pop  rbx
+    ret
+.Lwalk_fail:
+    mov  edi, [rip + g_dirfd]
+    mov  eax, SYS_close
+    syscall
+    mov  eax, 1
+    pop  r15
+    pop  r14
+    pop  rbx
+    ret
+.Lwalk_none:
+    xor  eax, eax
+    pop  r15
+    pop  r14
+    pop  rbx
+    ret
+
+.Lfa:
+    lea  rdi, [rip + s_frames]
+    call .Lnonempty
+    test eax, eax
+    jz   .Lfa_download
+    lea  rdi, [rip + s_frames60]
+    call .Lnonempty
+    test eax, eax
+    jz   .Lfa_download
+    lea  rdi, [rip + s_pcm]
+    call .Lnonempty
+    test eax, eax
+    jz   .Lfa_download
+    lea  rdi, [rip + s_assets_ok]
+    call .Lputs
+    jmp  .Lp_ok
+.Lfa_download:
+    lea  rdi, [rip + s_dl_msg]
+    call .Lputs
+    lea  rsi, [rip + s_curl]
+    mov  [rip + b_av0], rsi
+    lea  rsi, [rip + s_curl_flags]
+    mov  [rip + b_av1], rsi
+    lea  rsi, [rip + s_retry]
+    mov  [rip + b_av2], rsi
+    lea  rsi, [rip + s_retry_n]
+    mov  [rip + b_av3], rsi
+    lea  rsi, [rip + s_dash_o]
+    mov  [rip + b_av4], rsi
+    lea  rsi, [rip + s_tmp_tar]
+    mov  [rip + b_av5], rsi
+    lea  rsi, [rip + s_url]
+    mov  [rip + b_av6], rsi
+    mov  qword ptr [rip + b_av7], 0
+    lea  rdi, [rip + b_av0]
+    call .Lspawn
+    test eax, eax
+    jz   .Lfa_hash
+    lea  rdi, [rip + s_dl_fail]
+    call .Lputs
+    mov  edi, 1
+    mov  eax, SYS_exit
+    syscall
+.Lfa_hash:
+    lea  rsi, [rip + s_sha256sum]
+    mov  [rip + b_av0], rsi
+    lea  rsi, [rip + s_tmp_tar]
+    mov  [rip + b_av1], rsi
+    mov  qword ptr [rip + b_av2], 0
+    lea  rdi, [rip + b_av0]
+    lea  rsi, [rip + s_sha_out]
+    call .Lspawn_redir
+    lea  rdi, [rip + s_sha_out]
+    call .Lcheck_sha
+    test eax, eax
+    jz   .Lfa_bad_sha
+    lea  rsi, [rip + s_tar]
+    mov  [rip + b_av0], rsi
+    lea  rsi, [rip + s_tar_xzf]
+    mov  [rip + b_av1], rsi
+    lea  rsi, [rip + s_tmp_tar]
+    mov  [rip + b_av2], rsi
+    lea  rsi, [rip + s_dash_C]
+    mov  [rip + b_av3], rsi
+    lea  rsi, [rip + s_dot]
+    mov  [rip + b_av4], rsi
+    mov  qword ptr [rip + b_av5], 0
+    lea  rdi, [rip + b_av0]
+    call .Lspawn
+    test eax, eax
+    jnz  .Lfa_fail
+    lea  rdi, [rip + s_assets_done]
+    call .Lputs
+    jmp  .Lp_ok
+.Lfa_bad_sha:
+    lea  rdi, [rip + s_sha_bad]
+    call .Lputs
+.Lfa_fail:
+    mov  edi, 1
+    mov  eax, SYS_exit
+    syscall
+
+.Lcheck_sha:
+    push rbx
+    mov  rdi, rdi
+    xor  esi, esi
+    mov  eax, SYS_open
+    syscall
+    test eax, eax
+    js   .Lcheck_no
+    mov  ebx, eax
+    mov  edi, ebx
+    lea  rsi, [rip + b_sha]
+    mov  edx, 64
+    mov  eax, SYS_read
+    syscall
+    mov  edi, ebx
+    mov  [rip + g_shalen], eax
+    mov  eax, SYS_close
+    syscall
+    cmp  dword ptr [rip + g_shalen], 64
+    jl   .Lcheck_no
+    lea  rdi, [rip + b_sha]
+    lea  rsi, [rip + s_sha_want]
+    mov  ecx, 64
+.Lcheck_loop:
+    mov  al, [rdi]
+    mov  dl, [rsi]
+    cmp  al, dl
+    jne  .Lcheck_no
+    inc  rdi
+    inc  rsi
+    dec  ecx
+    jnz  .Lcheck_loop
+    mov  eax, 1
+    pop  rbx
+    ret
+.Lcheck_no:
+    xor  eax, eax
+    pop  rbx
+    ret
+
+.Lspawn_redir:
+    push rbx
+    push r14
+    mov  rbx, rdi
+    mov  r14, rsi
+    mov  eax, SYS_fork
+    syscall
+    test eax, eax
+    js   .Lsr_bad
+    jnz  .Lsr_parent
+    mov  rdi, r14
+    mov  esi, O_WRONLY + O_CREAT + O_TRUNC
+    mov  edx, 0644
+    mov  eax, SYS_open
+    syscall
+    test eax, eax
+    js   .Lsr_child_fail
+    mov  edi, eax
+    mov  esi, 1
+    mov  eax, 33
+    syscall
+    mov  eax, SYS_close
+    syscall
+    mov  rdi, rbx
+    call .Lexecvp
+.Lsr_child_fail:
+    mov  edi, 127
+    mov  eax, SYS_exit
+    syscall
+.Lsr_parent:
+    mov  r12d, eax
+.Lsr_wait:
+    lea  rsi, [rip + g_status]
+    mov  edi, r12d
+    xor  edx, edx
+    xor  r10d, r10d
+    mov  eax, SYS_wait4
+    syscall
+    cmp  eax, r12d
+    jne  .Lsr_wait
+    mov  eax, [rip + g_status]
+    test eax, eax
+    jnz  .Lsr_bad
+    xor  eax, eax
+    pop  r14
+    pop  rbx
+    ret
+.Lsr_bad:
+    mov  eax, 1
+    pop  r14
+    pop  rbx
+    ret
+
+.Lnonempty:
+    push rbx
+    mov  rbx, rdi
+    lea  rsi, [rip + b_stat]
+    mov  eax, 4
+    syscall
+    test eax, eax
+    jnz  .Lnonempty_no
+    lea  rax, [rip + b_stat]
+    mov  rax, [rax + 48]
+    test rax, rax
+    jz   .Lnonempty_no
+    mov  eax, 1
+    pop  rbx
+    ret
+.Lnonempty_no:
+    xor  eax, eax
+    pop  rbx
+    ret
+
 .section .rodata
 s_linux:          .asciz "linux"
 s_android:        .asciz "android"
@@ -622,6 +1420,54 @@ av_cc:      .quad b_cc, s_nostdlib, s_fpie, s_pie, s_dash_s, s_O2, s_dash_o, s_o
 av_win_as:  .quad s_win_as, s_dash64, s_dash_o, s_win_o, s_win_src, 0
 av_win_ld:  .quad s_win_ld, s_dash_s, s_nots, s_dash_o, s_win_exe, s_win_o, s_dash_e, s_start, s_subsys, s_console, s_dash_L, s_mingwlib, s_k32, s_winmm, 0
 
+
+s_cmd_tools:   .asciz "build_tools"
+s_cmd_fetch:   .asciz "fetch_assets"
+s_all:         .asciz "all"
+s_sfx:         .asciz ".S"
+s_dir_tools:   .asciz "asm/tools"
+s_dir_a64_src: .asciz "asm/tools/aarch64"
+s_dir_win_src: .asciz "asm/tools/win64"
+s_dir_a64_out: .asciz "build/tools/aarch64/"
+s_dir_win_out: .asciz "build/tools/win64/"
+s_build_slash: .asciz "build/"
+s_build_tools: .asciz "build/tools"
+s_dir_a64:     .asciz "build/tools/aarch64"
+s_dir_win:     .asciz "build/tools/win64"
+s_dot_o:       .asciz ".o"
+s_dot_exe:     .asciz ".exe"
+s_dash_s2:     .asciz "-s"
+s_static:      .asciz "-static"
+s_dash_I:      .asciz "-I"
+s_cc_tail21:   .asciz "/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android21-clang"
+s_env_cc:      .asciz "AARCH64_CC"
+s_env_ndkh:    .asciz "ANDROID_NDK_HOME"
+s_no_cc:       .asciz "没有 aarch64 交叉编译器（设 ANDROID_NDK_HOME 或 AARCH64_CC）"
+s_bt_usage:    .asciz "用法: batool build_tools [linux|android|windows|all]"
+s_frames:      .asciz "data/frames.bin"
+s_frames60:    .asciz "data/frames60.bin"
+s_pcm:         .asciz "assets/audio.pcm"
+s_assets_ok:   .asciz "素材已就位"
+s_tmp_tar:     .asciz "/tmp/badapple-assets.tar.gz"
+
+
+s_curl:        .asciz "curl"
+s_curl_flags:  .asciz "-fsSL"
+s_retry:       .asciz "--retry"
+s_retry_n:     .asciz "2"
+s_url:         .asciz "https://github.com/Caesar1486/badapple-terminal-player/releases/download/assets/badapple-assets.tar.gz"
+s_dl_msg:      .asciz "下载 https://github.com/Caesar1486/badapple-terminal-player/releases/download/assets/badapple-assets.tar.gz"
+s_dl_fail:     .asciz "下载失败，换成浏览器打开上面的地址再手动解压到仓库根目录"
+s_sha256sum:   .asciz "sha256sum"
+s_sha_out:     .asciz "/tmp/badapple-assets.sha"
+s_sha_want:    .ascii "5815ff5e1c4e9b77127bb0b49c6ddc14d6de885e7b0fdf9dcb05045cdd5d940c"
+s_sha_bad:     .asciz "校验不符"
+s_tar:         .asciz "tar"
+s_tar_xzf:     .asciz "-xzf"
+s_dash_C:      .asciz "-C"
+s_dot:         .asciz "."
+s_assets_done: .asciz "素材就位：data/frames.bin data/frames60.bin assets/audio.pcm"
+
 .section .bss
 .align 8
 g_envp:    .skip 8
@@ -633,3 +1479,31 @@ b_cc:      .skip 512
 b_cc_static: .skip 512
 b_exec:    .skip 1024
 b_src:     .skip 65536
+
+g_dirfd:   .skip 4
+g_dlen:    .skip 4
+g_dpos:    .skip 8
+g_dirname: .skip 8
+b_path:    .skip 512
+b_stem:    .skip 512
+b_obj:     .skip 512
+b_bin:     .skip 512
+b_ccpath:  .skip 512
+b_av0: .skip 8
+b_av1: .skip 8
+b_av2: .skip 8
+b_av3: .skip 8
+b_av4: .skip 8
+b_av5: .skip 8
+b_av6: .skip 8
+b_av7: .skip 8
+b_av8: .skip 8
+b_av9: .skip 8
+b_av10: .skip 8
+b_av11: .skip 8
+b_stat:    .skip 144
+
+g_namelen: .skip 8
+g_argc:    .skip 8
+g_shalen:  .skip 4
+b_sha:     .skip 128
