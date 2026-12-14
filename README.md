@@ -89,6 +89,12 @@ Win    https://github.com/Caesar1486/badapple-terminal-player/releases/download/
 
 Windows 用环境变量：`BADAPPLE_FPS`、`BADAPPLE_START`、`BADAPPLE_LIMIT`、`BADAPPLE_PLAIN`、`BADAPPLE_FILE`、`BADAPPLE_PCM`。
 
+`--fps`、`--start`、`--limit` 只收非负十进制整数：负数、字母、空串都报「参数值必须是非负十进制整数」并退出 1，不会悄悄当成 0。`--pcm`、`--device` 只要显式写了就按硬错误处理，文件或设备打不开立刻报错退出 1；不写则走默认路径，打不开就静音播下去。`--no-audio` 完全不碰音频，也不校验 `--pcm`。
+
+彩色模式进入时隐藏光标（`ESC[?25l`），退出时恢复光标并复位属性（`ESC[?25h ESC[0m`），中断播放不会留下错位画面；`--plain` 只写字符和换行，不带任何转义序列。
+
+安卓版只有 `--fps`、`--start`、`--limit`、`--plain`、`--file`、`--help`，音轨固定读 `assets/audio.pcm`，没有 `--pcm`、`--device`、`--no-audio`；Windows 版没有 `--device` 的对应物，`waveOutOpen` 失败仍静音继续。`BADAPPLE_PCM` 显式设成打不开的路径会报错退出 1，不设则用默认音轨。
+
 ## 从源码构建
 
 帧数据和音轨不放仓库，先拉下来；`package.sh`、`selftest.sh` 发现缺素材也会自己调这一步。
@@ -161,7 +167,7 @@ bash tools/selftest.sh
 
 Linux 跑 30/60 两档 61 帧，跟帧文件逐字符对照；Linux 再验两档音频字节；安卓在 qemu 里跑同一套汇编工具（`frames60` 结果与 `data/frames60.bin` 逐字节比对，`frames_check` 正反两个用例），并跑静态版播放器的行数与行宽。
 
-播放器另有 4 项回归：全片播完（197,160 行、exit 0）、`--limit` 越过末尾收在文件尾、截断帧文件被拦、非法 `--fps` 被拒。CI 的 linux job 直接运行 `tools/selftest.sh`，不再只做一次冒烟。
+播放器回归覆盖：全片播完（197,160 行、exit 0）、`--limit` 越过末尾收在文件尾、截断帧文件被拦、非法 `--fps 45` 被拒、负 `--start` / 非数字 `--fps` / 负 `--limit` / 空 `--start` 报「参数值必须是非负十进制整数」、显式 `--pcm` 与 `--device` 缺失各报对应错误、`--no-audio` 时不校验 `--pcm`、彩色模式首尾的光标隐藏与恢复。安卓侧在 qemu 里另跑负 `--start`、非数字 `--fps`、光标隐藏三条。CI 的 linux job 直接运行 `tools/selftest.sh`，不再只做一次冒烟。
 
 ## 实测记录
 
@@ -173,7 +179,7 @@ Linux 跑 30/60 两档 61 帧，跟帧文件逐字符对照；Linux 再验两档
 | 安卓 60fps（qemu，静态版） | 1830 行，行宽/字符集通过 |
 | Windows x64 三件套（Actions windows-latest） | `frames60` 输出与 `data/frames60.bin` 逐字节一致（31,545,614 字节）；`frames_pack` 回环逐字节一致；`frames_check` 正例 OK、负例 FAIL |
 | Windows 播放器文本（同上） | `BADAPPLE_PLAIN=1` 输出 1830 行，sha256 与 Linux 版相同 |
-| 自检脚本 | PASS 21 / FAIL 0 / SKIP 1（本机带 NDK 与 qemu；无 mingw 链接器时跳过 Windows 播放器） |
+| 自检脚本 | PASS 43 / FAIL 0 / SKIP 1（本机带 NDK 与 qemu；无 mingw 链接器时跳过 Windows 播放器） |
 
 ## 数据格式
 
@@ -193,7 +199,7 @@ Linux 跑 30/60 两档 61 帧，跟帧文件逐字符对照；Linux 再验两档
 
 输入输出缓冲按文件实际大小申请：Linux / aarch64 用 `fstat` + `mmap`，Windows 用 `GetFileSizeEx` + `VirtualAlloc`。
 
-三个平台的播放器共用同一套输入校验：帧长度必须等于 `14 + 宽×高×帧数`，`--start` 超出总帧数报错退出，`--fps` 只接受 30 / 60 / 0。输出缓冲上限 262,144 字节，Linux 与 Windows 在加载后按 `宽×高×20` 检查；安卓按终端重排，网格上限 79×96，单帧最多 151,680 字节，天然落在缓冲内。
+三个平台的播放器共用同一套输入校验：帧长度必须等于 `14 + 宽×高×帧数`；`--fps` 只接受 30 / 60 / 0；`--fps` / `--start` / `--limit` 的值必须是纯十进制数字，负号、字母、空串一律报「参数值必须是非负十进制整数」退出 1；`--start` 等于或超出总帧数报错退出。输出缓冲上限 262,144 字节，Linux 与 Windows 在加载后按 `宽×高×20` 检查；安卓按终端重排，网格上限 79×96，单帧最多 151,680 字节，天然落在缓冲内。
 
 `frames_check` 的行宽不符会打印 `FAIL frame=500 row=20 len exp=80 got=0`；文件打不开、帧头不是 `BADP`、参数不足各有独立提示。
 

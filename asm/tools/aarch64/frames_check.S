@@ -55,7 +55,7 @@ Lgen:
     cmp  x4, x14
     b.hs Lgen_done
     ldrb w5, [x2, x4]
-    lsr  w5, w5, 6
+    lsr  w5, w5, 5
     ldrb w5, [x3, x5]
     strb w5, [x1, x4]
     add  x4, x4, 1
@@ -345,7 +345,7 @@ Laret:
 
     .section .rodata
 magic:      .word 0x50444142
-chars:      .byte 32,46,42,35
+chars:      .byte 32,46,58,45,61,43,42,35
 msg_ok:     .ascii "OK\n"
 .set msg_ok_len, . - msg_ok
 msg_nl:     .ascii "\n"

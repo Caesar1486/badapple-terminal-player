@@ -152,6 +152,31 @@ if [ -x build/badapple_asm ]; then
   chkbad "缓冲区溢出被拒" ./build/badapple_asm --plain --no-audio --file "$tmpd/big.bin"
   chkbad "未知参数被拒" ./build/badapple_asm --plain --no-audio --fpss 60
   chkbad "start 等于总帧数被拒" ./build/badapple_asm --plain --no-audio --fps 0 --start 6572
+
+  chkmsg() { name=$1; needle=$2; shift 2; o=$("$@" 2>&1); rc=$?
+    if [ $rc -ne 0 ] && printf '%s' "$o" | grep -q "$needle"; then ok "$name"
+    else bad "$name（exit=$rc，输出=${o:0:40}）"; fi; }
+  chkmsg "负 start 被拒" "非负十进制整数" ./build/badapple_asm --plain --no-audio --fps 0 --start -1
+  chkmsg "非数字 --fps 被拒" "非负十进制整数" ./build/badapple_asm --plain --no-audio --fps abc --limit 1
+  chkmsg "负 --limit 被拒" "非负十进制整数" ./build/badapple_asm --plain --no-audio --fps 0 --limit -5
+  chkmsg "空 --start 被拒" "非负十进制整数" ./build/badapple_asm --plain --no-audio --fps 0 --start ""
+  chkmsg "显式 --pcm 缺失报错" "打不开 PCM 文件" ./build/badapple_asm --plain --pcm /no/such.pcm --fps 0 --limit 1
+  chkmsg "显式 --device 缺失报错" "音频设备打不开" ./build/badapple_asm --plain --device /no/such/dev --fps 0 --limit 1
+
+  o=$(mktemp); ./build/badapple_asm --plain --no-audio --pcm /no/such.pcm --fps 0 --limit 1 >"$o" 2>/dev/null; rc=$?
+  [ $rc -eq 0 ] && [ "$(wc -l <"$o")" -eq 30 ] && ok "--no-audio 时不校验 --pcm（静音照播）" || bad "--no-audio 与 --pcm 组合（exit=$rc）"
+  rm -f "$o"
+
+  o=$(mktemp); ./build/badapple_asm --no-audio --start 500 --limit 1 >"$o" 2>/dev/null
+  if [ "$(head -c 6 "$o")" = "$(printf '\033[?25l')" ] && tail -c 11 "$o" | grep -qF "$(printf '\033[?25h\033[0m\n')"; then
+    ok "彩色模式隐藏并恢复光标"
+  else
+    bad "光标控制缺失（首字节 $(head -c 6 "$o" | od -An -c | tr -s ' ')）"
+  fi
+  rm -f "$o"
+  o=$(mktemp); ./build/badapple_asm --plain --no-audio --start 500 --limit 1 >"$o" 2>/dev/null
+  [ "$(head -c 1 "$o")" != "$(printf '\033')" ] && ok "--plain 不输出光标控制" || bad "--plain 混入转义序列"
+  rm -f "$o"
   rm -rf "$tmpd"
 
   o=$(mktemp); ./build/badapple_asm --plain --no-audio --fps 0 --start 6571 >"$o" 2>/dev/null; rc=$?
@@ -207,6 +232,16 @@ if [ -n "$ndk" ] && ANDROID_NDK="$ndk" bash tools/build_asm.sh android >/dev/nul
           && ok "画面 ${fps}fps（qemu 静态版，行宽）" || bad "安卓 ${fps}fps 画面（行数=$n 异常行=$w）"
         rm -f "$o"
       done
+      a1=$(mktemp); "$qemu" build/badapple_arm64_static --plain --start -1 >"$a1" 2>/dev/null; rc=$?
+      if [ $rc -ne 0 ] && grep -q '非负十进制整数' "$a1"; then ok "aarch64 负 start 被拒"
+      else bad "aarch64 负 start（exit=$rc）"; fi
+      a2=$(mktemp); "$qemu" build/badapple_arm64_static --plain --fps abc >"$a2" 2>/dev/null; rc=$?
+      if [ $rc -ne 0 ] && grep -q '非负十进制整数' "$a2"; then ok "aarch64 非数字 --fps 被拒"
+      else bad "aarch64 非数字 --fps（exit=$rc）"; fi
+      a3=$(mktemp); "$qemu" build/badapple_arm64_static --start 500 --limit 1 >"$a3" 2>/dev/null
+      if [ "$(head -c 6 "$a3")" = "$(printf '\033[?25l')" ]; then ok "aarch64 隐藏光标"
+      else bad "aarch64 未隐藏光标"; fi
+      rm -f "$a1" "$a2" "$a3"
     else
       skp "没有 qemu-aarch64-static"
     fi

@@ -70,7 +70,7 @@ gen:
     cmpl  %r14d, %ecx
     jae   gen_done
     movzbl (%rsi,%rcx), %eax
-    shrl  $6, %eax
+    shrl  $5, %eax
     movzbl (%rbx,%rax), %eax
     movb  %al, (%rdi,%rcx)
     incl  %ecx
@@ -378,7 +378,7 @@ a1: movzbl (%rdi), %ecx
 a2: ret
 
     .section .rodata
-chars:      .byte 32,46,42,35
+chars:      .byte 32,46,58,45,61,43,42,35
 msg_ok:     .ascii "OK\n"
 .set msg_ok_len, . - msg_ok
 msg_nl:     .ascii "\n"

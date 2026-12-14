@@ -83,7 +83,7 @@ gen:
     cmp  %eax, %ecx
     jge  gen_done
     movzbl (%rsi,%rcx), %eax
-    shr  $6, %eax
+    shr  $5, %eax
     movzbl (%r10,%rax), %eax
     mov  %al, (%rdi,%rcx)
     inc  %ecx
@@ -303,7 +303,7 @@ ad5:
     .include "entry.inc"
 
     .section .rodata
-chars:      .byte 32,46,42,35
+chars:      .byte 32,46,58,45,61,43,42,35
 msg_ok:     .asciz "OK\n"
 msg_args:   .asciz "FAIL usage: frames_check <out.txt> <frames.bin> <start> <count>\n"
 msg_io:     .asciz "FAIL cannot open text file\n"
