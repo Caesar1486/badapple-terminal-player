@@ -22,8 +22,8 @@
 echo "deb http://mirrors.tuna.tsinghua.edu.cn/termux/apt/termux-main stable main" > $PREFIX/etc/apt/sources.list; \
 apt update; dpkg --configure -a; apt -y full-upgrade; apt -y install --reinstall libcurl openssl curl; \
 mkdir -p ~/badapple; cd ~/badapple; \
-curl -fsSL -o ba.tar.gz https://github.com/Caesar1486/badapple-terminal-player/releases/download/v19/badapple-linux-x86_64.tar.gz && \
-tar -xzf ba.tar.gz && rm -f ba.tar.gz && chmod +x badapple_arm64 && ./badapple_arm64
+curl -fsSL -o ba.tar.gz https://github.com/Caesar1486/badapple-terminal-player/releases/download/v19/badapple-android-arm64.tar.gz && \
+tar -xzf ba.tar.gz && rm -f ba.tar.gz && chmod +x badapple_arm64 badapple_arm64_static && ./badapple_arm64
 ```
 
 **Linux x86_64**
@@ -80,6 +80,8 @@ Win    https://github.com/Caesar1486/badapple-terminal-player/releases/download/
 
 安卓包里有 `badapple_arm64_static`，没有 AAudio 的系统用它，只有画面。
 
+macOS 没有对应二进制：源码直接调用 Linux 与 Windows 的系统接口，也编不过去。
+
 ## 音频输出
 
 音轨提前用 ffmpeg 转成裸 PCM（s16le / 单声道 / 24000），整首 219 秒，两档共用：
@@ -94,11 +96,14 @@ Win    https://github.com/Caesar1486/badapple-terminal-player/releases/download/
 
 ```bash
 ./badapple_asm --fps 60                   # 直接播 60 帧
+./badapple_asm --fps 0                    # 不限速，尽全力跑完（逐字比对用）
 ./badapple_asm --start 3000 --limit 300   # 从第 3000 帧放 300 帧
 ./badapple_asm --plain                    # 只出字符，不出颜色
 ./badapple_asm --no-audio                 # 静音
 ./badapple_asm --pcm 别的音轨.pcm          # 换音轨
 ./badapple_asm --device null              # 换 ALSA 设备
+./badapple_asm --file 别的.bin            # 换帧文件
+./badapple_asm --help                     # 参数一览
 ```
 
 Windows 用环境变量：`BADAPPLE_FPS`、`BADAPPLE_START`、`BADAPPLE_LIMIT`、`BADAPPLE_PLAIN`、`BADAPPLE_FILE`、`BADAPPLE_PCM`。
@@ -111,23 +116,18 @@ Windows 用环境变量：`BADAPPLE_FPS`、`BADAPPLE_START`、`BADAPPLE_LIMIT`�
 
 ## 从源码构建
 
-帧数据和音轨不放仓库，先拉下来；`batool package`、`build/selftest` 发现缺素材也会自己调这一步。
+需要 `as` 与 `ld`（binutils）；安卓另加 NDK，Windows 另加 binutils-mingw-w64。帧数据和音轨不入库，首次构建或自检发现缺素材时自动拉取（22 MB，校验 sha256 后解压），也可单独执行 `./build/batool fetch_assets`。
 
 ```bash
-./build/batool fetch_assets              # 22MB，校验 sha256 后解压
-as --64 -o build/batool.o asm/batool/build_asm.S   # 汇编版构建入口，15 KB
+as --64 -o build/batool.o asm/batool/build_asm.S    # 引导构建入口，18 KB
 ld -s -o build/batool build/batool.o
-./build/batool linux                     # Linux x86_64，链 libasound
-./build/batool android-static            # 静态，无声，自检用
-./build/batool build_tools linux         # 三个工具，另有 android / windows / all
-./build/batool fetch_assets              # 缺素材时下载、校验、解压
-as --64 -o build/batool.o asm/batool/build_asm.S && ld -s -o build/batool build/batool.o   # 引导
 
-build/batool linux                       # as + ld + libasound
-build/batool windows                     # binutils-mingw-w64，MINGW_LIB 指向它的 lib
+build/batool linux                    # Linux x86_64，链 libasound
+build/batool windows                  # binutils-mingw-w64，MINGW_LIB 指向它的 lib
 ANDROID_NDK=/path/to/ndk build/batool android         # 动态链接 libaaudio，有声
 ANDROID_NDK=/path/to/ndk build/batool android-static  # 静态，无声，自检用
-build/batool package                     # 打三个发行包
+build/batool build_tools all          # 三平台帧工具；也可只造 linux / android / windows
+build/batool package                  # 打三个发行包
 ```
 
 ## 工具分工
@@ -138,7 +138,7 @@ build/batool package                     # 打三个发行包
 | 帧包与音轨生成 | `build/media` | C |
 | 自检 | `build/selftest` | C，43 条断言 |
 
-构建与打包在 `asm/batool`（汇编），帧包与自检在 `tools/*.c`（C），Windows 侧的运行时断言在 `tools/wincheck.cpp`（C++）。
+构建与打包在 `asm/batool`（汇编），帧包与自检在 `tools/*.c`（C），Windows 侧的 14 条运行时断言在 `tools/wincheck.cpp`（C++）。
 
 ## 重新生成帧数据
 
@@ -189,7 +189,7 @@ asm/
   tools/                   帧工具（Linux x86_64）
   tools/aarch64/           帧工具（安卓 aarch64）
   tools/win64/             帧工具（Windows x64，含公共入口 entry.inc）
-tools/                     构建、素材、打包、自检脚本
+tools/                      C / C++ 源码：媒体生成、自检、Windows 运行时校验
 data/                      帧数据（不入库，batool fetch_assets 拉取）
 assets/                    音轨与素材（同上）
 docs/                      数据格式说明（BADP v2）
