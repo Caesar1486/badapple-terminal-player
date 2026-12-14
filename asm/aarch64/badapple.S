@@ -2129,8 +2129,7 @@ _start:
 
 .L179:
     mov  x0, 1
-    bl   .L148
-    ret
+    b    .L148
 
 .L180:
     mov  x0, 0

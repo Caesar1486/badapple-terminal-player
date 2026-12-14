@@ -837,6 +837,18 @@ int main(int argc, char **argv)
                         else bad("aarch64 未隐藏光标");
                         unlink(p);
                     }
+                    {
+                        char *p = tmpname();
+                        char cmd[512];
+                        snprintf(cmd, sizeof cmd, "printf 3 | timeout 5 %s build/badapple_arm64_static", q);
+                        char *a[] = {"/bin/sh", "-c", cmd, NULL};
+                        runf(a, p);
+                        if (file_contains(p, "BAD APPLE!!") && file_contains(p, "30 fps") && file_contains(p, "60 fps"))
+                            ok("aarch64 菜单渲染");
+                        else
+                            bad("aarch64 菜单没有画出来");
+                        unlink(p);
+                    }
                 } else {
                     skp("没有 qemu-aarch64-static");
                 }
