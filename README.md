@@ -97,16 +97,16 @@ Windows 用环境变量：`BADAPPLE_FPS`、`BADAPPLE_START`、`BADAPPLE_LIMIT`�
 
 ## 从源码构建
 
-帧数据和音轨不放仓库，先拉下来；`package.sh`、`selftest.sh` 发现缺素材也会自己调这一步。
+帧数据和音轨不放仓库，先拉下来；`batool package`、`build/selftest` 发现缺素材也会自己调这一步。
 
 ```bash
-bash tools/fetch_assets.sh                 # 22MB，校验 sha256 后解压
+./build/batool fetch_assets              # 22MB，校验 sha256 后解压
 as --64 -o build/batool.o asm/batool/build_asm.S   # 汇编版构建入口，15 KB
 ld -s -o build/batool build/batool.o
-./build/batool linux                     # = bash tools/build_asm.sh linux
-./build/batool android-static            # = bash tools/build_asm.sh android-static
-./build/batool build_tools linux         # = bash tools/build_tools.sh linux，另有 android / windows / all
-./build/batool fetch_assets              # = bash tools/fetch_assets.sh，缺素材时下载、校验、解压
+./build/batool linux                     # Linux x86_64，链 libasound
+./build/batool android-static            # 静态，无声，自检用
+./build/batool build_tools linux         # 三个工具，另有 android / windows / all
+./build/batool fetch_assets              # 缺素材时下载、校验、解压
 as --64 -o build/batool.o asm/batool/build_asm.S && ld -s -o build/batool build/batool.o   # 引导
 
 build/batool linux                       # as + ld + libasound
@@ -122,10 +122,11 @@ build/batool package                     # 打三个发行包
 | --- | --- | --- |
 | 三平台编译、三件套编译、素材下载校验、打包 | `build/batool` | 纯汇编，只用系统调用 |
 | 视频/图片序列 → 帧包、mp3 → pcm | `build/media` | C，调度外部 ffmpeg、`frames_pack`、`frames60` |
-| 自检 | `bash tools/selftest.sh` | shell，43 条断言，CI 与本地同一入口 |
+| 自检 | `build/selftest` | C，43 条断言，CI 与本地同一入口 |
 
-`tools/*.sh` 里的等价脚本保留在仓库：CI 的 Windows job 跑在 Windows runner 上，没法执行 Linux ELF 的 `batool`，
-脚本是那条路径的引导。本地与 Linux/macOS 环境优先用 `batool` / `media`。
+仓库里只有三种语言：汇编、C、C++。构建与打包是汇编（`asm/batool`），媒体预处理与自检是 C
+（`tools/media.c`、`tools/selftest.c`），没有 shell 脚本。CI 的 Windows job 跑在 Windows runner 上，
+执行不了 Linux ELF 的 `batool`，那条路径用 workflow 里的内联命令直接调 `as` / `x86_64-w64-mingw32-ld`。
 
 ## 重新生成帧数据
 
@@ -177,7 +178,7 @@ asm/
   tools/aarch64/           帧工具（安卓 aarch64）
   tools/win64/             帧工具（Windows x64，含公共入口 entry.inc）
 tools/                     构建、素材、打包、自检脚本
-data/                      帧数据（不入库，fetch_assets.sh 拉取）
+data/                      帧数据（不入库，batool fetch_assets 拉取）
 assets/                    音轨与素材（同上）
 docs/                      数据格式说明（BADP v2）
 .github/workflows/         三平台 CI
@@ -186,14 +187,14 @@ docs/                      数据格式说明（BADP v2）
 ## 自检
 
 ```bash
-bash tools/selftest.sh
+cc -O2 -o build/selftest tools/selftest.c && ./build/selftest
 ```
 
-缺少素材时，脚本会先执行 `tools/fetch_assets.sh`。
+缺少素材时，自检会先执行 `batool fetch_assets`。
 
 Linux 跑 30/60 两档 61 帧，跟帧文件逐字符对照；Linux 再验两档音频字节；安卓在 qemu 里跑同一套汇编工具（`frames60` 结果与 `data/frames60.bin` 逐字节比对，`frames_check` 正反两个用例），并跑静态版播放器的行数与行宽。
 
-播放器回归覆盖：全片播完（197,160 行、exit 0）、`--limit` 越过末尾收在文件尾、截断帧文件被拦、非法 `--fps 45` 被拒、负 `--start` / 非数字 `--fps` / 负 `--limit` / 空 `--start` 报「参数值必须是非负十进制整数」、显式 `--pcm` 与 `--device` 缺失各报对应错误、`--no-audio` 时不校验 `--pcm`、彩色模式首尾的光标隐藏与恢复。安卓侧在 qemu 里另跑负 `--start`、非数字 `--fps`、光标隐藏三条。CI 的 linux job 直接运行 `tools/selftest.sh`，不再只做一次冒烟。
+播放器回归覆盖：全片播完（197,160 行、exit 0）、`--limit` 越过末尾收在文件尾、截断帧文件被拦、非法 `--fps 45` 被拒、负 `--start` / 非数字 `--fps` / 负 `--limit` / 空 `--start` 报「参数值必须是非负十进制整数」、显式 `--pcm` 与 `--device` 缺失各报对应错误、`--no-audio` 时不校验 `--pcm`、彩色模式首尾的光标隐藏与恢复。安卓侧在 qemu 里另跑负 `--start`、非数字 `--fps`、光标隐藏三条。CI 的 linux job 直接运行 `build/selftest`，不再只做一次冒烟。
 
 ## 实测记录
 

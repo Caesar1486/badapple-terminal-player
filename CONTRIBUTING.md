@@ -13,9 +13,10 @@
 ## 构建
 
 ```bash
-bash tools/build_asm.sh linux
-bash tools/build_asm.sh windows
-ANDROID_NDK=/path/to/ndk bash tools/build_asm.sh android
+as --64 -o build/batool.o asm/batool/build_asm.S && ld -s -o build/batool build/batool.o
+./build/batool linux
+./build/batool windows
+ANDROID_NDK=/path/to/ndk ./build/batool android
 ```
 
 Linux 需要 `as`、`ld`、`libasound`；Windows 需要 `binutils-mingw-w64`；安卓需要 NDK。

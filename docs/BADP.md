@@ -37,8 +37,8 @@
 ## 生成与校验
 
 ```bash
-bash tools/make_frames.sh badapple.mp4        # 视频 -> 裸灰度 -> BADP v2
-bash tools/extract_frames.sh "frames/%04d.png"
+build/media make_frames badapple.mp4          # 视频 -> 裸灰度 -> BADP v2
+build/media extract_frames "frames/%04d.png"
 bash tools/frames60                           # 生成 frames60.bin
 sha256sum data/frames.bin data/frames60.bin   # 与上表比对
 bash tools/frames_check out.txt data/frames.bin 500 61   # 画面与帧数据一致性
