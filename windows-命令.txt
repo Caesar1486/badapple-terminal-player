@@ -1,5 +1,5 @@
 在 PowerShell 里粘贴下面这一行，回车。
 
-$u="https://github.com/Caesar1486/badapple-terminal-player/releases/download/v19/badapple-windows-x64.zip"; $b=""; $bs=-1; foreach($m in @("","https://hk.gh-proxy.com/","https://ghfast.top/","https://gh-proxy.com/")){$s=[double]("0"+(curl.exe -L -o NUL -s -w "%{speed_download}" --max-time 5 -r 0-1048575 "$m$u")); if($s -gt $bs){$bs=$s;$b=$m}}; $d="$env:USERPROFILE\badapple"; mkdir $d -Force|Out-Null; cd $d; Write-Host "通道: $b"; curl.exe -# -fL -o ba.zip "$b$u"; Expand-Archive ba.zip -Force; Remove-Item ba.zip; .\badapple.exe
+$u="https://github.com/Caesar1486/badapple-terminal-player/releases/download/v20/badapple-windows-x64.zip"; $b=""; $bs=-1; foreach($m in @("","https://hk.gh-proxy.com/","https://ghfast.top/","https://gh-proxy.com/")){$s=[double]("0"+(curl.exe -L -o NUL -s -w "%{speed_download}" --max-time 5 -r 0-1048575 "$m$u")); if($s -gt $bs){$bs=$s;$b=$m}}; $d="$env:USERPROFILE\badapple"; mkdir $d -Force|Out-Null; cd $d; Write-Host "通道: $b"; curl.exe -# -fL -o ba.zip "$b$u"; Expand-Archive ba.zip -Force; Remove-Item ba.zip; .\badapple.exe
 
 下载完会出现菜单，按 1 开始播放。

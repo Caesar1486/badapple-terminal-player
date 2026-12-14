@@ -155,7 +155,7 @@ build/batool package                  # 打三个发行包
 | --- | --- | --- |
 | 编译、打包、素材下载校验 | `build/batool` | 汇编，调度 `curl` / `tar` / `sha256sum` |
 | 帧包与音轨生成 | `build/media` | C |
-| 自检 | `build/selftest` | C，43 条断言 |
+| 自检 | `build/selftest` | C，覆盖渲染、参数、信号三组 |
 
 构建与打包在 `asm/batool`（汇编），帧包与自检在 `tools/*.c`（C），Windows 侧的 14 条运行时断言在 `tools/wincheck.cpp`（C++）。
 
@@ -237,7 +237,7 @@ Linux 跑 30/60 两档 61 帧，跟帧文件逐字符对照；Linux 再验两档
 | 安卓 60fps（qemu，静态版） | 1830 行，行宽/字符集通过 |
 | Windows x64 三件套（Actions windows-latest） | `frames60` 输出与 `data/frames60.bin` 逐字节一致（31,545,614 字节）；`frames_pack` 回环逐字节一致；`frames_check` 正例 OK、负例 FAIL |
 | Windows 播放器文本（同上） | `BADAPPLE_PLAIN=1` 输出 1830 行，sha256 与 Linux 版相同 |
-| 自检脚本 | PASS 43 / FAIL 0 / SKIP 1（本机带 NDK 与 qemu；无 mingw 链接器时跳过 Windows 播放器） |
+| 自检脚本 | 跑 `./build/selftest` 看输出，断言数只增不减（本机带 NDK 与 qemu；无 mingw 链接器时跳过 Windows 播放器） |
 
 ## 数据格式
 
