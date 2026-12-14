@@ -79,11 +79,11 @@ jobs:
           set -e
           fail=0
 
-          if git grep -n frames60 -- . ':!CHANGELOG.md'; then
+          if git grep -n frames60 -- . ':!CHANGELOG.md' ':!.github/'; then
             echo "::error::除 CHANGELOG 外仍有 frames60 引用"; fail=1
           fi
 
-          if git grep -nE 'releases/download/v[0-9]+' -- '*.md' '*.txt'; then
+          if git grep -nE 'releases/download/v[0-9]+' -- '*.md' '*.txt' ':!.github/'; then
             echo "::error::下载链接写死了版本号，应使用 releases/latest/download/"; fail=1
           fi
 
