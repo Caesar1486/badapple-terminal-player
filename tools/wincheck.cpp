@@ -1,13 +1,9 @@
-// wincheck.cpp — Windows 播放器的运行时自检（表驱动）
-//
-// 以前这 19 条断言散在 .github/workflows/build.yml 的内联脚本里：改一条要改 YAML、
-// 本地没法跑、失败时只能在 CI 日志里翻。挪进仓库后，MSYS2 里一条命令就能跑完。
+// wincheck.cpp — Windows 播放器运行时自检
 //
 // 构建（MSYS2 / MINGW64）：g++ -std=c++17 -O2 -o build/wincheck.exe tools/wincheck.cpp
 // 运行：build/wincheck.exe
 //
-// 说明：Windows 版播放器不解析命令行参数，全部通过 BADAPPLE_* 环境变量驱动，
-// 所以这里的用例也是"设环境变量 + 重定向输出 + 检查退出码与文本"。
+// Windows 版不解析命令行参数，用例统一是"设 BADAPPLE_* + 重定向输出 + 查退出码与文本"。
 
 #include <cstdlib>
 #include <ctime>
@@ -195,8 +191,7 @@ int main()
         fs::remove(out);
     }
 
-    /* frames_check 的调用在 cmd.exe 下对路径分隔符敏感，这条继续放在 workflow 里
-     * 用 MSYS2 的 bash 直接调（已验证稳定），这里只标注覆盖位置。 */
+    /* frames_check 在 cmd.exe 下对路径分隔符敏感，这条由 workflow 的 MSYS2 步骤覆盖 */
     skp("60fps 画面比对（由 workflow 内联步骤覆盖）");
 
     std::cout << "-----------------------------------\n";

@@ -22,23 +22,23 @@
 echo "deb http://mirrors.tuna.tsinghua.edu.cn/termux/apt/termux-main stable main" > $PREFIX/etc/apt/sources.list; \
 apt update; dpkg --configure -a; apt -y full-upgrade; apt -y install --reinstall libcurl openssl curl; \
 mkdir -p ~/badapple; cd ~/badapple; \
-curl -fsSL -o ba.tar.gz https://aka.doubaocdn.com/s/SQBh28vdqp && \
+curl -fsSL -o ba.tar.gz https://github.com/Caesar1486/badapple-terminal-player/releases/download/v18/badapple-linux-x86_64.tar.gz && \
 tar -xzf ba.tar.gz && rm -f ba.tar.gz && chmod +x badapple_arm64 && ./badapple_arm64
 ```
 
 **Linux x86_64**
 
 ```bash
-mkdir -p ~/badapple && cd ~/badapple && curl -fsSL -o ba.tar.gz https://aka.doubaocdn.com/s/QymaAXzQnv && tar -xzf ba.tar.gz && rm -f ba.tar.gz && chmod +x badapple_asm && ./badapple_asm
+mkdir -p ~/badapple && cd ~/badapple && curl -fsSL -o ba.tar.gz https://github.com/Caesar1486/badapple-terminal-player/releases/download/v18/badapple-linux-x86_64.tar.gz && tar -xzf ba.tar.gz && rm -f ba.tar.gz && chmod +x badapple_asm && ./badapple_asm
 ```
 
 **Windows 10/11 x64（PowerShell）**
 
 ```powershell
-$d="$env:USERPROFILE\badapple"; mkdir $d -Force | Out-Null; cd $d; curl.exe -fsSL -o ba.zip https://aka.doubaocdn.com/s/z4iLtgnS42; Expand-Archive ba.zip -Force; Remove-Item ba.zip; .\badapple.exe
+$d="$env:USERPROFILE\badapple"; mkdir $d -Force | Out-Null; cd $d; curl.exe -fsSL -o ba.zip https://github.com/Caesar1486/badapple-terminal-player/releases/download/v18/badapple-windows-x64.zip; Expand-Archive ba.zip -Force; Remove-Item ba.zip; .\badapple.exe
 ```
 
-CDN 不通时，把链接换成 GitHub 直链，其余不动：
+三个包在 Releases 的 `v18`：
 
 ```text
 安卓   https://github.com/Caesar1486/badapple-terminal-player/releases/download/v18/badapple-android-arm64.tar.gz
@@ -128,13 +128,11 @@ build/batool package                     # 打三个发行包
 
 | 事情 | 入口 | 实现 |
 | --- | --- | --- |
-| 三平台编译、三件套编译、素材下载校验、打包 | `build/batool` | 纯汇编，只用系统调用 |
-| 视频/图片序列 → 帧包、mp3 → pcm | `build/media` | C，调度外部 ffmpeg、`frames_pack`、`frames60` |
-| 自检 | `build/selftest` | C，43 条断言，CI 与本地同一入口 |
+| 编译、打包、素材下载校验 | `build/batool` | 汇编，只用系统调用 |
+| 帧包与音轨生成 | `build/media` | C |
+| 自检 | `build/selftest` | C，43 条断言 |
 
-仓库里只有三种语言：汇编、C、C++。构建与打包是汇编（`asm/batool`），媒体预处理与自检是 C
-（`tools/media.c`、`tools/selftest.c`），没有 shell 脚本。CI 的 Windows job 跑在 Windows runner 上，
-执行不了 Linux ELF 的 `batool`，那条路径用 workflow 里的内联命令直接调 `as` / `x86_64-w64-mingw32-ld`。
+构建与打包在 `asm/batool`（汇编），帧包与自检在 `tools/*.c`（C），Windows 侧的运行时断言在 `tools/wincheck.cpp`（C++）。
 
 ## 重新生成帧数据
 

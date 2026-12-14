@@ -45,9 +45,8 @@ static int run(char *const argv[])
     return WIFEXITED(st) ? WEXITSTATUS(st) : 128 + WTERMSIG(st);
 }
 
-/* frames_pack 先 fstat 再整块 mmap，只吃常规文件，不能接管道；
- * 所以 rawvideo 先落临时文件，再交给 frames_pack。原 .sh 的管道写法在这套
- * 工具上实际跑不通，这里是有意修正，产物格式不变。 */
+/* frames_pack 先 fstat 再整块 mmap，只吃常规文件，不能接管道：
+ * rawvideo 先落临时文件，再交给 frames_pack。 */
 static int decode_to_raw(char *const a[], const char *raw)
 {
     char *argv2[24];
