@@ -281,6 +281,8 @@ static void test_sigint(void)
     kill(p, SIGINT);
     int st = 0;
     waitpid(p, &st, 0);
+    /* WIFEXITED 不能省。进程被默认动作杀掉时 WEXITSTATUS 同样报 130，
+       只判 == 130 的话处理器根本没装也能通过，这条断言就恒真了。 */
     if (WIFEXITED(st) && WEXITSTATUS(st) == 130) ok("SIGINT 退出码 130");
     else bad("SIGINT 退出码");
     if (file_contains(o, "\x1b[?25h") && tail_has(o, "\x1b[0m\n", 5)) ok("SIGINT 后光标恢复");
