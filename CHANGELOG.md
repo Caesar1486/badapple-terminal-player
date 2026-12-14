@@ -3,6 +3,24 @@
 本项目遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 规范，
 版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [0.3.9] - 2026-12-14
+
+### Changed
+- 仓库去掉全部 shell 脚本（9 个 `.sh`，568 行），构建、打包、素材下载与校验改由 `asm/batool`（汇编，18 KB）承担；帧包与音轨生成改由 `tools/media.c`，自检改由 `tools/selftest.c`（43 条断言），Windows 运行时断言由 `tools/wincheck.cpp`（14 条）承接。仓库只保留汇编、C、C++ 三种语言。
+- `selftest.c` 的整文件文本查找改为 1 MB 环形窗口流式匹配，15 MB 全片输出不再只读前 1 MB；行数统计从逐字符改为 64 KB 块扫描。
+- CI 三个平台 job 先用 `as` + `ld` 引导 `batool` 再调用；Windows job 改用 MSYS2 自带的 `ld` 交叉链接。
+
+### Added
+- Windows 播放器启动时把控制台切到 UTF-8 并设为 80×32（`SetConsoleOutputCP` 与两步 `SetConsoleWindowInfo`、`SetConsoleScreenBufferSize`），画面不再因默认 25 行滚动；每步允许失败，输出重定向到文件或管道时自动跳过。
+- 包内 `说明.txt` 重写为机房步骤并加 UTF-8 BOM，Win10 记事本直接可读。
+- README 增加教室 / 机房离线五步：整目录拷贝、SmartScreen 放行、窗口改 80×32、无耳机静音照播。
+- 发行版 `v19`：三个平台的包重打，Windows exe 由 Actions 产出后并入。
+
+### Fixed
+- README 安卓一条命令下载的是 `badapple-linux-x86_64.tar.gz`，随后对 `badapple_arm64` 赋权必然失败；改为 `badapple-android-arm64.tar.gz`，并对两个二进制一起赋权。
+- 安卓包内说明列了播放器并不支持的 `--no-audio`，照抄会得到未识别参数；改为实际支持的 `--fps / --start / --limit / --plain / --file / --help`。
+- README 构建段两次重复 `as` / `ld` 引导与 `batool linux`，合并为一段并写明需要 binutils。
+
 ## [0.3.8] - 2026-12-14
 
 ### Removed
