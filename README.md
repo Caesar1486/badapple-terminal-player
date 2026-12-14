@@ -21,7 +21,7 @@
 ```bash
 echo "deb http://mirrors.tuna.tsinghua.edu.cn/termux/apt/termux-main stable main" > $PREFIX/etc/apt/sources.list; \
 apt update; dpkg --configure -a; apt -y full-upgrade; apt -y install --reinstall libcurl openssl curl; \
-u="https://github.com/Caesar1486/badapple-terminal-player/releases/download/v22/badapple-android-arm64.tar.gz"; \
+u="https://github.com/Caesar1486/badapple-terminal-player/releases/latest/download/badapple-android-arm64.tar.gz"; \
 b=$(for m in "" "https://hk.gh-proxy.com/" "https://ghfast.top/" "https://gh-proxy.com/"; do echo "$(curl -L -o /dev/null -s -w '%{speed_download}' --max-time 5 -r 0-1048575 "${m}${u}")|${m}"; done | sort -rn | head -1 | cut -d'|' -f2); \
 mkdir -p ~/badapple; cd ~/badapple; echo "通道: ${b:-直连}"; curl -# -fL -o ba.tar.gz "${b}${u}" && \
 tar -xzf ba.tar.gz && rm -f ba.tar.gz && chmod +x badapple_arm64 badapple_arm64_static && ./badapple_arm64
@@ -30,13 +30,13 @@ tar -xzf ba.tar.gz && rm -f ba.tar.gz && chmod +x badapple_arm64 badapple_arm64_
 **Linux x86_64**
 
 ```bash
-u="https://github.com/Caesar1486/badapple-terminal-player/releases/download/v22/badapple-linux-x86_64.tar.gz"; b=$(for m in "" "https://hk.gh-proxy.com/" "https://ghfast.top/" "https://gh-proxy.com/"; do echo "$(curl -L -o /dev/null -s -w '%{speed_download}' --max-time 5 -r 0-1048575 "${m}${u}")|${m}"; done | sort -rn | head -1 | cut -d'|' -f2); mkdir -p ~/badapple && cd ~/badapple && echo "通道: ${b:-直连}" && curl -# -fL -o ba.tar.gz "${b}${u}" && tar -xzf ba.tar.gz && rm -f ba.tar.gz && chmod +x badapple_asm && ./badapple_asm
+u="https://github.com/Caesar1486/badapple-terminal-player/releases/latest/download/badapple-linux-x86_64.tar.gz"; b=$(for m in "" "https://hk.gh-proxy.com/" "https://ghfast.top/" "https://gh-proxy.com/"; do echo "$(curl -L -o /dev/null -s -w '%{speed_download}' --max-time 5 -r 0-1048575 "${m}${u}")|${m}"; done | sort -rn | head -1 | cut -d'|' -f2); mkdir -p ~/badapple && cd ~/badapple && echo "通道: ${b:-直连}" && curl -# -fL -o ba.tar.gz "${b}${u}" && tar -xzf ba.tar.gz && rm -f ba.tar.gz && chmod +x badapple_asm && ./badapple_asm
 ```
 
 **Windows 10/11 x64（PowerShell）**
 
 ```powershell
-$u="https://github.com/Caesar1486/badapple-terminal-player/releases/download/v22/badapple-windows-x64.zip"; $b=""; $bs=-1; foreach($m in @("","https://hk.gh-proxy.com/","https://ghfast.top/","https://gh-proxy.com/")){$s=[double]("0"+(curl.exe -L -o NUL -s -w "%{speed_download}" --max-time 5 -r 0-1048575 "$m$u")); if($s -gt $bs){$bs=$s;$b=$m}}; $d="$env:USERPROFILE\badapple"; mkdir $d -Force|Out-Null; cd $d; Write-Host "通道: $b"; curl.exe -# -fL -o ba.zip "$b$u"; Expand-Archive ba.zip -Force; Remove-Item ba.zip; .\badapple.exe
+$u="https://github.com/Caesar1486/badapple-terminal-player/releases/latest/download/badapple-windows-x64.zip"; $b=""; $bs=-1; foreach($m in @("","https://hk.gh-proxy.com/","https://ghfast.top/","https://gh-proxy.com/")){$s=[double]("0"+(curl.exe -L -o NUL -s -w "%{speed_download}" --max-time 5 -r 0-1048575 "$m$u")); if($s -gt $bs){$bs=$s;$b=$m}}; $d="$env:USERPROFILE\badapple"; mkdir $d -Force|Out-Null; cd $d; Write-Host "通道: $b"; curl.exe -# -fL -o ba.zip "$b$u"; Expand-Archive ba.zip -Force; Remove-Item ba.zip; .\badapple.exe
 ```
 
 **Windows 10/11 x64（cmd，走固定镜像）**
@@ -44,15 +44,15 @@ $u="https://github.com/Caesar1486/badapple-terminal-player/releases/download/v22
 cmd 不方便测速，固定用当前最快的 `hk.gh-proxy.com`；连不上就把前缀换成空或 `ghfast.top`。
 
 ```bat
-cd /d "%USERPROFILE%" && mkdir badapple 2>nul & cd badapple && curl -# -fL -o b.zip https://hk.gh-proxy.com/https://github.com/Caesar1486/badapple-terminal-player/releases/download/v22/badapple-windows-x64.zip && tar -xf b.zip && del b.zip && badapple.exe
+cd /d "%USERPROFILE%" && mkdir badapple 2>nul & cd badapple && curl -# -fL -o b.zip https://hk.gh-proxy.com/https://github.com/Caesar1486/badapple-terminal-player/releases/latest/download/badapple-windows-x64.zip && tar -xf b.zip && del b.zip && badapple.exe
 ```
 
-三个包在 Releases 的 `v22`：
+三个包在 Releases 的 `latest`：
 
 ```text
-安卓   https://github.com/Caesar1486/badapple-terminal-player/releases/download/v22/badapple-android-arm64.tar.gz
-Linux  https://github.com/Caesar1486/badapple-terminal-player/releases/download/v22/badapple-linux-x86_64.tar.gz
-Win    https://github.com/Caesar1486/badapple-terminal-player/releases/download/v22/badapple-windows-x64.zip
+安卓   https://github.com/Caesar1486/badapple-terminal-player/releases/latest/download/badapple-android-arm64.tar.gz
+Linux  https://github.com/Caesar1486/badapple-terminal-player/releases/latest/download/badapple-linux-x86_64.tar.gz
+Win    https://github.com/Caesar1486/badapple-terminal-player/releases/latest/download/badapple-windows-x64.zip
 ```
 
 **通道速度参考**
@@ -73,10 +73,10 @@ gh-proxy.com       515 KB/s     69 KB/s
 
 **教室 / 机房离线跑（U 盘或共享盘）**
 
-1. 拷**整个文件夹**：`badapple.exe`、`data\`（两个 bin）、`assets\`（pcm）。只拷 exe 会报"打不开帧数据文件"。
+1. 拷**整个文件夹**：`badapple.exe`、`data\`（`frames.bin`）、`assets\`（`audio.pcm`）。只拷 exe 会报"打不开帧数据文件"。
 2. 双击 `badapple.exe`，按 `1` 走 30 fps。程序启动时会把控制台设成 80×32 并切成 UTF-8，画面不滚动、中文不乱码。
 3. 弹"Windows 已保护你的电脑"：点**更多信息** → **仍要运行**。这是没有代码签名的正常提示，程序只链 `kernel32` 和 `winmm`。
-4. 若窗口仍被改小或被终端吃掉，右键标题栏 → 属性 → 布局，把窗口大小改成 80 列 × 32 行；`Alt+Enter` 可切全屏。
+4. 若窗口被改小、被终端吃掉，或系统缩放是 125% / 150% 导致 80 列显示不全：右键标题栏 → 属性 → 布局，把窗口大小改成 80 列 × 32 行；`Alt+Enter` 切全屏，缩放调大的机器优先用全屏。
 5. 没耳机就静音看：音轨打不开时程序照播不报错。
 
 安卓和 Windows 无参数启动先出菜单：↑/↓ 选中，回车开始，也可以按 1 / 2 / 3；Linux 直接进播放。想跳过菜单：
@@ -127,7 +127,7 @@ macOS 没有对应二进制：源码直接调用 Linux 与 Windows 的系统接�
 
 Windows 用环境变量：`BADAPPLE_FPS`、`BADAPPLE_START`、`BADAPPLE_LIMIT`、`BADAPPLE_PLAIN`、`BADAPPLE_FILE`、`BADAPPLE_PCM`。
 
-`--start` 与 `--limit` 的单位跟档位走：30 档是源帧号（0–6571），60 档是 60fps 帧号（0–13143，一个源帧占两个号），与拆掉 `frames60.bin` 之前完全一致。`--file` 变了：不管哪个档位，帧文件一律按源帧解释，传 6572 帧的 `frames.bin`；若拿旧的 13144 帧 `frames60.bin` 顶进去，只有前一半会被用到。
+`--start` 与 `--limit` 的单位跟档位走：30 档是源帧号（0–6571）；60 档是**虚拟帧号**（0–13143），一个源帧占两个号，`i` 与 `i+1` 都落到源帧 `i >> 1`。这套编号不对应任何真实帧——`frames.bin` 里没有第 7000 帧，只有第 3500 帧。与拆掉 `frames60.bin` 之前完全一致。`--file` 变了：不管哪个档位，帧文件一律按源帧解释，传 6572 帧的 `frames.bin`；若拿旧的 13144 帧 `frames60.bin` 顶进去，只有前一半会被用到。
 
 `--fps`、`--start`、`--limit` 只收非负十进制整数：负数、字母、空串都报「参数值必须是非负十进制整数」并退出 1，不会悄悄当成 0。`--pcm`、`--device` 只要显式写了就按硬错误处理，文件或设备打不开立刻报错退出 1；不写则走默认路径，打不开就静音播下去。`--no-audio` 完全不碰音频，也不校验 `--pcm`。
 

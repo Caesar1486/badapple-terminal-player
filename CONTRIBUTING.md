@@ -15,7 +15,7 @@ cc -O2 -o build/selftest tools/selftest.c && ./build/selftest
 **2. 数据和音轨的 sha256 不变**
 
 ```bash
-sha256sum data/frames.bin data/frames60.bin assets/audio.pcm
+sha256sum data/frames.bin assets/audio.pcm
 ```
 
 与 `docs/BADP.md` 的参考表逐字比对。确实是改数据本身的提交，要在提交信息里说明改了什么、为什么改。
