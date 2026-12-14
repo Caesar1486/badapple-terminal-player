@@ -122,6 +122,35 @@ _start:
     call qword ptr [rip + __imp_GetStdHandle]
     mov  qword ptr [rip + .L60], rax
 
+    # 机房场景的控制台适配：输出转 UTF-8、窗口撑到 80x32，让 30 行画面不滚动。
+    # 每一步都允许失败——重定向到文件或管道时没有控制台，这里必须静默放过。
+    mov  ecx, 65001
+    call qword ptr [rip + __imp_SetConsoleOutputCP]
+
+    sub  rsp, 48
+    mov  word ptr [rsp + 32], 0
+    mov  word ptr [rsp + 34], 0
+    mov  word ptr [rsp + 36], 0
+    mov  word ptr [rsp + 38], 0
+    mov  rcx, qword ptr [rip + .L60]
+    mov  edx, 1
+    lea  r8, [rsp + 32]
+    call qword ptr [rip + __imp_SetConsoleWindowInfo]
+
+    mov  rcx, qword ptr [rip + .L60]
+    mov  edx, 0x00200050
+    call qword ptr [rip + __imp_SetConsoleScreenBufferSize]
+
+    mov  word ptr [rsp + 32], 0
+    mov  word ptr [rsp + 34], 0
+    mov  word ptr [rsp + 36], 79
+    mov  word ptr [rsp + 38], 31
+    mov  rcx, qword ptr [rip + .L60]
+    mov  edx, 1
+    lea  r8, [rsp + 32]
+    call qword ptr [rip + __imp_SetConsoleWindowInfo]
+    add  rsp, 48
+
     mov  rcx, rax
     lea  rdx, [rip + .L39]
     call qword ptr [rip + __imp_GetConsoleMode]
