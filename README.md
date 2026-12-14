@@ -129,7 +129,7 @@ Windows 用环境变量：`BADAPPLE_FPS`、`BADAPPLE_START`、`BADAPPLE_LIMIT`�
 
 `--fps`、`--start`、`--limit` 只收非负十进制整数：负数、字母、空串都报「参数值必须是非负十进制整数」并退出 1，不会悄悄当成 0。`--pcm`、`--device` 只要显式写了就按硬错误处理，文件或设备打不开立刻报错退出 1；不写则走默认路径，打不开就静音播下去。`--no-audio` 完全不碰音频，也不校验 `--pcm`。
 
-彩色模式进入时隐藏光标（`ESC[?25l`），退出时恢复光标并复位属性（`ESC[?25h ESC[0m`），中断播放不会留下错位画面；`--plain` 只写字符和换行，不带任何转义序列。
+彩色模式进入时隐藏光标（`ESC[?25l`），退出时恢复光标并复位属性（`ESC[?25h ESC[0m`）。Linux 与安卓装了 SIGINT 处理器，按 Ctrl-C 会先写恢复序列再以 130 退出；Windows 尚未安装控制台事件处理器，Ctrl-C 后光标会留在隐藏状态，恢复靠 `chcp` 或重开窗口。`--plain` 只写字符和换行，不带任何转义序列。
 
 安卓版只有 `--fps`、`--start`、`--limit`、`--plain`、`--file`、`--help`，音轨固定读 `assets/audio.pcm`，没有 `--pcm`、`--device`、`--no-audio`；Windows 版没有 `--device` 的对应物，`waveOutOpen` 失败仍静音继续。`BADAPPLE_PCM` 显式设成打不开的路径会报错退出 1，不设则用默认音轨。
 
@@ -153,7 +153,7 @@ build/batool package                  # 打三个发行包
 
 | 事情 | 入口 | 实现 |
 | --- | --- | --- |
-| 编译、打包、素材下载校验 | `build/batool` | 汇编，只用系统调用 |
+| 编译、打包、素材下载校验 | `build/batool` | 汇编，调度 `curl` / `tar` / `sha256sum` |
 | 帧包与音轨生成 | `build/media` | C |
 | 自检 | `build/selftest` | C，43 条断言 |
 
@@ -174,7 +174,7 @@ build/media make_pcm 30                           # assets/audio_30.mp3 → .pcm
 
 为什么这里用 C：`frames_pack` 先 `fstat` 再整块 `mmap`，只吃常规文件、接不了管道，
 `rawvideo` 必须先落临时文件；再叠加 ffmpeg 的进程编排与参数拼装，用 C 写能少一半代码和出错面。
-构建、打包、素材下载与校验这几条不依赖外部进程的链路仍然在 `asm/batool` 里用纯汇编实现。
+构建、打包、素材下载与校验由 `asm/batool` 调度 `curl`、`tar`、`sha256sum` 完成：汇编负责参数拼装、路径拼接、退出码判定与结果比对，HTTP 传输、解压、哈希都不自己实现。
 
 工具本身按平台分开放：`asm/tools/*.S`（Linux x86_64，`as`+`ld`）、
 `asm/tools/aarch64/*.S`（安卓 Termux，NDK clang）、`asm/tools/win64/*.S`（Windows x64，`as`+`ld`，调用 kernel32 API）。

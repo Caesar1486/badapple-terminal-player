@@ -3,6 +3,17 @@
 本项目遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 规范，
 版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [0.4.1] - 2026-12-14
+
+只改文档与 CI，二进制与 `v20` 相同，未重新发版。
+
+### Fixed
+- `actions/checkout` 被静默回退：`2dcaaa6` 已升到 `@v5` 消除 Node 20 弃用提示，`c921f65`（播放器改纯汇编那次全量重写）把它改回 `@v4`，没有任何记录。四处改回 `@v5`。
+- README 的 Ctrl-C 承诺与实现不符：原文写三平台都“不会留下错位画面”，实际只有 Linux 与安卓装了 SIGINT 处理器，Windows 没有。改为按平台分述，写明 Windows 侧光标会留在隐藏状态。
+
+### Changed
+- README 与工具分工表把 batool 的能力写准：它调度 `curl` / `tar` / `sha256sum`，不自实现 HTTP、解压与哈希。原措辞“不依赖外部进程”“只用系统调用”会让读者以为这些是自己写的。
+
 ## [0.4.0] - 2026-12-14
 
 ### Fixed
