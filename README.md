@@ -3,7 +3,7 @@
 ![终端运行截图](preview/frame4500.png)
 
 一条命令，在终端里放完 3 分 39 秒的《Bad Apple!!》。
-6572 帧按 80×30 逐帧采样，30 / 60 两档同长，带原曲音轨。画面用边缘星点勾轮廓、内部细纹抖动填充；安卓版按终端行列排版，软键盘弹出或收起会自动重排，Linux / Windows 固定 80×30。
+6572 帧按 80×30 逐帧采样，30 / 60 两档同长，带原曲音轨。Linux / Windows 按 8 级灰度铺开（` ` `.` `:` `-` `=` `+` `*` `#`），剪影边缘有两档中间调过渡；安卓版按终端行列排版，用星点勾轮廓、细纹填充，软键盘弹出或收起会自动重排。Linux / Windows 固定 80×30。
 
 [![Build Check](https://github.com/Caesar1486/badapple-terminal-player/actions/workflows/build.yml/badge.svg)](https://github.com/Caesar1486/badapple-terminal-player/actions/workflows/build.yml)
 [![Release](https://img.shields.io/github/v/release/Caesar1486/badapple-terminal-player)](https://github.com/Caesar1486/badapple-terminal-player/releases)
@@ -101,6 +101,9 @@ Windows 用环境变量：`BADAPPLE_FPS`、`BADAPPLE_START`、`BADAPPLE_LIMIT`�
 
 ```bash
 bash tools/fetch_assets.sh                 # 22MB，校验 sha256 后解压
+as --64 -o build/batool.o asm/batool/build_asm.S   # 汇编版构建入口，9 KB
+ld -s -o build/batool build/batool.o
+./build/batool linux                     # 与 bash tools/build_asm.sh linux 等价
 bash tools/build_asm.sh linux            # as + ld + libasound
 bash tools/build_asm.sh windows          # binutils-mingw-w64，MINGW_LIB 指向它的 lib
 ANDROID_NDK=/path/to/ndk bash tools/build_asm.sh android         # 动态链接 libaaudio，有声
