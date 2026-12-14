@@ -104,6 +104,17 @@ jobs:
 
           [ $fail -eq 0 ] && echo "文档引用一致"
           exit $fail
+      - name: 断言数只增不减
+        run: |
+          # 比上一版，不写死数字：数字会过期，而比较不会。
+          # 一次 push 多个 commit 时只看最后一个，合并提交只看第一个父，够用。
+          prev=$(git show HEAD~1:tools/selftest.c 2>/dev/null | grep -o 'ok(' | wc -l)
+          cur=$(grep -o 'ok(' tools/selftest.c | wc -l)
+          echo "selftest 断言调用：${prev:-0} → $cur"
+          if [ "${prev:-0}" -gt "$cur" ]; then
+            echo "::error::断言数从 ${prev} 降到 ${cur}。删断言不能静默，确需减少就改这一步，不要改数字"
+            exit 1
+          fi
 
   win64-tools:
     runs-on: windows-latest
