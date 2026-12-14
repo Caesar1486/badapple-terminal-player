@@ -127,9 +127,11 @@ macOS 没有对应二进制：源码直接调用 Linux 与 Windows 的系统接�
 
 Windows 用环境变量：`BADAPPLE_FPS`、`BADAPPLE_START`、`BADAPPLE_LIMIT`、`BADAPPLE_PLAIN`、`BADAPPLE_FILE`、`BADAPPLE_PCM`。
 
+`--start` 与 `--limit` 的单位跟档位走：30 档是源帧号（0–6571），60 档是 60fps 帧号（0–13143，一个源帧占两个号），与拆掉 `frames60.bin` 之前完全一致。`--file` 变了：不管哪个档位，帧文件一律按源帧解释，传 6572 帧的 `frames.bin`；若拿旧的 13144 帧 `frames60.bin` 顶进去，只有前一半会被用到。
+
 `--fps`、`--start`、`--limit` 只收非负十进制整数：负数、字母、空串都报「参数值必须是非负十进制整数」并退出 1，不会悄悄当成 0。`--pcm`、`--device` 只要显式写了就按硬错误处理，文件或设备打不开立刻报错退出 1；不写则走默认路径，打不开就静音播下去。`--no-audio` 完全不碰音频，也不校验 `--pcm`。
 
-彩色模式进入时隐藏光标（`ESC[?25l`），退出时恢复光标并复位属性（`ESC[?25h ESC[0m`）。Linux 与安卓装了 SIGINT 处理器，按 Ctrl-C 会先写恢复序列再以 130 退出；Windows 尚未安装控制台事件处理器，Ctrl-C 后光标会留在隐藏状态，恢复靠 `chcp` 或重开窗口。`--plain` 只写字符和换行，不带任何转义序列。
+Linux 与安卓彩色模式进入时隐藏光标（`ESC[?25l`），退出时恢复光标并复位属性（`ESC[?25h ESC[0m`），也都装了 SIGINT 处理器，按 Ctrl-C 会先写恢复序列再以 130 退出。Windows 不隐藏光标：每帧结束把光标定位到第 32 行第 1 列（`ESC[32;1H`，80×32 的控制台里这一行始终空着），Ctrl-C 之后光标停在那儿，看得见，也就不需要处理器收尾。`--plain` 只写字符和换行，不带任何转义序列。
 
 安卓版只有 `--fps`、`--start`、`--limit`、`--plain`、`--file`、`--help`，音轨固定读 `assets/audio.pcm`，没有 `--pcm`、`--device`、`--no-audio`；Windows 版没有 `--device` 的对应物，`waveOutOpen` 失败仍静音继续。`BADAPPLE_PCM` 显式设成打不开的路径会报错退出 1，不设则用默认音轨。
 

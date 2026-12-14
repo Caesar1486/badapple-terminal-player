@@ -141,10 +141,12 @@ int main()
         fs::path out = fs::temp_directory_path() / "wincheck-color.txt";
         run_player({"BADAPPLE_FPS=0", "BADAPPLE_START=4500", "BADAPPLE_LIMIT=1"}, "", out);
         std::string s = read_all(out);
-        if (s.rfind("\033[?25l", 0) == 0) ok("彩色模式隐藏光标");
-        else bad("彩色模式没有隐藏光标");
-        if (s.size() >= 11 && s.compare(s.size() - 11, 11, "\033[?25h\033[0m\n") == 0) ok("退出恢复光标");
-        else bad("退出没有恢复光标");
+        if (s.find("\033[?25l") == std::string::npos) ok("彩色模式不隐藏光标");
+        else bad("仍然隐藏了光标");
+        if (s.find("\033[32;1H") != std::string::npos) ok("每帧把光标放到第 32 行");
+        else bad("没有帧外定位");
+        if (s.size() >= 5 && s.compare(s.size() - 5, 5, "\033[0m\n") == 0) ok("退出复位颜色");
+        else bad("退出没有复位");
         fs::remove(out);
     }
     {

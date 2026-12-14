@@ -15,10 +15,10 @@
 .L10: .byte 27,'[','3','8',';','2',';',0
 .L11: .byte 27,'[','2','J',27,'[','H'
 s_clear_len = . - .L11
-.L12: .byte 27,'[','?','2','5','h',27,'[','0','m',10
+.L12: .byte 27,'[','0','m',10
 s_restore_len = . - .L12
-.L13: .byte 27,'[','?','2','5','l'
-s_hide_len = . - .L13
+.L212: .byte 27,'[','3','2',';','1','H'
+s_pos_len = . - .L212
 
 .L14:   .word 0,180,380,580,750,880,1000
 .L15: .byte 59,10,10, 122,31,31, 181,70,46, 217,130,74
@@ -353,11 +353,6 @@ _start:
     cmp  dword ptr [rip + .L55], 0
     jne  10f
     mov  rcx, qword ptr [rip + .L60]
-    lea  rdx, [rip + .L13]
-    mov  r8d, s_hide_len
-    lea  r9, [rip + .L40]
-    mov  qword ptr [rsp + 32], 0
-    call qword ptr [rip + __imp_WriteFile]
     mov  rcx, qword ptr [rip + .L60]
     lea  rdx, [rip + .L11]
     mov  r8d, s_clear_len
@@ -388,6 +383,16 @@ _start:
     lea  r9, [rip + .L40]
     mov  qword ptr [rsp + 32], 0
     call qword ptr [rip + __imp_WriteFile]
+
+    cmp  dword ptr [rip + .L55], 0
+    jne  .L211
+    mov  rcx, qword ptr [rip + .L60]
+    lea  rdx, [rip + .L212]
+    mov  r8d, s_pos_len
+    lea  r9, [rip + .L40]
+    mov  qword ptr [rsp + 32], 0
+    call qword ptr [rip + __imp_WriteFile]
+.L211:
 
     cmp  dword ptr [rip + .L50], 0
     je   .L80
