@@ -133,7 +133,8 @@ int main()
     expect_reject("负 start 被拒", {"BADAPPLE_PLAIN=1", "BADAPPLE_START=-1"}, "", "非负十进制整数");
     expect_reject("非数字 fps 被拒", {"BADAPPLE_PLAIN=1", "BADAPPLE_FPS=abc"}, "");
     expect_reject("负 limit 被拒", {"BADAPPLE_PLAIN=1", "BADAPPLE_LIMIT=-5"}, "");
-    expect_reject("空 start 被拒", {"BADAPPLE_PLAIN=1", "BADAPPLE_START="}, "");
+    /* Windows 上 set X= 是删除变量而不是设空串，空环境变量这个状态不存在 */
+    skp("空 start（Windows 无空环境变量，用例不适用）");
     expect_reject("start 越界被拒", {"BADAPPLE_PLAIN=1", "BADAPPLE_START=7000"}, "", "超出总帧数");
     expect_reject("截断帧文件被拦", {"BADAPPLE_PLAIN=1", "BADAPPLE_FILE=trunc.bin"}, "", "长度不符");
     expect_reject("非法 fps 45 被拒", {"BADAPPLE_PLAIN=1", "BADAPPLE_FPS=45"}, "", "fps 只能是");
@@ -196,13 +197,21 @@ int main()
 
     std::cout << "== 60 帧档画面比对 ==\n";
     {
-        fs::path out = fs::temp_directory_path() / "wincheck-s60.txt";
+        fs::path out = fs::path("wincheck-s60.txt");
         run_player({"BADAPPLE_PLAIN=1", "BADAPPLE_FPS=60", "BADAPPLE_START=500", "BADAPPLE_LIMIT=61"}, "", out);
-        std::string cmd = quote("build\\tools\\win64\\frames_check.exe") + " " + quote(out.string()) +
-                          " " + quote("data\\frames60.bin") + " 500 61 > nul 2>&1";
+        fs::path log = fs::path("wincheck-fc.log");
+        std::string cmd = quote((fs::absolute("build/tools/win64/frames_check.exe")).string()) + " " +
+                          quote(fs::absolute(out).string()) + " " +
+                          quote(fs::absolute("data/frames60.bin").string()) + " 500 61 > " +
+                          quote(fs::absolute(log).string()) + " 2>&1";
         int rc = exit_of(std::system(cmd.c_str()));
-        if (rc == 0) ok("60fps 画面与帧数据一致");
-        else bad("60fps 画面比对（exit=" + std::to_string(rc) + "）");
+        if (rc == 0) {
+            ok("60fps 画面与帧数据一致");
+        } else {
+            bad("60fps 画面比对（exit=" + std::to_string(rc) + "）");
+            std::cout << "      frames_check 输出：" << read_all(log).substr(0, 400) << "\n";
+        }
+        fs::remove(log);
         fs::remove(out);
     }
 
