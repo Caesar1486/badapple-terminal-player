@@ -46,7 +46,15 @@ Linux  https://github.com/Caesar1486/badapple-terminal-player/releases/download/
 Win    https://github.com/Caesar1486/badapple-terminal-player/releases/download/v18/badapple-windows-x64.zip
 ```
 
-安卓无参数启动先出菜单：↑/↓ 选中，回车开始，也可以按 1 / 2 / 3。Linux 和 Windows 直接进播放。想跳过菜单：
+**教室 / 机房离线跑（U 盘或共享盘）**
+
+1. 拷**整个文件夹**：`badapple.exe`、`data\`（两个 bin）、`assets\`（pcm）。只拷 exe 会报"打不开帧数据文件"。
+2. 双击 `badapple.exe`，按 `1` 走 30 fps。程序启动时会把控制台设成 80×32 并切成 UTF-8，画面不滚动、中文不乱码。
+3. 弹"Windows 已保护你的电脑"：点**更多信息** → **仍要运行**。这是没有代码签名的正常提示，程序只链 `kernel32` 和 `winmm`。
+4. 若窗口仍被改小或被终端吃掉，右键标题栏 → 属性 → 布局，把窗口大小改成 80 列 × 32 行；`Alt+Enter` 可切全屏。
+5. 没耳机就静音看：音轨打不开时程序照播不报错。
+
+安卓和 Windows 无参数启动先出菜单：↑/↓ 选中，回车开始，也可以按 1 / 2 / 3；Linux 直接进播放。想跳过菜单：
 
 ```bash
 ./badapple_asm --fps 60
