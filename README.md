@@ -32,6 +32,12 @@ tar -xzf ba.tar.gz && rm -f ba.tar.gz && chmod +x badapple_arm64 && ./badapple_a
 mkdir -p ~/badapple && cd ~/badapple && curl -fsSL -o ba.tar.gz https://github.com/Caesar1486/badapple-terminal-player/releases/download/v19/badapple-linux-x86_64.tar.gz && tar -xzf ba.tar.gz && rm -f ba.tar.gz && chmod +x badapple_asm && ./badapple_asm
 ```
 
+**Windows 10/11 x64（cmd，一行）**
+
+```bat
+cd /d "%USERPROFILE%" && mkdir badapple 2>nul & cd badapple && curl -fsSL -o b.zip https://github.com/Caesar1486/badapple-terminal-player/releases/download/v19/badapple-windows-x64.zip && tar -xf b.zip && del b.zip && badapple.exe
+```
+
 **Windows 10/11 x64（PowerShell）**
 
 ```powershell
