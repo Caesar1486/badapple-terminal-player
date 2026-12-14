@@ -137,7 +137,7 @@ macOS 没有对应二进制：源码直接调用 Linux 与 Windows 的系统接�
 
 Windows 用环境变量：`BADAPPLE_FPS`、`BADAPPLE_START`、`BADAPPLE_LIMIT`、`BADAPPLE_PLAIN`、`BADAPPLE_FILE`、`BADAPPLE_PCM`。
 
-`--start` 与 `--limit` 的单位跟档位走：30 档是源帧号（0–6571）；60 档是**虚拟帧号**（0–13143），一个源帧占两个号，`i` 与 `i+1` 都落到源帧 `i >> 1`。这套编号不对应任何真实帧——`frames.bin` 里没有第 7000 帧，只有第 3500 帧。与本次简化之前完全一致。`--file` 变了：不管哪个档位，帧文件一律按源帧解释，传 6572 帧的 `frames.bin`；若拿旧版那份 13144 帧的 60 帧数据文件顶进去，只有前一半会被用到。
+`--start` 与 `--limit` 的单位跟档位走：30 档是源帧号（0–6571）；60 档是**虚拟帧号**（0–13143），一个源帧占两个号，`i` 与 `i+1` 都落到源帧 `i >> 1`。这套编号不对应任何真实帧：`frames.bin` 里没有第 7000 帧，只有第 3500 帧。`--file` 变了：不管哪个档位，帧文件一律按源帧解释，传 6572 帧的 `frames.bin`；若拿旧版那份 13144 帧的 60 帧数据文件顶进去，只有前一半会被用到。
 
 `--fps`、`--start`、`--limit` 只收非负十进制整数：负数、字母、空串都报「参数值必须是非负十进制整数」并退出 1，不会悄悄当成 0。`--pcm`、`--device` 只要显式写了就按硬错误处理，文件或设备打不开立刻报错退出 1；不写则走默认路径，打不开就静音播下去。`--no-audio` 完全不碰音频，也不校验 `--pcm`。
 
@@ -184,9 +184,7 @@ build/media make_pcm 30                           # assets/audio_30.mp3 → .pcm
 
 两条帧命令输出同一份 `data/frames.bin`，30 / 60 两档共用。
 
-为什么这里用 C：`frames_pack` 先 `fstat` 再整块 `mmap`，只吃常规文件、接不了管道，
-`rawvideo` 必须先落临时文件；再叠加 ffmpeg 的进程编排与参数拼装，用 C 写能少一半代码和出错面。
-构建、打包、素材下载与校验由 `asm/batool` 调度 `curl`、`tar`、`sha256sum` 完成：汇编负责参数拼装、路径拼接、退出码判定与结果比对，HTTP 传输、解压、哈希都不自己实现。
+帧包与音轨生成用 C：`frames_pack` 先 `fstat` 再整块 `mmap`，只吃常规文件、接不了管道，`rawvideo` 必须先落临时文件，再叠加 ffmpeg 的进程编排与参数拼装，C 的代码量和出错面都更小。`asm/batool` 管参数拼装、路径拼接、退出码判定与结果比对，HTTP、解压、哈希交给 `curl`、`tar`、`sha256sum`。
 
 工具本身按平台分开放：`asm/tools/*.S`（Linux x86_64，`as`+`ld`）、
 `asm/tools/aarch64/*.S`（安卓 Termux，NDK clang）、`asm/tools/win64/*.S`（Windows x64，`as`+`ld`，调用 kernel32 API）。
@@ -237,7 +235,7 @@ cc -O2 -o build/selftest tools/selftest.c && ./build/selftest
 
 Linux 用 `frames_check` 对照 30fps 的 61 帧，再验 60fps 输出确实是同段每帧写两遍；Linux 再验两档音频字节；安卓在 qemu 里跑同一套汇编工具（`frames_check` 正反两个用例），并跑静态版播放器的行数与行宽。
 
-播放器回归覆盖：全片播完（197,160 行、exit 0）、`--limit` 越过末尾收在文件尾、截断帧文件被拦、非法 `--fps 45` 被拒、负 `--start` / 非数字 `--fps` / 负 `--limit` / 空 `--start` 报「参数值必须是非负十进制整数」、显式 `--pcm` 与 `--device` 缺失各报对应错误、`--no-audio` 时不校验 `--pcm`、彩色模式首尾的光标隐藏与恢复。安卓侧在 qemu 里另跑负 `--start`、非数字 `--fps`、光标隐藏三条。CI 的 linux job 直接运行 `build/selftest`，不再只做一次冒烟。
+播放器回归覆盖：全片播完（197,160 行、exit 0）、`--limit` 越过末尾收在文件尾、截断帧文件被拦、非法 `--fps 45` 被拒、负 `--start` / 非数字 `--fps` / 负 `--limit` / 空 `--start` 报「参数值必须是非负十进制整数」、显式 `--pcm` 与 `--device` 缺失各报对应错误、`--no-audio` 时不校验 `--pcm`、彩色模式首尾的光标隐藏与恢复。安卓侧在 qemu 里另跑负 `--start`、非数字 `--fps`、光标隐藏三条。CI 的 linux job 直接运行 `build/selftest`。
 
 ## 实测记录
 
