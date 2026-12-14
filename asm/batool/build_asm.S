@@ -49,6 +49,11 @@ _start:
     test eax, eax
     jnz  .Lfa
     mov  rdi, rbx
+    lea  rsi, [rip + s_cmd_pkg]
+    call .Lstreq
+    test eax, eax
+    jnz  .Lpkg
+    mov  rdi, rbx
     lea  rsi, [rip + s_linux]
     call .Lstreq
     test eax, eax
@@ -1162,6 +1167,480 @@ _start:
     pop  rbx
     ret
 
+.Lpkg:
+    lea  rdi, [rip + s_frames]
+    call .Lnonempty
+    test eax, eax
+    jz   .Lpkg_fetch
+    lea  rdi, [rip + s_pcm]
+    call .Lnonempty
+    test eax, eax
+    jnz  .Lpkg_need
+.Lpkg_fetch:
+    lea  rdi, [rip + s_cmd_fetch]
+    call .Lself_cmd
+    test eax, eax
+    jnz  .Lpkg_fail
+.Lpkg_need:
+    lea  rdi, [rip + s_bin_x86]
+    call .Lexists
+    test eax, eax
+    jz   .Lpkg_missing
+    lea  rdi, [rip + s_bin_arm]
+    call .Lexists
+    test eax, eax
+    jz   .Lpkg_missing
+    lea  rdi, [rip + s_bin_win]
+    call .Lexists
+    test eax, eax
+    jz   .Lpkg_missing
+    lea  rdi, [rip + s_frames]
+    call .Lexists
+    test eax, eax
+    jz   .Lpkg_missing
+    lea  rdi, [rip + s_pcm]
+    call .Lexists
+    test eax, eax
+    jz   .Lpkg_missing
+    lea  rdi, [rip + s_build_frames60]
+    call .Lexists
+    test eax, eax
+    jnz  .Lpkg_dirs
+    lea  rdi, [rip + b_av0]
+    lea  rsi, [rip + s_build_frames60]
+    mov  [rip + b_av0], rsi
+    mov  qword ptr [rip + b_av1], 0
+    call .Lspawn
+    test eax, eax
+    jnz  .Lpkg_fail
+.Lpkg_dirs:
+    lea  rdi, [rip + s_dist]
+    call .Lmkd
+    lea  rdi, [rip + s_disttmp]
+    call .Lmkd
+    lea  rdi, [rip + s_dist]
+    call .Lrmtree_kids
+    lea  rdi, [rip + s_disttmp]
+    call .Lrmtree
+    lea  rdi, [rip + s_disttmp]
+    call .Lmkd
+    lea  rdi, [rip + s_d_linux]
+    call .Lmkd
+    lea  rdi, [rip + s_d_linux_data]
+    call .Lmkd
+    lea  rdi, [rip + s_d_linux_assets]
+    call .Lmkd
+    lea  rdi, [rip + s_bin_x86]
+    lea  rsi, [rip + s_o_x86]
+    call .Lcp
+    test eax, eax
+    jnz  .Lpkg_fail
+    lea  rdi, [rip + s_frames]
+    lea  rsi, [rip + s_o_frames]
+    call .Lcp
+    test eax, eax
+    jnz  .Lpkg_fail
+    lea  rdi, [rip + s_frames60]
+    lea  rsi, [rip + s_o_frames60]
+    call .Lcp
+    test eax, eax
+    jnz  .Lpkg_fail
+    lea  rdi, [rip + s_pcm]
+    lea  rsi, [rip + s_o_pcm]
+    call .Lcp
+    test eax, eax
+    jnz  .Lpkg_fail
+    lea  rdi, [rip + s_o_note_linux]
+    lea  rsi, [rip + s_note_linux]
+    call .Lwf
+    test eax, eax
+    jnz  .Lpkg_fail
+    lea  rdi, [rip + s_tar_linux]
+    lea  rsi, [rip + s_d_linux]
+    call .Ltar_dir
+    test eax, eax
+    jnz  .Lpkg_fail
+    lea  rdi, [rip + s_d_arm]
+    call .Lmkd
+    lea  rdi, [rip + s_d_arm_data]
+    call .Lmkd
+    lea  rdi, [rip + s_d_arm_assets]
+    call .Lmkd
+    lea  rdi, [rip + s_bin_arm]
+    lea  rsi, [rip + s_o_arm]
+    call .Lcp
+    test eax, eax
+    jnz  .Lpkg_fail
+    lea  rdi, [rip + s_bin_arms]
+    lea  rsi, [rip + s_o_arms]
+    call .Lcp
+    test eax, eax
+    jnz  .Lpkg_fail
+    lea  rdi, [rip + s_frames]
+    lea  rsi, [rip + s_o_frames_a]
+    call .Lcp
+    test eax, eax
+    jnz  .Lpkg_fail
+    lea  rdi, [rip + s_frames60]
+    lea  rsi, [rip + s_o_frames60_a]
+    call .Lcp
+    test eax, eax
+    jnz  .Lpkg_fail
+    lea  rdi, [rip + s_pcm]
+    lea  rsi, [rip + s_o_pcm_a]
+    call .Lcp
+    test eax, eax
+    jnz  .Lpkg_fail
+    lea  rdi, [rip + s_o_note_arm]
+    lea  rsi, [rip + s_note_arm]
+    call .Lwf
+    test eax, eax
+    jnz  .Lpkg_fail
+    lea  rdi, [rip + s_tar_arm]
+    lea  rsi, [rip + s_d_arm]
+    call .Ltar_dir
+    test eax, eax
+    jnz  .Lpkg_fail
+    lea  rdi, [rip + s_d_win]
+    call .Lmkd
+    lea  rdi, [rip + s_d_win_data]
+    call .Lmkd
+    lea  rdi, [rip + s_d_win_assets]
+    call .Lmkd
+    lea  rdi, [rip + s_bin_win]
+    lea  rsi, [rip + s_o_win]
+    call .Lcp
+    test eax, eax
+    jnz  .Lpkg_fail
+    lea  rdi, [rip + s_frames]
+    lea  rsi, [rip + s_o_frames_w]
+    call .Lcp
+    test eax, eax
+    jnz  .Lpkg_fail
+    lea  rdi, [rip + s_frames60]
+    lea  rsi, [rip + s_o_frames60_w]
+    call .Lcp
+    test eax, eax
+    jnz  .Lpkg_fail
+    lea  rdi, [rip + s_pcm]
+    lea  rsi, [rip + s_o_pcm_w]
+    call .Lcp
+    test eax, eax
+    jnz  .Lpkg_fail
+    lea  rdi, [rip + s_o_note_win]
+    lea  rsi, [rip + s_note_win]
+    call .Lwf
+    test eax, eax
+    jnz  .Lpkg_fail
+    lea  rdi, [rip + b_cwd]
+    mov  esi, 4096
+    mov  eax, 79
+    syscall
+    lea  rdi, [rip + b_zipabs]
+    lea  rsi, [rip + b_cwd]
+    call .Lstrcpy
+    lea  rdi, [rip + b_zipabs]
+    lea  rsi, [rip + s_slash2]
+    call .Lstrcat
+    lea  rdi, [rip + b_zipabs]
+    lea  rsi, [rip + s_zip_out]
+    call .Lstrcat
+    lea  rsi, [rip + s_zip]
+    mov  [rip + b_av0], rsi
+    lea  rsi, [rip + s_zip_flags]
+    mov  [rip + b_av1], rsi
+    lea  rsi, [rip + b_zipabs]
+    mov  [rip + b_av2], rsi
+    lea  rsi, [rip + s_dot]
+    mov  [rip + b_av3], rsi
+    mov  qword ptr [rip + b_av4], 0
+    lea  rdi, [rip + b_av0]
+    lea  rsi, [rip + s_d_win]
+    call .Lspawn_chdir
+    test eax, eax
+    jnz  .Lpkg_fail
+    lea  rsi, [rip + s_ls]
+    mov  [rip + b_av0], rsi
+    lea  rsi, [rip + s_ls_flags]
+    mov  [rip + b_av1], rsi
+    lea  rsi, [rip + s_dist]
+    mov  [rip + b_av2], rsi
+    mov  qword ptr [rip + b_av3], 0
+    lea  rdi, [rip + b_av0]
+    call .Lspawn
+    jmp  .Lp_ok
+.Lpkg_missing:
+    lea  rdi, [rip + s_need_msg]
+    call .Lputs
+.Lpkg_fail:
+    mov  edi, 1
+    mov  eax, SYS_exit
+    syscall
+
+.Ltar_dir:
+    push rbx
+    push r14
+    mov  rbx, rdi
+    mov  r14, rsi
+    lea  rsi, [rip + s_tar2]
+    mov  [rip + b_av0], rsi
+    lea  rsi, [rip + s_tar_czf]
+    mov  [rip + b_av1], rsi
+    mov  [rip + b_av2], rbx
+    lea  rsi, [rip + s_dash_C]
+    mov  [rip + b_av3], rsi
+    mov  [rip + b_av4], r14
+    lea  rsi, [rip + s_dot]
+    mov  [rip + b_av5], rsi
+    mov  qword ptr [rip + b_av6], 0
+    lea  rdi, [rip + b_av0]
+    call .Lspawn
+    pop  r14
+    pop  rbx
+    ret
+
+.Lmkd:
+    mov  esi, 0755
+    mov  eax, SYS_mkdir
+    syscall
+    xor  eax, eax
+    ret
+
+.Lcp:
+    push rbx
+    push r14
+    push r15
+    mov  rbx, rdi
+    mov  r14, rsi
+    xor  esi, esi
+    mov  eax, SYS_open
+    syscall
+    test eax, eax
+    js   .Lcp_bad
+    mov  r15d, eax
+    mov  rdi, r14
+    mov  esi, O_WRONLY + O_CREAT + O_TRUNC
+    mov  edx, 0755
+    mov  eax, SYS_open
+    syscall
+    test eax, eax
+    js   .Lcp_close_bad
+    mov  ebx, eax
+.Lcp_loop:
+    mov  edi, ebx
+    mov  esi, r15d
+    xor  edx, edx
+    mov  r10d, 1048576
+    mov  eax, 40
+    syscall
+    test eax, eax
+    jg   .Lcp_loop
+    mov  edi, r15d
+    mov  eax, SYS_close
+    syscall
+    mov  edi, ebx
+    mov  eax, SYS_close
+    syscall
+    xor  eax, eax
+    pop  r15
+    pop  r14
+    pop  rbx
+    ret
+.Lcp_close_bad:
+    mov  edi, r15d
+    mov  eax, SYS_close
+    syscall
+.Lcp_bad:
+    mov  eax, 1
+    pop  r15
+    pop  r14
+    pop  rbx
+    ret
+
+.Lwf:
+    push rbx
+    push r14
+    push r15
+    mov  rbx, rdi
+    mov  r14, rsi
+    mov  rdi, r14
+    call .Lstrlen
+    mov  r15, rax
+    mov  rdi, rbx
+    mov  esi, O_WRONLY + O_CREAT + O_TRUNC
+    mov  edx, 0644
+    mov  eax, SYS_open
+    syscall
+    test eax, eax
+    js   .Lwf_bad
+    mov  ebx, eax
+    mov  edi, ebx
+    mov  rsi, r14
+    mov  rdx, r15
+    mov  eax, SYS_write
+    syscall
+    cmp  rax, r15
+    jne  .Lwf_bad2
+    mov  edi, ebx
+    mov  eax, SYS_close
+    syscall
+    xor  eax, eax
+    pop  r15
+    pop  r14
+    pop  rbx
+    ret
+.Lwf_bad2:
+    mov  edi, ebx
+    mov  eax, SYS_close
+    syscall
+.Lwf_bad:
+    mov  eax, 1
+    pop  r15
+    pop  r14
+    pop  rbx
+    ret
+
+.Lrmtree_kids:
+    push rbx
+    mov  rbx, rdi
+    xor  esi, esi
+    mov  eax, SYS_open
+    syscall
+    test eax, eax
+    js   .Lrmk_done
+    mov  r8d, eax
+.Lrmk_loop:
+    mov  edi, r8d
+    lea  rsi, [rip + b_dents]
+    mov  edx, 4096
+    mov  eax, SYS_getdents64
+    syscall
+    test eax, eax
+    jle  .Lrmk_close
+    mov  [rip + g_dlen], eax
+    mov  qword ptr [rip + g_dpos], 0
+.Lrmk_ent:
+    mov  r9, [rip + g_dpos]
+    cmp  r9d, [rip + g_dlen]
+    jae  .Lrmk_loop
+    lea  rdi, [rip + b_dents]
+    add  rdi, r9
+    lea  rsi, [rdi + 19]
+    cmp  byte ptr [rsi], '.'
+    je   .Lrmk_skip
+    mov  rdi, rbx
+    call .Ljoin_rm
+    mov  edi, eax
+    mov  eax, 87
+    syscall
+.Lrmk_skip:
+    mov  r9, [rip + g_dpos]
+    lea  rdi, [rip + b_dents]
+    add  rdi, r9
+    movzx eax, word ptr [rdi + 16]
+    add  [rip + g_dpos], rax
+    jmp  .Lrmk_ent
+.Lrmk_close:
+    mov  edi, r8d
+    mov  eax, SYS_close
+    syscall
+.Lrmk_done:
+    pop  rbx
+    ret
+
+.Ljoin_rm:
+    push rsi
+    lea  rdi, [rip + b_tmpp]
+    mov  rsi, rbx
+    call .Lstrcpy
+    lea  rdi, [rip + b_tmpp]
+    mov  rsi, [rsp]
+    call .Lstrcat
+    pop  rsi
+    lea  rax, [rip + b_tmpp]
+    ret
+
+.Lrmtree:
+    push rbx
+    mov  rbx, rdi
+    lea  rdi, [rip + b_tmpp]
+    mov  rsi, rbx
+    call .Lstrcpy
+    mov  rdi, rbx
+    call .Lrmtree_kids
+    mov  rdi, rbx
+    mov  eax, 84
+    syscall
+    pop  rbx
+    ret
+
+.Lself_cmd:
+    push rbx
+    mov  rbx, rdi
+    lea  rdi, [rip + b_selfpath]
+    mov  esi, 4096
+    mov  eax, 89
+    syscall
+    test eax, eax
+    jle  .Lself_bad
+    lea  rdx, [rip + b_selfpath]
+    mov  byte ptr [rdx + rax], 0
+    lea  rdi, [rip + b_selfav]
+    lea  rax, [rip + b_selfpath]
+    mov  [rip + b_selfav], rax
+    mov  [rip + b_selfav + 8], rbx
+    mov  qword ptr [rip + b_selfav + 16], 0
+    lea  rdi, [rip + b_selfav]
+    call .Lspawn
+    pop  rbx
+    ret
+.Lself_bad:
+    mov  eax, 1
+    pop  rbx
+    ret
+
+.Lspawn_chdir:
+    push rbx
+    push r14
+    mov  rbx, rdi
+    mov  r14, rsi
+    mov  eax, SYS_fork
+    syscall
+    test eax, eax
+    js   .Lsc_bad
+    jnz  .Lsc_parent
+    mov  rdi, r14
+    mov  eax, 80
+    syscall
+    mov  rdi, rbx
+    call .Lexecvp
+    mov  edi, 127
+    mov  eax, SYS_exit
+    syscall
+.Lsc_parent:
+    mov  r12d, eax
+.Lsc_wait:
+    lea  rsi, [rip + g_status]
+    mov  edi, r12d
+    xor  edx, edx
+    xor  r10d, r10d
+    mov  eax, SYS_wait4
+    syscall
+    cmp  eax, r12d
+    jne  .Lsc_wait
+    mov  eax, [rip + g_status]
+    test eax, eax
+    jnz  .Lsc_bad
+    xor  eax, eax
+    pop  r14
+    pop  rbx
+    ret
+.Lsc_bad:
+    mov  eax, 1
+    pop  r14
+    pop  rbx
+    ret
+
 .Lfa:
     lea  rdi, [rip + s_frames]
     call .Lnonempty
@@ -1218,7 +1697,7 @@ _start:
     call .Lcheck_sha
     test eax, eax
     jz   .Lfa_bad_sha
-    lea  rsi, [rip + s_tar]
+    lea  rsi, [rip + s_tar2]
     mov  [rip + b_av0], rsi
     lea  rsi, [rip + s_tar_xzf]
     mov  [rip + b_av1], rsi
@@ -1462,11 +1941,96 @@ s_sha256sum:   .asciz "sha256sum"
 s_sha_out:     .asciz "/tmp/badapple-assets.sha"
 s_sha_want:    .ascii "5815ff5e1c4e9b77127bb0b49c6ddc14d6de885e7b0fdf9dcb05045cdd5d940c"
 s_sha_bad:     .asciz "校验不符"
-s_tar:         .asciz "tar"
+s_tar2:        .asciz "tar"
 s_tar_xzf:     .asciz "-xzf"
 s_dash_C:      .asciz "-C"
 s_dot:         .asciz "."
+s_slash2:      .asciz "/"
 s_assets_done: .asciz "素材就位：data/frames.bin data/frames60.bin assets/audio.pcm"
+
+
+s_cmd_pkg:     .asciz "package"
+s_dist:        .asciz "build/dist"
+s_disttmp:     .asciz "build/dist_tmp"
+s_bin_x86:     .asciz "build/badapple_asm"
+s_bin_arm:     .asciz "build/badapple_arm64"
+s_bin_arms:    .asciz "build/badapple_arm64_static"
+s_bin_win:     .asciz "build/badapple.exe"
+s_build_frames60: .asciz "build/frames60"
+s_need_msg:    .asciz "缺少构建产物或素材，先跑 batool linux / android / windows，再跑 batool package"
+s_ls:          .asciz "ls"
+s_ls_flags:    .asciz "-lh"
+s_zip:         .asciz "zip"
+s_zip_flags:   .asciz "-qr"
+s_zip_out:     .asciz "build/dist/badapple-windows-x64.zip"
+s_tar3:        .asciz "tar"
+s_tar_czf:     .asciz "czf"
+s_tar_linux:   .asciz "build/dist/badapple-linux-x86_64.tar.gz"
+s_tar_arm:     .asciz "build/dist/badapple-android-arm64.tar.gz"
+s_d_linux:     .asciz "build/dist_tmp/linux"
+s_d_arm:       .asciz "build/dist_tmp/android"
+s_d_win:       .asciz "build/dist_tmp/windows"
+s_d_linux_data: .asciz "build/dist_tmp/linux/data"
+s_d_linux_assets: .asciz "build/dist_tmp/linux/assets"
+s_d_arm_data:  .asciz "build/dist_tmp/android/data"
+s_d_arm_assets: .asciz "build/dist_tmp/android/assets"
+s_d_win_data:  .asciz "build/dist_tmp/windows/data"
+s_d_win_assets: .asciz "build/dist_tmp/windows/assets"
+s_o_x86:       .asciz "build/dist_tmp/linux/badapple_asm"
+s_o_arm:       .asciz "build/dist_tmp/android/badapple_arm64"
+s_o_arms:      .asciz "build/dist_tmp/android/badapple_arm64_static"
+s_o_win:       .asciz "build/dist_tmp/windows/badapple.exe"
+s_o_frames:    .asciz "build/dist_tmp/linux/data/frames.bin"
+s_o_frames60:  .asciz "build/dist_tmp/linux/data/frames60.bin"
+s_o_pcm:       .asciz "build/dist_tmp/linux/assets/audio.pcm"
+s_o_frames_a:  .asciz "build/dist_tmp/android/data/frames.bin"
+s_o_frames60_a: .asciz "build/dist_tmp/android/data/frames60.bin"
+s_o_pcm_a:     .asciz "build/dist_tmp/android/assets/audio.pcm"
+s_o_frames_w:  .asciz "build/dist_tmp/windows/data/frames.bin"
+s_o_frames60_w: .asciz "build/dist_tmp/windows/data/frames60.bin"
+s_o_pcm_w:     .asciz "build/dist_tmp/windows/assets/audio.pcm"
+s_o_note_linux: .asciz "build/dist_tmp/linux/说明.txt"
+s_o_note_arm:  .asciz "build/dist_tmp/android/说明.txt"
+s_o_note_win:  .asciz "build/dist_tmp/windows/说明.txt"
+
+
+s_note_linux:
+    .ascii "Bad Apple!! 终端播放器 · Linux x86_64\n\n"
+    .ascii "直接运行使用 30 fps：\n  ./badapple_asm\n"
+    .ascii "要 60 fps：\n  ./badapple_asm --fps 60\n"
+    .ascii "两档均为完整 3 分 39 秒，均带音轨。\n\n"
+    .ascii "包内 data/frames.bin 是 30 帧用，data/frames60.bin 是 60 帧用，assets/audio.pcm 是整首歌。\n"
+    .ascii "常用参数：\n  --fps 60            直接播 60 帧\n  --start 3000        从第 3000 帧开始\n"
+    .ascii "  --limit 300         只放 300 帧\n  --plain             只出字符，不出颜色\n"
+    .ascii "  --no-audio          静音\n  --device null       换 ALSA 设备\n\n"
+    .ascii "环境：64 位 Linux、glibc 2.17+、libasound2；终端至少 80 列，UTF-8。\n\0"
+s_note_linux_len = . - s_note_linux
+
+s_note_arm:
+    .ascii "Bad Apple!! 终端播放器 · 安卓 arm64（Termux）\n\n"
+    .ascii "  chmod +x badapple_arm64\n  ./badapple_arm64\n"
+    .ascii "↑/↓ 选中后回车开始；也可按 1 播 30 帧、2 播 60 帧、3 退出。\n"
+    .ascii "画面按 80×30 从原片逐帧采样，30/60 两档用同一份数据。\n"
+    .ascii "画面用边缘星点勾轮廓、内部细纹抖动填充，窄终端自动 2×2 采样。\n"
+    .ascii "启动按终端尺寸排版：宽取满列，高按 4:3 视觉比例算，屏幕够高就铺满，\n"
+    .ascii "画面下方一条进度线。终端行列变化（软键盘弹起、收起、旋转）会重算重绘。\n"
+    .ascii "不想看菜单：\n  ./badapple_arm64 --fps 60\n"
+    .ascii "两档均为完整 3 分 39 秒，均带音轨。\n\n"
+    .ascii "包内 data/frames.bin 是 30 帧用，data/frames60.bin 是 60 帧用，assets/audio.pcm 是整首歌。\n"
+    .ascii "需要 Android 8 以上。老系统没有 AAudio 时，用同目录的 badapple_arm64_static，只有画面。\n\n"
+    .ascii "常用参数：--fps / --start / --limit / --plain / --no-audio。\n\0"
+s_note_arm_len = . - s_note_arm
+
+s_note_win:
+    .ascii "Bad Apple!! 终端播放器 · Windows 10/11 x64\n\n"
+    .ascii "双击或在 cmd / PowerShell 里运行，直接就是 30 fps：\n  badapple.exe\n"
+    .ascii "要 60 fps，先设环境变量再运行：\n  set BADAPPLE_FPS=60\n  badapple.exe\n"
+    .ascii "两档均为完整 3 分 39 秒，均带音轨。\n\n"
+    .ascii "包内 data\\frames.bin 是 30 帧用，data\\frames60.bin 是 60 帧用，assets\\audio.pcm 是整首歌。\n\n\n"
+    .ascii "其它环境变量：\n  BADAPPLE_START   起始帧\n  BADAPPLE_LIMIT   播放帧数\n"
+    .ascii "  BADAPPLE_PLAIN=1 只出字符\n  BADAPPLE_FILE    换帧文件路径\n  BADAPPLE_PCM     换音轨路径\n\n"
+    .ascii "环境：Windows 10 1809+ / 11 x64，控制台窗口至少 80 列。\n\0"
+s_note_win_len = . - s_note_win
 
 .section .bss
 .align 8
@@ -1507,3 +2071,9 @@ g_namelen: .skip 8
 g_argc:    .skip 8
 g_shalen:  .skip 4
 b_sha:     .skip 128
+
+b_selfpath: .skip 4096
+b_selfav:   .skip 32
+b_tmpp:     .skip 512
+b_cwd:      .skip 4096
+b_zipabs:   .skip 4096
