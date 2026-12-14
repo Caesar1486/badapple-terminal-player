@@ -130,3 +130,9 @@ jobs:
         run: g++ -std=c++17 -O2 -Wall -Wextra -o build/wincheck.exe tools/wincheck.cpp
       - name: Windows 运行时自检
         run: build/wincheck.exe
+      - name: 60 帧档画面比对
+        run: |
+          set -e
+          BADAPPLE_PLAIN=1 BADAPPLE_FPS=60 BADAPPLE_START=500 BADAPPLE_LIMIT=61 build/badapple.exe > s60.txt
+          build/tools/win64/frames_check.exe s60.txt data/frames60.bin 500 61
+          echo "60fps 一致"

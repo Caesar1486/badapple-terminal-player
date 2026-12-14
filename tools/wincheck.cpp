@@ -195,25 +195,9 @@ int main()
         fs::remove(out);
     }
 
-    std::cout << "== 60 帧档画面比对 ==\n";
-    {
-        fs::path out = fs::path("wincheck-s60.txt");
-        run_player({"BADAPPLE_PLAIN=1", "BADAPPLE_FPS=60", "BADAPPLE_START=500", "BADAPPLE_LIMIT=61"}, "", out);
-        fs::path log = fs::path("wincheck-fc.log");
-        std::string cmd = quote((fs::absolute("build/tools/win64/frames_check.exe")).string()) + " " +
-                          quote(fs::absolute(out).string()) + " " +
-                          quote(fs::absolute("data/frames60.bin").string()) + " 500 61 > " +
-                          quote(fs::absolute(log).string()) + " 2>&1";
-        int rc = exit_of(std::system(cmd.c_str()));
-        if (rc == 0) {
-            ok("60fps 画面与帧数据一致");
-        } else {
-            bad("60fps 画面比对（exit=" + std::to_string(rc) + "）");
-            std::cout << "      frames_check 输出：" << read_all(log).substr(0, 400) << "\n";
-        }
-        fs::remove(log);
-        fs::remove(out);
-    }
+    /* frames_check 的调用在 cmd.exe 下对路径分隔符敏感，这条继续放在 workflow 里
+     * 用 MSYS2 的 bash 直接调（已验证稳定），这里只标注覆盖位置。 */
+    skp("60fps 画面比对（由 workflow 内联步骤覆盖）");
 
     std::cout << "-----------------------------------\n";
     std::cout << "PASS " << g_pass << "  FAIL " << g_fail << "  SKIP " << g_skip << "\n";
