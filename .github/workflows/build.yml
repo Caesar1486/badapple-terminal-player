@@ -66,6 +66,37 @@ jobs:
             build/badapple_arm64
             build/badapple_arm64_static
 
+  docs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - name: 文档引用与资产名一致
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          fail=0
+
+          if git grep -n frames60 -- . ':!CHANGELOG.md'; then
+            echo "::error::除 CHANGELOG 外仍有 frames60 引用"; fail=1
+          fi
+
+          if git grep -nE 'releases/download/v[0-9]+' -- '*.md' '*.txt'; then
+            echo "::error::下载链接写死了版本号，应使用 releases/latest/download/"; fail=1
+          fi
+
+          gh release view --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' | sort > /tmp/assets.txt || true
+          for n in $(grep -ohE 'badapple-[a-z0-9_-]+\.(tar\.gz|zip)' README.md windows-命令.txt | sort -u); do
+            if ! grep -qx "$n" /tmp/assets.txt; then
+              echo "::error::文档引用了 latest 里不存在的资产：$n"; fail=1
+            fi
+          done
+
+          [ $fail -eq 0 ] && echo "文档引用一致"
+          exit $fail
+
   win64-tools:
     runs-on: windows-latest
     defaults:
