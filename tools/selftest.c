@@ -8,6 +8,7 @@
  */
 #define _GNU_SOURCE
 #include <fcntl.h>
+#include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -262,6 +263,51 @@ static void chk_msg(const char *name, const char *needle, char *const av[])
     else { char b[256]; snprintf(b, sizeof b, "%s（exit=%d）", name, rc); bad(b); }
 }
 
+/* 播放中途发 SIGINT：彩色模式必须以 130 退出并写回光标恢复序列，plain 模式不得写转义 */
+static void test_sigint(void)
+{
+    char *o = tmpname();
+    pid_t p = fork();
+    if (p == 0) {
+        int fd = open(o, O_CREAT | O_TRUNC | O_WRONLY, 0644);
+        if (fd < 0) _exit(127);
+        dup2(fd, 1);
+        close(fd);
+        execl("./build/badapple_asm", "badapple_asm", "--limit", "3000", (char *)NULL);
+        _exit(127);
+    }
+    if (p < 0) { bad("fork 失败"); return; }
+    usleep(400000);
+    kill(p, SIGINT);
+    int st = 0;
+    waitpid(p, &st, 0);
+    if (WIFEXITED(st) && WEXITSTATUS(st) == 130) ok("SIGINT 退出码 130");
+    else bad("SIGINT 退出码");
+    if (file_contains(o, "\x1b[?25h") && tail_has(o, "\x1b[0m\n", 5)) ok("SIGINT 后光标恢复");
+    else bad("SIGINT 后光标恢复");
+    unlink(o);
+    free(o);
+
+    char *o2 = tmpname();
+    pid_t q = fork();
+    if (q == 0) {
+        int fd = open(o2, O_CREAT | O_TRUNC | O_WRONLY, 0644);
+        if (fd < 0) _exit(127);
+        dup2(fd, 1);
+        close(fd);
+        execl("./build/badapple_asm", "badapple_asm", "--limit", "3000", "--plain", "--no-audio", (char *)NULL);
+        _exit(127);
+    }
+    if (q < 0) { bad("fork 失败（plain）"); return; }
+    usleep(400000);
+    kill(q, SIGINT);
+    waitpid(q, &st, 0);
+    if (file_contains(o2, "\x1b")) bad("plain 模式 SIGINT 写了转义");
+    else ok("plain 模式 SIGINT 无转义");
+    unlink(o2);
+    free(o2);
+}
+
 int main(void)
 {
     if (!exists("data/frames.bin") || !exists("assets/audio.pcm")) {
@@ -493,6 +539,10 @@ int main(void)
             bad("Linux 构建");
         }
     }
+
+    printf("== 信号与短写 ==\n");
+    if (executable("./build/badapple_asm") && exists("data/frames.bin")) test_sigint();
+    else skp("缺 badapple_asm 或帧数据");
 
     printf("== 参数与边界 ==\n");
     if (executable("./build/badapple_asm")) {

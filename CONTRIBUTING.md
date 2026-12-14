@@ -1,35 +1,50 @@
 # 贡献指南
 
-## 改哪里
+## 提交前必须做到
 
-三个平台各一份源码，互不共享头文件：
+三条都能复现，缺一条就打回。
 
-- `asm/x86_64/badapple.S` — Linux
-- `asm/aarch64/badapple.S` — Android
-- `asm/win64/badapple.S` — Windows
+**1. 自检全量通过**
 
-改渲染逻辑时三份一起改，保持输出一致。
+```bash
+cc -O2 -o build/selftest tools/selftest.c && ./build/selftest
+```
+
+最后一行形如 `PASS 46  FAIL 0  SKIP 1`。FAIL 必须为 0；PASS 数不得少于改动前的数量。想加断言就往上加，不能删。
+
+**2. 数据和音轨的 sha256 不变**
+
+```bash
+sha256sum data/frames.bin data/frames60.bin assets/audio.pcm
+```
+
+与 `docs/BADP.md` 的参考表逐字比对。确实是改数据本身的提交，要在提交信息里说明改了什么、为什么改。
+
+**3. 提交信息写明落点**
+
+指出改动落在数据流的哪一段：读取 → 解码 → 光栅化 → 着色 → 写出 → 音频。并给出二进制体积变化，例如 `17,664 → 17,920 B`。
+
+## 三份源码
+
+| 文件 | 平台 | 接口 |
+| --- | --- | --- |
+| `asm/x86_64/badapple.S` | Linux | 系统调用 + ALSA |
+| `asm/aarch64/badapple.S` | Android | 系统调用 + AAudio |
+| `asm/win64/badapple.S` | Windows | kernel32 + winmm |
+
+三份互不共享代码，指令集和调用约定都不同。改渲染逻辑必须三处一起改，否则同一帧在三个平台上会输出不同字符。只改一处又在提交信息里写“三平台已对齐”，算作假。
 
 ## 构建
 
 ```bash
 as --64 -o build/batool.o asm/batool/build_asm.S && ld -s -o build/batool build/batool.o
-./build/batool linux
-./build/batool windows
-ANDROID_NDK=/path/to/ndk ./build/batool android
+build/batool linux
+build/batool windows
+ANDROID_NDK=/path/to/ndk build/batool android
 ```
 
 Linux 需要 `as`、`ld`、`libasound`；Windows 需要 `binutils-mingw-w64`；安卓需要 NDK。
 
-## 自测
-
-```bash
-./build/badapple_asm --plain --limit 1 --no-audio | wc -l    # 应为 30
-./build/badapple_asm --plain --limit 61 --no-audio | md5sum  # 与其他平台比对
-```
-
-改完提交前跑一遍，帧内容变了要说明原因。
-
 ## 提交
 
-一个提交只做一件事，标题写清楚改了什么。
+一个提交只做一件事，标题写清楚改了什么。不要出现“优化”“完善”“修复一些问题”这类无法验证的措辞。
