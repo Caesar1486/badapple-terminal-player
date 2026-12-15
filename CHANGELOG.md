@@ -3,6 +3,13 @@
 本项目遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 规范，
 版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [0.5.4] - 2026-12-15
+
+### Added
+- `docs/BEHAVIOR.md`：十二条必须一致的行为，每条挂一句能在 `selftest.c` 里唯一命中的断言。`docs` job 逐行核对，命中 0 次或 2 次都红；`— 未覆盖` 的行数只许减少，不许顺手新增。作用是让"漏测"从记忆力问题变成红绿灯：删一条断言，这里立刻不平。
+- `docs` job 增加两平台字符表比对：x86_64 与 win64 的 8 档字符必须逐字相同。改了档位却漏改另一份，输出会静默岔开，帧数行数全都对得上。
+- `linux` job 增加跨平台输出比对：同一组参数（`--plain --no-audio --fps 30 --start 500 --limit 61`）分别跑 Linux 版与 wine 下的 Windows 版，`cmp` 必须一致。本地基准 148,230 字节，md5 `d5536432f348b0eb71ac7009ba11be26`。
+
 ## [0.5.3] - 2026-12-15
 
 ### Fixed

@@ -27,6 +27,28 @@ jobs:
           cc -O2 -Wall -Wextra -o build/selftest tools/selftest.c
           ./build/selftest | tee selftest.log
           echo "真实执行数：$(grep -E '^PASS [0-9]+  FAIL' selftest.log | tail -1)"
+      - name: 跨平台输出一致（Linux 与 Windows）
+        run: |
+          # 同一个输入，两个平台必须吐出同一串字节。字符表一致只保证"同一档落同一个字符"，
+          # 保证不了取档、换行、帧边界这些；只有真的跑起来比一遍才算数。
+          set -e
+          sudo rm -f /etc/apt/sources.list.d/microsoft*.list
+          sudo apt-get install -y --no-install-recommends gcc-mingw-w64-x86-64 binutils-mingw-w64-x86-64
+          sudo apt-get install -y --no-install-recommends wine64 || sudo apt-get install -y --no-install-recommends wine
+
+          as --64 -o /tmp/win.o asm/win64/badapple.S
+          x86_64-w64-mingw32-ld -s --no-insert-timestamp -o build/badapple.exe /tmp/win.o \
+            -e _start --subsystem console -lkernel32 -lwinmm
+
+          export WINEPREFIX=/tmp/wp WINEDEBUG=-all
+          wineboot -i >/dev/null 2>&1 || true
+
+          ./build/badapple_asm --file data/frames.bin --plain --no-audio --fps 30 --start 500 --limit 61 > /tmp/l.txt
+          BADAPPLE_FILE=data/frames.bin BADAPPLE_PLAIN=1 BADAPPLE_FPS=30 BADAPPLE_START=500 BADAPPLE_LIMIT=61 \
+            wine build/badapple.exe > /tmp/w.txt 2>/dev/null
+          wc -c /tmp/l.txt /tmp/w.txt
+          cmp /tmp/l.txt /tmp/w.txt
+          echo "Linux 与 Windows 输出逐字节一致：$(md5sum /tmp/l.txt | cut -d' ' -f1)"
       - uses: actions/upload-artifact@v4
         with:
           name: linux-bin
@@ -106,6 +128,19 @@ jobs:
 
           [ $fail -eq 0 ] && echo "文档引用一致"
           exit $fail
+      - name: 两平台字符表一致
+        run: |
+          # 字符表是渲染的唯一真源：同一个灰度档，两个平台必须落成同一个字符。
+          # 改了 x86_64 的档位却忘了 win64，输出会静默岔开，帧数、行数全都对得上。
+          set -e
+          ext() { grep -m1 -E "\.byte ' ','\.',':','-','=','\+','\*'" "$1" | sed 's/^[^:]*:[[:space:]]*//'; }
+          a=$(ext asm/x86_64/badapple.S)
+          b=$(ext asm/win64/badapple.S)
+          echo "x86_64: $a"
+          echo "win64 : $b"
+          [ -n "$a" ] && [ -n "$b" ] || { echo "::error::字符表没抓到，检查匹配式是否失效"; exit 1; }
+          [ "$a" = "$b" ] || { echo "::error::两平台字符表不一致"; exit 1; }
+          echo "字符表一致"
       - name: 断言数只增不减
         run: |
           # 比上一版，不写死数字：数字会过期，而比较不会。
@@ -120,6 +155,42 @@ jobs:
             echo "::error::断言数从 ${prev} 降到 ${cur}。删断言不能静默，确需减少就改这一步，不要改数字"
             exit 1
           fi
+      - name: 行为表与断言一一对应
+        run: |
+          set -e
+          fail=0
+
+          # 有证据的行：必须在 selftest.c 里恰好命中一次 ok("…")。
+          # 带 ok( 前缀是为了避开同一句话在 bad(…) 里的那份。
+          # 命中 0 次：断言被删或文字改了；命中 2 次以上：两处共用一句话，改一处另处不受检。
+          while IFS='|' read -r _ num _ ev _; do
+            num=$(printf '%s' "$num" | tr -d ' ')
+            case "$num" in ''|'#'*|'-'*) continue;; esac
+            ev=$(printf '%s' "$ev" | sed 's/^[[:space:]]*//;s/[[:space:]]*$//' | tr -d '`')
+            if [ "$ev" = "— 未覆盖" ]; then continue; fi
+            n=$(grep -F -c "ok(\"$ev\")" tools/selftest.c || true)
+            if [ "${n:-0}" -ne 1 ]; then
+              echo "::error::行为表第 $num 行：证据在 selftest.c 里命中 ${n:-0} 次（应为 1）——$ev"
+              fail=1
+            fi
+          done < <(grep '^|' docs/BEHAVIOR.md || true)
+
+          # 未覆盖的行只许减少，不许新增。新增一行未覆盖等于承认一条行为没人管，
+          # 这件事可以发生，但不能顺手发生。只数表格行，说明文字里的提及不算。
+          cur=$(grep '^|' docs/BEHAVIOR.md | grep -c '— 未覆盖' || true)
+          if git cat-file -e HEAD~1:docs/BEHAVIOR.md 2>/dev/null; then
+            prev=$(git show HEAD~1:docs/BEHAVIOR.md | grep '^|' | grep -c '— 未覆盖' || true)
+            echo "未覆盖行：${prev:-0} → ${cur:-0}"
+            if [ "${cur:-0}" -gt "${prev:-0}" ]; then
+              echo "::error::未覆盖行从 ${prev:-0} 增到 ${cur:-0}，新增的未覆盖行为要单独说明"
+              fail=1
+            fi
+          else
+            echo "行为表首次加入，基线 ${cur:-0} 行未覆盖"
+          fi
+
+          [ $fail -eq 0 ] && echo "行为表 12 行全部对得上"
+          exit $fail
 
   win64-tools:
     runs-on: windows-latest
