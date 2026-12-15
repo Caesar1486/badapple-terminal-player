@@ -47,7 +47,7 @@ jobs:
           x86_64-w64-mingw32-ld -s --no-insert-timestamp -o build/badapple.exe /tmp/win.o \
             -e _start --subsystem console -lkernel32 -lwinmm
 
-          export WINEPREFIX=/tmp/wp WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml="
+          export WINEPREFIX=$HOME/.wine-bt WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml="
 
           ./build/badapple_asm --file data/frames.bin --plain --no-audio --fps 30 --start 500 --limit 61 > /tmp/l.txt
           wc -c /tmp/l.txt
