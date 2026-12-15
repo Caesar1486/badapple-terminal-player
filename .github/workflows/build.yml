@@ -34,7 +34,7 @@ jobs:
           set -e
           sudo rm -f /etc/apt/sources.list.d/microsoft*.list
           sudo apt-get install -y --no-install-recommends gcc-mingw-w64-x86-64 binutils-mingw-w64-x86-64
-          sudo apt-get install -y --no-install-recommends wine64 || sudo apt-get install -y --no-install-recommends wine
+          sudo apt-get install -y --no-install-recommends wine64 xvfb || sudo apt-get install -y --no-install-recommends wine xvfb
 
           # Debian 系的 wine64 包不一定提供 /usr/bin/wine：有的是 wine64，有的只留
           # /usr/lib/wine/wine64。三处都探一遍，找不到就报出来，不要让脚本跑到一半才 127。
@@ -50,9 +50,14 @@ jobs:
           export WINEPREFIX=/tmp/wp WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml="
 
           ./build/badapple_asm --file data/frames.bin --plain --no-audio --fps 30 --start 500 --limit 61 > /tmp/l.txt
+          wc -c /tmp/l.txt
           BADAPPLE_FILE=data/frames.bin BADAPPLE_PLAIN=1 BADAPPLE_FPS=30 BADAPPLE_START=500 BADAPPLE_LIMIT=61 \
-            "$WINE" build/badapple.exe > /tmp/w.txt 2>/dev/null
-          wc -c /tmp/l.txt /tmp/w.txt
+            xvfb-run -a "$WINE" build/badapple.exe > /tmp/w.txt 2>/tmp/w.err || {
+              echo "::error::wine 跑 exe 失败，退出码 $?";
+              tail -20 /tmp/w.err;
+              exit 1;
+            }
+          wc -c /tmp/w.txt
           cmp /tmp/l.txt /tmp/w.txt
           echo "Linux 与 Windows 输出逐字节一致：$(md5sum /tmp/l.txt | cut -d' ' -f1)"
       - uses: actions/upload-artifact@v4
